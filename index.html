@@ -19460,6 +19460,9 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             if (!discount) return scaled;
             return Math.max(1, Math.floor(scaled * (1 - discount)));
         };
+        // BF-002 (UI only): keep the shop economy rules expanded while debt > 0 or a loan purchase is offered.
+        const shopLoanPurchaseOffered = (shopItems || []).some((item) => !soldItems.includes(item.id) && gold < shopListPrice(item));
+        const shopEconomyRulesKeepOpen = debt > 0 || shopLoanPurchaseOffered;
 
         const forfeitRun = ({ totalHeat: totalHeatOverride } = {}) => {
             if (balanceObserverActive()) {
@@ -23937,8 +23940,8 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                         <div data-layout-key="shop-layout" className="w-full max-w-6xl h-full mx-auto flex flex-col lg:flex-row gap-3 lg:gap-6 relative z-10 min-h-0">
                             <div data-tutorial="shop-panel" className="flex-1 min-h-0 bg-[#1a1a1a] border-4 border-gray-900 rounded-xl p-3 md:p-6 flex flex-col shadow-2xl overflow-hidden">
                                 <div className="flex justify-between items-end mb-4 border-b-2 border-gray-800 pb-4"><h2 className="text-4xl md:text-5xl font-marker italic text-[#c78b16] animate-[flicker_4s_infinite]">THE BACK ALLEY</h2><div className="text-right"><div className="text-xs uppercase opacity-50">Dirty Cash</div><div className={`text-3xl text-green-400 font-mono font-bold ${cashDropFlash ? 'hud-cash-drop' : ''}`}>${Math.max(0, displayGold)}{debt > 0 ? <span className="block text-sm text-red-300 font-normal">IOU ${debt}</span> : null}</div></div></div>
-                                <details className="shop-economy-rules-details mb-2 shrink-0">
-                                    <summary className="text-[11px] font-mono text-amber-200/60 cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden">Show shop rules</summary>
+                                <details key={shopEconomyRulesKeepOpen ? 'shop-rules-keep-open' : 'shop-rules-collapsible'} className="shop-economy-rules-details mb-2 shrink-0" open={shopEconomyRulesKeepOpen || undefined} onToggle={shopEconomyRulesKeepOpen ? (e) => { if (!e.currentTarget.open) e.currentTarget.open = true; } : undefined} data-keep-open={shopEconomyRulesKeepOpen ? 'true' : 'false'}>
+                                    <summary className="text-[11px] font-mono text-amber-200 cursor-pointer select-none list-none [&::-webkit-details-marker]:hidden">Show shop rules</summary>
                                     <p className="shop-economy-rules text-xs font-mono text-amber-200/85 mt-1 leading-snug">LOAN when cash is short adds debt (IOU in HUD). Valid hands pay hustle cash: max($1, min(${ECONOMY_TUNING.hustleCashCap}, floor(heat ÷ {ECONOMY_TUNING.hustleCashDivisor}))) — HUSTLE +$ stamps. Round clear pays $8 + unused plays + cash interest. Routes can add bonus cash next job.</p>
                                 </details>
                                 {(activeShopTag && activeShopTag !== 'balanced') && (
