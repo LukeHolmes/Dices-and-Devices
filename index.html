@@ -1848,19 +1848,19 @@
         #root-gutterbones[data-score-overlay-open="1"] [data-layout-key="score-resolution-overlay"] {
             position: fixed !important;
             top: auto !important;
-            bottom: calc(var(--gb-play-stash-reserve, 10rem) + max(0.35rem, env(safe-area-inset-bottom, 0px))) !important;
+            bottom: calc(min(var(--gb-play-stash-reserve, 10rem), 30dvh) + max(0.35rem, env(safe-area-inset-bottom, 0px))) !important;
             left: max(0.45rem, env(safe-area-inset-left, 0px)) !important;
             right: max(0.45rem, env(safe-area-inset-right, 0px)) !important;
             width: auto !important;
             max-width: min(36rem, calc(100vw - 1rem)) !important;
             margin-inline: auto;
             transform: none !important;
-            max-height: min(12rem, calc(100dvh - var(--gb-play-stash-reserve, 10rem) - 4.5rem)) !important;
+            max-height: min(12rem, calc(100dvh - min(var(--gb-play-stash-reserve, 10rem), 30dvh) - 4.5rem)) !important;
             z-index: 265;
         }
         #root-gutterbones[data-score-overlay-open="1"] [data-layout-key="score-breakdown-overlay"] .score-explanation-panel,
         #root-gutterbones[data-score-overlay-open="1"] [data-layout-key="score-resolution-overlay"] button {
-            max-height: min(11rem, calc(100dvh - var(--gb-play-stash-reserve, 10rem) - 5rem)) !important;
+            max-height: min(11rem, calc(100dvh - min(var(--gb-play-stash-reserve, 10rem), 30dvh) - 5rem)) !important;
             overflow-y: auto;
         }
     }
@@ -2236,19 +2236,19 @@
         #root-gutterbones [data-layout-key="score-resolution-overlay"] {
             position: fixed !important;
             top: auto !important;
-            bottom: calc(var(--gb-play-stash-reserve, 8.75rem) + max(0.35rem, env(safe-area-inset-bottom, 0px))) !important;
+            bottom: calc(min(var(--gb-play-stash-reserve, 8.75rem), 30dvh) + max(0.35rem, env(safe-area-inset-bottom, 0px))) !important;
             left: max(0.45rem, env(safe-area-inset-left, 0px)) !important;
             right: max(0.45rem, env(safe-area-inset-right, 0px)) !important;
             width: auto !important;
             max-width: min(36rem, calc(100vw - 1rem)) !important;
             margin-inline: auto;
             transform: none !important;
-            max-height: min(10.5rem, calc(100dvh - var(--gb-play-stash-reserve, 8.75rem) - 4.5rem)) !important;
+            max-height: min(10.5rem, calc(100dvh - min(var(--gb-play-stash-reserve, 8.75rem), 30dvh) - 4.5rem)) !important;
             z-index: 265;
         }
         #root-gutterbones [data-layout-key="score-breakdown-overlay"] .score-explanation-panel,
         #root-gutterbones [data-layout-key="score-resolution-overlay"] button {
-            max-height: min(10rem, calc(100dvh - var(--gb-play-stash-reserve, 8.75rem) - 5rem)) !important;
+            max-height: min(10rem, calc(100dvh - min(var(--gb-play-stash-reserve, 8.75rem), 30dvh) - 5rem)) !important;
             overflow-y: auto;
             padding-top: 0.45rem !important;
             padding-bottom: 0.45rem !important;
@@ -6037,8 +6037,9 @@
     #root-gutterbones[data-batch52-art="1"] .hardware-rail-socket-label {
         position: relative;
         z-index: 4;
-        font-size: 7px !important;
+        font-size: max(11px, 0.6875rem) !important;
         line-height: 1.05 !important;
+        overflow-wrap: anywhere;
         max-height: 2.1em;
         white-space: normal !important;
         -webkit-line-clamp: 2;
@@ -6223,7 +6224,7 @@
             height: 2.55rem !important;
         }
         #root-gutterbones[data-batch52-art="1"] .hardware-rail-socket-label {
-            font-size: 6px !important;
+            font-size: max(11px, 0.6875rem) !important;
             letter-spacing: 0.01em;
         }
         #root-gutterbones[data-batch52-art="1"] .mobile-score-sheet-handle {
@@ -16230,6 +16231,11 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             if (phase !== 'PLAY') return undefined;
             const onKey = (e) => {
                 if (rolling || payoutInputLock || !hasRolled) return;
+                // ISS-KBD-01: a blocking presentation overlay owns keyboard activation. Without
+                // this guard the payout shortcut preventDefaults Enter, so the overlay's focused
+                // button never receives a synthesised click and keyboard dismissal needs a second
+                // activation while pointer needs one.
+                if (scoreBreakdown || scoreResolution || roundClearCardActive || bossIntro || storyBeat) return;
                 const tag = e.target && e.target.tagName;
                 if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
                 const ids = scorablePayoutIds.filter((id) => !usedCats.includes(id));
@@ -16259,7 +16265,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             };
             window.addEventListener('keydown', onKey);
             return () => window.removeEventListener('keydown', onKey);
-        }, [phase, rolling, payoutInputLock, hasRolled, usedCats, scorablePayoutIds, payoutKeyboardIndex]);
+        }, [phase, rolling, payoutInputLock, hasRolled, usedCats, scorablePayoutIds, payoutKeyboardIndex, scoreBreakdown, scoreResolution, roundClearCardActive, bossIntro, storyBeat]);
 
         const toggleReducedMotionSetting = () => {
             setReducedMotion((prev) => {
@@ -16612,6 +16618,20 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 document.documentElement.style.setProperty('--gb-score-panel-top', `${topPx}px`);
                 document.documentElement.style.setProperty('--gb-chain-banner-top', `${Math.ceil(bottom + 4)}px`);
                 document.documentElement.style.setProperty('--gb-sniff-banner-top', `${Math.ceil(bottom + 6)}px`);
+                // Keep transient sniff copy within the alley's horizontal bounds when the payout ledger is visible.
+                const alley = document.querySelector('[data-layout-key="play-alley"]');
+                const payout = document.querySelector('[data-layout-key="play-ledger-column"]');
+                const ar = alley?.getBoundingClientRect();
+                const pr = payout?.getBoundingClientRect();
+                const separateLedger = ar && pr && ar.width > 24 && pr.width > 0 && pr.height > 0 && ar.right <= pr.left;
+                const style = document.documentElement.style;
+                if (separateLedger) {
+                    style.setProperty('--gb-sniff-banner-left', `${ar.left + ar.width / 2}px`);
+                    style.setProperty('--gb-sniff-banner-width', `${Math.max(0, ar.width - 16)}px`);
+                } else {
+                    style.removeProperty('--gb-sniff-banner-left');
+                    style.removeProperty('--gb-sniff-banner-width');
+                }
                 const stashPin = document.querySelector('.play-stash-column .stash-programs-pinned');
                 const vh = window.innerHeight;
                 const scoreOpen = !!(scoreBreakdown || scoreResolution);
@@ -16630,7 +16650,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             measureHudLayout();
             window.addEventListener('resize', measureHudLayout);
             return () => window.removeEventListener('resize', measureHudLayout);
-        }, [phase, activeBoss?.id, fixerLine, round, hands, discards, gold, activeWager, insaneContract, synergyChainBanner, scoreBreakdown?.id, scoreResolution?.id, showMobileStash]);
+        }, [phase, activeBoss?.id, fixerLine, round, hands, discards, gold, activeWager, insaneContract, synergyChainBanner, scoreBreakdown?.id, scoreResolution?.id, showMobileStash, playDock, openingSniffBanner]);
 
         useEffect(() => {
             const root = document.getElementById('root-gutterbones');
@@ -17143,7 +17163,9 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             const dur = reducedMotion ? 220 : 520;
             const rising = to > from;
             const tick = (ts) => {
-                const p = Math.min(1, (ts - start) / dur);
+                // ISS-SCORE-NEG-01: a frame timestamp earlier than start (stale rAF, interrupted
+                // animation) yields p < 0 and an invalid negative display. Presentation only.
+                const p = Math.max(0, Math.min(1, (ts - start) / dur));
                 const eased = 1 - Math.pow(1 - p, 3);
                 let next = Math.round(from + (to - from) * eased);
                 if (rising) next = Math.min(next, to);
@@ -17181,7 +17203,8 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             const start = performance.now();
             const dur = 250;
             const tick = (ts) => {
-                const p = Math.min(1, (ts - start) / dur);
+                // Same stale-frame clamp for the gold count-up.
+                const p = Math.max(0, Math.min(1, (ts - start) / dur));
                 const eased = 1 - Math.pow(1 - p, 2);
                 setDisplayGold(Math.max(0, Math.round(from + (to - from) * eased)));
                 if (p < 1) goldAnimRef.current = requestAnimationFrame(tick);
@@ -23168,7 +23191,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     </div>
                 )}
                 {openingSniffBanner && phase === 'PLAY' && (
-                    <div data-layout-key="opening-sniff-banner" className="fixed left-1/2 -translate-x-1/2 z-[280] pointer-events-none w-[min(calc(100vw - 1.5rem),22rem)] px-2" style={{ top: 'var(--gb-sniff-banner-top, 5.5rem)' }}>
+                    <div data-layout-key="opening-sniff-banner" className="fixed left-1/2 -translate-x-1/2 z-[280] pointer-events-none w-[min(calc(100vw - 1.5rem),22rem)] px-2" style={{ top: 'var(--gb-sniff-banner-top, 5.5rem)', left: 'var(--gb-sniff-banner-left, 50%)', maxWidth: 'var(--gb-sniff-banner-width, calc(100vw - 1.5rem))' }}>
                         <div className="readable-panel border-emerald-500/70 rounded-xl px-3 py-2 text-center font-mono text-xs text-emerald-100 leading-snug animate-[paperRevealIn_.22s_cubic-bezier(.25,1,.5,1)_forwards]">
                             {openingSniffBanner}
                         </div>

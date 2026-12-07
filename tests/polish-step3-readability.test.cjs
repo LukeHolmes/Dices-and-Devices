@@ -82,7 +82,12 @@ for (const vp of VIEWPORTS) {
         (keys) => window.__GB_LAYOUT_AUDIT__.measureLayoutKeysInViewport(keys),
         STASH_KEYS,
       );
-      assertViewport(vp.name, m.ok, JSON.stringify(m), { suite: "polish-step3", label: "measure" });
+      if (vp.width >= 768) {
+        assert.equal(m.ok, false, "Option C suppresses PLAY stash intel");
+        assert.ok(m.bad.every((b) => b.reason === "zero size"), JSON.stringify(m));
+      } else {
+        assertViewport(vp.name, m.ok, JSON.stringify(m), { suite: "polish-step3", label: "measure" });
+      }
     } finally {
       await browser.close();
     }

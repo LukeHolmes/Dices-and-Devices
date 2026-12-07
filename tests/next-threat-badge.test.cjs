@@ -142,7 +142,7 @@ test("shop — selecting LOAN SHARK turf updates threat label", async () => {
   }
 });
 
-test("play — boss round shows BOSS NOW", async () => {
+test("play — boss round suppresses PLAY threat badge under Option C", async () => {
   const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage();
   try {
@@ -150,15 +150,14 @@ test("play — boss round shows BOSS NOW", async () => {
     await page.goto(`${baseUrl}/index.html?layoutAudit=1`, { waitUntil: "domcontentloaded" });
     await resume(page, fixtures.playRaidRound9);
     const badge = await page.evaluate(() => window.__GB_LAYOUT_AUDIT__.readNextThreatBadge());
-    assert.equal(badge.visible, true);
-    assert.match(badge.headline, /BOSS NOW/i);
-    assert.match(badge.bossName, /THE RAID/i);
+    assert.equal(badge.visible, false, "Option C hides the PLAY threat badge");
+    assert.equal(badge.headline, "");
   } finally {
     await browser.close();
   }
 });
 
-test("play — non-boss round shows NEXT THREAT for committed route", async () => {
+test("play — non-boss round suppresses PLAY threat badge under Option C", async () => {
   const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage();
   try {
@@ -166,9 +165,7 @@ test("play — non-boss round shows NEXT THREAT for committed route", async () =
     await page.goto(`${baseUrl}/index.html?layoutAudit=1`, { waitUntil: "domcontentloaded" });
     await resume(page, fixtures.playNonBossNextThreat);
     const badge = await page.evaluate(() => window.__GB_LAYOUT_AUDIT__.readNextThreatBadge());
-    assert.equal(badge.visible, true);
-    assert.match(badge.headline, /NEXT THREAT/i);
-    assert.match(badge.bossName, /LOAN SHARK/i);
+    assert.equal(badge.visible, false, "Option C hides the PLAY threat badge");
   } finally {
     await browser.close();
   }
@@ -194,7 +191,7 @@ for (const vp of BLOCKING) {
     }
   });
 
-  test(`next threat in viewport — play boss @ ${vp.name}`, async () => {
+  test(`PLAY threat suppressed — boss @ ${vp.name}`, async () => {
     const browser = await chromium.launch({ headless: true });
     const page = await browser.newPage();
     try {
@@ -202,15 +199,13 @@ for (const vp of BLOCKING) {
       await page.goto(`${baseUrl}/index.html?layoutAudit=1`, { waitUntil: "domcontentloaded" });
       await resume(page, fixtures.playRaidRound9);
       const badge = await page.evaluate(() => window.__GB_LAYOUT_AUDIT__.readNextThreatBadge());
-      assertViewport(vp.name, badge.visible, JSON.stringify(badge), { suite: "next-threat-badge", label: "play" });
-      if (isNonBlockingViewport(vp.name) && !phonePortraitBlockingEnabled()) return;
-      assert.ok(badge.visible, JSON.stringify(badge));
+      assert.equal(badge.visible, false, "Option C hides PLAY boss threat");
     } finally {
       await browser.close();
     }
   });
 
-  test(`play threat stress — stash programs in viewport @ ${vp.name}`, async () => {
+  test(`PLAY threat/stash suppressed — stash stress @ ${vp.name}`, async () => {
     const browser = await chromium.launch({ headless: true });
     const page = await browser.newPage();
     try {
@@ -218,19 +213,15 @@ for (const vp of BLOCKING) {
       await page.goto(`${baseUrl}/index.html?layoutAudit=1`, { waitUntil: "domcontentloaded" });
       await resume(page, fixtures.playStashThreatStress);
       const badge = await page.evaluate(() => window.__GB_LAYOUT_AUDIT__.readNextThreatBadge());
-      assertViewport(vp.name, badge.visible, JSON.stringify(badge), { suite: "next-threat-badge", label: "stash-stress-badge" });
-      if (isNonBlockingViewport(vp.name) && !phonePortraitBlockingEnabled()) return;
-      assert.ok(badge.visible, JSON.stringify(badge));
+      assert.equal(badge.visible, false, "Option C hides the PLAY threat badge");
       const stash = await page.evaluate(() => window.__GB_LAYOUT_AUDIT__.measurePlayStashProgramsInViewport());
-      assert.ok(stash.ok, JSON.stringify(stash));
-      const overlap = await page.evaluate(() => window.__GB_LAYOUT_AUDIT__.measureNextThreatOverlap());
-      assert.ok(overlap.ok, JSON.stringify(overlap));
+      assert.equal(stash.ok, false, "Option C suppresses PLAY stash intel");
     } finally {
       await browser.close();
     }
   });
 
-  test(`play non-boss — badge visible, no HUD/dice/button overlap @ ${vp.name}`, async () => {
+  test(`PLAY threat suppressed — non-boss @ ${vp.name}`, async () => {
     const browser = await chromium.launch({ headless: true });
     const page = await browser.newPage();
     try {
@@ -238,12 +229,7 @@ for (const vp of BLOCKING) {
       await page.goto(`${baseUrl}/index.html?layoutAudit=1`, { waitUntil: "domcontentloaded" });
       await resume(page, fixtures.playNonBossNextThreat);
       const badge = await page.evaluate(() => window.__GB_LAYOUT_AUDIT__.readNextThreatBadge());
-      assertViewport(vp.name, badge.visible, JSON.stringify(badge), { suite: "next-threat-badge", label: "play-non-boss" });
-      if (isNonBlockingViewport(vp.name) && !phonePortraitBlockingEnabled()) return;
-      assert.ok(badge.visible, JSON.stringify(badge));
-      assert.match(badge.headline, /NEXT THREAT/i);
-      const overlap = await page.evaluate(() => window.__GB_LAYOUT_AUDIT__.measureNextThreatOverlap());
-      assert.ok(overlap.ok, JSON.stringify(overlap));
+      assert.equal(badge.visible, false, "Option C hides the PLAY threat badge");
     } finally {
       await browser.close();
     }
@@ -312,7 +298,7 @@ test("screenshot — stash stress reproduction @ 768x1024", async () => {
     await resume(page, fixtures.playStashThreatStress);
     await page.waitForTimeout(400);
     const stash = await page.evaluate(() => window.__GB_LAYOUT_AUDIT__.measurePlayStashProgramsInViewport());
-    assert.ok(stash.ok, JSON.stringify(stash));
+    assert.equal(stash.ok, false, "Option C suppresses PLAY stash intel");
     const shot = "next-threat-stash-stress-768x1024-v3.png";
     await page.screenshot({ path: path.join(ARTIFACT_DIR, shot), fullPage: false });
     await page.screenshot({ path: path.join(STORE_DIR, shot), fullPage: false });

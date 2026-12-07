@@ -52,35 +52,47 @@ for (const [label, width, height] of [
     const page = await browser.newPage({ viewport: { width, height } });
     try {
       await bootToPlay(page);
+      // Arm the observation BEFORE the triggering action so no presentation can be missed.
+      // This test previously dismissed whatever overlay appeared — including the round-clear
+      // card's own pre-eligible "TAP TO CONTINUE" label — and advanced the round it was
+      // asserting on (ISS-QUOTA-01). Observation and deliberate dismissal are now separate.
+      await page.evaluate(() => {
+        window.__gbRoundClearSeen = 0;
+        window.__gbRoundClearPresent = false;
+        const obs = new MutationObserver(() => {
+          const present = !!document.querySelector('[data-layout-key="round-clear-card"]');
+          if (present && !window.__gbRoundClearPresent) window.__gbRoundClearSeen += 1;
+          window.__gbRoundClearPresent = present;
+        });
+        obs.observe(document.body, { childList: true, subtree: true });
+        window.__gbRoundClearObs = obs;
+      });
       await page.evaluate(() => {
         window.__GB_E2E__.setQuotaTarget(10);
         window.__GB_E2E__.setScore(0);
         window.__GB_E2E__.setPlaysRemaining(2);
         window.__GB_E2E__.prepareScore("TWOS", [2, 2, 2, 2, 2]);
       });
-      const deadline = Date.now() + 4000;
-      let st = await page.evaluate(() => window.__GB_E2E__.getState());
-      while (Date.now() < deadline) {
-        const tap = page.locator('button:has-text("TAP TO CONTINUE"), button:has-text("FILED SCORE")');
-        if ((await tap.count()) > 0) {
-          try {
-            await tap.first().click({ force: true, timeout: 400 });
-          } catch {
-            /* animating */
-          }
-        } else {
-          await page.evaluate(() => window.__GB_E2E__?.dismissOverlays?.());
-        }
-        await page.waitForTimeout(120);
-        st = await page.evaluate(() => ({
-          ...window.__GB_E2E__.getState(),
-          debug: window.__GB_E2E__.debugStuck?.(),
-        }));
-        if (st.roundClearVisible) break;
-      }
+      const card = page.locator('[data-layout-key="round-clear-card"]');
+      await card.waitFor({ state: "visible", timeout: 8000 });
+      let st = await page.evaluate(() => ({
+        ...window.__GB_E2E__.getState(),
+        debug: window.__GB_E2E__.debugStuck?.(),
+        seen: window.__gbRoundClearSeen,
+      }));
       assert.ok(st.roundClearVisible, `expected round-clear card: ${JSON.stringify(st)}`);
       assert.ok(st.hands >= 0, `hands must not go negative: ${st.hands}`);
       assert.equal(st.phase, "PLAY");
+      assert.equal(st.seen, 1, `round-clear card must present exactly once, saw ${st.seen}`);
+      const roundBefore = st.round;
+      await page.getByRole('button', { name: /^(CONTINUE|TAP TO CONTINUE)$/ }).click();
+      await page.waitForFunction(
+        (r) => window.__GB_E2E__.getState().round > r,
+        roundBefore,
+        { timeout: 8000 },
+      );
+      const after = await page.evaluate(() => window.__GB_E2E__.getState());
+      assert.equal(after.round, roundBefore + 1, `exactly one round advance: ${JSON.stringify(after)}`);
     } finally {
       await browser.close();
     }
