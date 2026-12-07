@@ -73,6 +73,14 @@ for (const [label, width, height] of [
         window.__GB_E2E__.setPlaysRemaining(2);
         window.__GB_E2E__.prepareScore("TWOS", [2, 2, 2, 2, 2]);
       });
+      // Transition stability: the card must appear once and remain present while eligible.
+      await page.waitForTimeout(600);
+      const stability = await page.evaluate(() => ({
+        present: !!document.querySelector('[data-layout-key="round-clear-card"]'),
+        seen: window.__gbRoundClearSeen,
+      }));
+      assert.equal(stability.present, true, "round-clear card must still be present 600ms after presentation");
+      assert.equal(stability.seen, 1, `round-clear card must present exactly once during transition, saw ${stability.seen}`);
       const card = page.locator('[data-layout-key="round-clear-card"]');
       await card.waitFor({ state: "visible", timeout: 8000 });
       let st = await page.evaluate(() => ({
