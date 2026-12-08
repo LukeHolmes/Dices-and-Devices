@@ -76,13 +76,23 @@ Policy note: 1k batches used `2026-11-11-phase-b-v1`, not WP3 shop carve loop �
 
 ## Fix implemented (`fix/quota-runaway-20261208`, draft — not merged)
 
-Hybrid **(3) + (1)** in `index.html`:
+**v2 (current):** Happy path matches `main` — `setTarget(nextTargetBase)` stays in `handleAdvanceCore`. Abort-only rollback:
 
-1. **`handleAdvanceCore`:** Before mutating run state, snapshot `target`, `round`, `score`, hands/discards, `gold`, boss/path fields into `shopAdvanceRollbackRef`. Compute `nextTargetBase` as before but **defer** `setTarget` into `shopAdvancePendingTargetRef` (do not apply in SHOP).
-2. **`runPhaseTransition`:** When entering `PLAY`, if a pending target exists, apply `setTarget` once and clear rollback (commit only when the next round actually starts).
-3. **`returnToInRunShop` / `clearShopAdvanceLock`:** Clear pending target, restore snapshot if any, and bump `phaseTransitionSeqRef` to cancel in-flight transitions that never reached `PLAY`.
+1. Snapshot pre-advance run state into `shopAdvanceRollbackRef` at the start of `handleAdvanceCore` (including route tag/modifiers).
+2. On `returnToInRunShop` / `clearShopAdvanceLock` while rollback is still pending (PLAY not committed), queue restore via `useLayoutEffect`, bump `phaseTransitionSeqRef`, and emit telem `shop_advance_abort`.
+3. When `runPhaseTransition` actually sets `phase === 'PLAY'`, clear rollback (advance committed).
 
-No changes to `projectNextRound`, route mods, or shop card rendering. Compound repro + idle control pass in CI.
+Telemetry: `shop_advance_abort_count` per run in telem-v2 / batch parity report (`parity_fix_vs_pre.abort_count_0` expects byte-identical `outcome`, `max_round`, `final_score`, `stuck_flag` vs pre arm).
+
+**v1 (reverted):** Global defer-until-PLAY for `setTarget`. Rejected — see postmortem below.
+
+### v1 postmortem (paired 1k, `QUOTA-FIX-20261208-fix.csv`)
+
+- **rid 3 (seed 23757):** Deferring `setTarget` until `PLAY` reordered React state/RNG relative to `main` on the first shop→street transition, so the sim diverged immediately (WIN @ round 10 vs BUST @ round 1 on the same seed).
+- **6 stuck runs:** Pending PLAY transitions + deferred quota left the bot in `shopAdvancing`/transition limbo under the 6000-step cap when abort timing differed from `main`.
+- **826 / 1000 diffs:** Any run was affected because every shop advance changed timing, not only shop-abort paths.
+
+No changes to `projectNextRound`, route mods, copy, CSS, or assets. Compound repro + idle control pass in CI.
 
 ## References
 
