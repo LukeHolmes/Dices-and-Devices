@@ -5,8 +5,8 @@ const path = require("node:path");
 
 const ROOT = path.join(__dirname, "../..");
 const RUNS = path.join(ROOT, "diagnostics/tracking/runs");
-const PRE = process.env.QUOTA_PRE_BATCH || "QUOTA-FIX-20261208-pre-11e57e6";
-const FIX = process.env.QUOTA_FIX_BATCH || "QUOTA-FIX-20261208-fix-v2";
+const PRE = process.env.QUOTA_PRE_BATCH || "QUOTA-FIX-20261208-pre-11e57e6-r2";
+const FIX = process.env.QUOTA_FIX_BATCH || "QUOTA-FIX-20261208-fix-v3";
 
 function parseCsv(text) {
   const lines = text.trim().split("\n");
