@@ -1,8 +1,8 @@
 # DEF-QUOTA-RUNAWAY-20261208
 
 **Kind:** gameplay state + measurement amplifier (see classification)  
-**Status:** Verified repro on `main` @ `396bca4f76ce614bd4cdd2ae5eaa7d250f426a07` (diagnostic branch)  
-**Scope:** measurement only — no balance or fix in this change set
+**Status:** **Fixed on branch `fix/quota-runaway-20261208` (not merged).** Repro verified on `main` @ `11e57e6` (`#117` merged).  
+**Scope:** Fix branch — minimal `index.html` state handling only; no quota curve, tuning, UI copy, CSS, or assets.
 
 ## Reported symptom (unverified audit)
 
@@ -44,7 +44,7 @@ While the sim bot looped in **round-2 SHOP**, route cards showed **Next quota** 
 
 **Artifacts:**
 
-- Regression test: `tests/repro-quota-runaway-shop.test.cjs` (compound case skipped unless `RUN_KNOWN_DEFECT_REPROS=1`)
+- Regression test: `tests/repro-quota-runaway-shop.test.cjs` (idle + compound; always in `npm run check` / `test:playwright`)
 - CLI: `node scripts/diagnostics/quota-runaway-repro.cjs --cycles=35`
 
 ## Classification
@@ -74,11 +74,15 @@ Policy note: 1k batches used `2026-11-11-phase-b-v1`, not WP3 shop carve loop �
 - **H1:** WP3 `autoShopPolicyStep` ordering (`hit_streets` before carve exit) triggers the pair in long SHOP dwell times — needs trace on `shopPolicySteps` (not re-run here).
 - **H2:** `beginShopAdvance` clearing `shopAdvanceLockRef` when already locked (~19077) allows stacked advances if multiple `hitStreets` land in the transition window.
 
-## Proposed fix (description only — not implemented)
+## Fix implemented (`fix/quota-runaway-20261208`, draft — not merged)
 
-1. On `returnToInRunShop`, if `handleAdvanceCore` already advanced `target` for this shop visit, **revert** `target` (and related route state) from a snapshot taken at SHOP entry; or  
-2. Ignore / no-op `hitStreets` while `shopAdvancing` or until PLAY round actually starts; or  
-3. Move `setTarget` to PLAY entry (single commit) so SHOP re-entry cannot stack projections.
+Hybrid **(3) + (1)** in `index.html`:
+
+1. **`handleAdvanceCore`:** Before mutating run state, snapshot `target`, `round`, `score`, hands/discards, `gold`, boss/path fields into `shopAdvanceRollbackRef`. Compute `nextTargetBase` as before but **defer** `setTarget` into `shopAdvancePendingTargetRef` (do not apply in SHOP).
+2. **`runPhaseTransition`:** When entering `PLAY`, if a pending target exists, apply `setTarget` once and clear rollback (commit only when the next round actually starts).
+3. **`returnToInRunShop` / `clearShopAdvanceLock`:** Clear pending target, restore snapshot if any, and bump `phaseTransitionSeqRef` to cancel in-flight transitions that never reached `PLAY`.
+
+No changes to `projectNextRound`, route mods, or shop card rendering. Compound repro + idle control pass in CI.
 
 ## References
 
