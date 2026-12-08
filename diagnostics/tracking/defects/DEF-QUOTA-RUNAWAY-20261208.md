@@ -1,0 +1,86 @@
+# DEF-QUOTA-RUNAWAY-20261208
+
+**Kind:** gameplay state + measurement amplifier (see classification)  
+**Status:** Verified repro on `main` @ `396bca4f76ce614bd4cdd2ae5eaa7d250f426a07` (diagnostic branch)  
+**Scope:** measurement only — no balance or fix in this change set
+
+## Reported symptom (unverified audit)
+
+While the sim bot looped in **round-2 SHOP**, route cards showed **Next quota** runaway (~`2e+148`). Idle shop (~186 display) was stable until the bot acted.
+
+## Verified findings
+
+### How quota is computed
+
+- **Authoritative curve:** `GutterbonesRoutes.projectNextRound` in `index.html` (`gutterbones-routes` script, ~8663–8775). Inputs: `round`, `target`, `debt`, route `mod`, guardrails, boss display layer.
+- **Shop UI:** Each render builds `shopRoutePreviews` via `projectPath(p) → projectNextRound({ path, ...routeProjectionInput() })` where `routeProjectionInput` passes live React `round` + `target` (~18998–19034).
+- **Advance / persist:** `handleAdvanceCore` (~19131) calls `projectPath`, then `setTarget(nextTargetBase)`, resets score, transitions to `PLAY`. It does **not** bump `round` (round already bumped on round-clear card when entering SHOP).
+
+### Root cause (verified)
+
+**Pairing `handleAdvanceCore` (Hit the streets / `hitStreets`) with `returnToInRunShop` without consuming the next PLAY round compounds `target` while `phase` returns to `SHOP` and `round` stays fixed.**
+
+1. `hitStreets` → `beginShopAdvance` → `handleAdvanceCore` applies the next-round quota formula to current `target` and schedules transition to `PLAY`.
+2. `returnToInRunShop` (~15132) forces `phase = 'SHOP'`, clears advance locks, and **does not revert `target`**.
+3. Each cycle re-applies `projectNextRound` to an already-advanced `target`; UI **Next quota** (`RouteChoiceCard`, ~13634) tracks the same projection input.
+
+**Amplifier in harness:** `__GB_E2E__.returnFromCarvingToShop` (~21052) sets `CARVING` then calls `returnToInRunShop` — same production helper used after carve exit. Stuck/shop bots that call `hitStreets` repeatedly while re-entering SHOP via carve-return or fallback paths can iterate this cycle thousands of times.
+
+**Not involved:** `runUpperHeat` / upper-bonus scoring (~7663) affects payout math on scored hands, not `routeProjectionInput`. Line ~17626 in the audit is score-breakdown sanitization, not quota.
+
+### Deterministic repro
+
+| Field | Value |
+|--------|--------|
+| Commit | `396bca4f76ce614bd4cdd2ae5eaa7d250f426a07` |
+| Seed (harness registry) | rid **46** → `46 * 7919 = 364274` (holdouts **55–59** not used) |
+| Setup | `e2e=1`, `startNewRun`, `forceRoundWin` + `finishRoundClear` → SHOP round ≥ 2, `selectRoute('LOCAL')` |
+| Compound loop | `hitStreets()` then `returnFromCarvingToShop()` × **N** (~15 ms spacing) |
+| Idle control | Re-read route card **Next quota** after 400 ms — unchanged |
+
+**Sample series (N=8):** `target` 70 → 92 → 114 → … → 381; **Next quota** UI 92 → 114 → … → 441 (~×1.16 per cycle from round-2 BACK ALLEY).
+
+**Blow-up scale:** ~**1572** compound cycles from ~92 to ~`2e+148` at observed ratio (matches audit order of magnitude).
+
+**Artifacts:**
+
+- Regression test: `tests/repro-quota-runaway-shop.test.cjs` (compound case skipped unless `RUN_KNOWN_DEFECT_REPROS=1`)
+- CLI: `node scripts/diagnostics/quota-runaway-repro.cjs --cycles=35`
+
+## Classification
+
+**(c) Both**
+
+| Evidence | Gameplay (player UI) | Harness-only |
+|----------|---------------------|--------------|
+| `returnToInRunShop` + `setTarget` without round rollback is production code | A player who commits streets then re-enters SHOP before the next round starts (e.g. carve exit / transition race) can see inflated **Next quota** and a corrupt `target` | Sim bot, WP3 shop loop, `harness_r2_6113.py` fallbacks, and `hitStreets` stuck recovery iterate the cycle far faster than human input; `2e+148` is harness-amplified |
+| Idle shop stable | Matches audit “idle ~186” | — |
+
+## Contamination assessment (PR #114 / `diagnostics/tracking/runs/`)
+
+Data read from PR **#114** branch (`origin/pr-114-diagnostics`), not merged on `main` at time of repro.
+
+| Batch | Rows | `final_score` > 5000 | max `final_score` | Quota/target in telem |
+|-------|------|----------------------|-------------------|------------------------|
+| `F1F2-1K-6f4dc92-main.csv` | 1000 | 0 | 940 | telem-v2: no `target` / next-quota fields |
+| `F1F2-1K-6f4dc92-Bp.csv` | 1000 | (same schema) | — | same |
+
+**Interpretation:** Recorded 1k batches do **not** log shop **Next quota** or mid-run `target`; they cannot directly show `2e+148`. Terminal scores stay bounded (max **940** / 1000), which is **inconsistent** with a run that actually played under a compounded quota in later rounds. **Likely contamination of recorded win-rate / round metrics: low** for those CSVs unless the bug manifested only as transient UI with a corrected state before terminal. **Likelihood of the specific visual audit during bot looping: high** on instrumented playtests; **not detectable in existing CSV columns.**
+
+Policy note: 1k batches used `2026-11-11-phase-b-v1`, not WP3 shop carve loop — compound cycles require `hitStreets` + SHOP re-entry; less frequent than dedicated WP3 repro but still possible via fallbacks.
+
+## Hypotheses (tentative)
+
+- **H1:** WP3 `autoShopPolicyStep` ordering (`hit_streets` before carve exit) triggers the pair in long SHOP dwell times — needs trace on `shopPolicySteps` (not re-run here).
+- **H2:** `beginShopAdvance` clearing `shopAdvanceLockRef` when already locked (~19077) allows stacked advances if multiple `hitStreets` land in the transition window.
+
+## Proposed fix (description only — not implemented)
+
+1. On `returnToInRunShop`, if `handleAdvanceCore` already advanced `target` for this shop visit, **revert** `target` (and related route state) from a snapshot taken at SHOP entry; or  
+2. Ignore / no-op `hitStreets` while `shopAdvancing` or until PLAY round actually starts; or  
+3. Move `setTarget` to PLAY entry (single commit) so SHOP re-entry cannot stack projections.
+
+## References
+
+- `handleAdvanceCore` / `returnToInRunShop` / `projectNextRound` — `index.html`
+- Sim bot SHOP fallbacks — `tests/sim/in-page-bot.js`, `scripts/harness_r2_6113.py`
