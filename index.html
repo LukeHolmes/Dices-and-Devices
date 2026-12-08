@@ -19102,8 +19102,8 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             return paths[0];
         };
 
-        const clearShopAdvanceLock = () => {
-            abortPendingShopAdvanceIfAny();
+        const clearShopAdvanceLock = ({ restorePendingAdvance = false } = {}) => {
+            if (restorePendingAdvance) abortPendingShopAdvanceIfAny();
             shopAdvanceLockRef.current = false;
             setShopAdvancing(false);
             phaseTransitionSeqRef.current += 1;
@@ -19132,7 +19132,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     after: { phase: 'SHOP', shopAdvancing: true, pathId: path.id }
                 }));
             }
-            if (shopAdvanceLockRef.current) clearShopAdvanceLock();
+            if (shopAdvanceLockRef.current) clearShopAdvanceLock({ restorePendingAdvance: true });
             setSelectedShopPathId(path.id);
             shopAdvanceLockRef.current = true;
             setShopAdvancing(true);
