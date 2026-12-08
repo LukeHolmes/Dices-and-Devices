@@ -264,19 +264,49 @@ test("hand overlay — PNG fallback when spritesheet 404", async () => {
     await page.evaluate(() => window.__GB_LAYOUT_AUDIT__.resumeSavedRun());
     await page.click('[data-tutorial="roll-btn"]');
     await page.waitForSelector('[data-layout-key="roll-hand-throw-overlay"] .animate-gutter-hand', { timeout: 3000 });
-    const mode = await page.evaluate(() => {
+    // D-J1-13 (test-only): visibility and pixel sample are read in ONE tick and retried until a
+    // timeout. Previously they were two separate evaluates, and with pacing "fast" the closed-hand
+    // opacity animation could drop between them ("no drawable hand frame"). Same conditions as
+    // before: sprite mode png, sheet frame gone, closed hand visible, drawable non-empty PNG frame.
+    const checkOnce = () => {
       const closed = document.querySelector(".gutter-roll-hand-closed");
       const sheet = document.querySelector(".gutter-roll-hand-sheet-frame");
-      return {
+      const mode = {
         spriteMode: window.__GB_ROLL_HAND_SPRITE_MODE,
-        closedVisible: closed && parseFloat(getComputedStyle(closed).opacity) > 0.1,
+        closedVisible: !!(closed && parseFloat(getComputedStyle(closed).opacity) > 0.1),
         sheetGone: !sheet || getComputedStyle(sheet).display === "none",
       };
-    });
+      const pixels = window.__GB_LAYOUT_AUDIT__?.sampleRollHandOpaquePixels() ?? { ok: false, reason: "no layout audit" };
+      return { mode, pixels, ok: mode.spriteMode === "png" && mode.sheetGone && mode.closedVisible && !!pixels.ok };
+    };
+    let snap;
+    try {
+      const handle = await page.waitForFunction(
+        () => {
+          const closed = document.querySelector(".gutter-roll-hand-closed");
+          const sheet = document.querySelector(".gutter-roll-hand-sheet-frame");
+          const mode = {
+            spriteMode: window.__GB_ROLL_HAND_SPRITE_MODE,
+            closedVisible: !!(closed && parseFloat(getComputedStyle(closed).opacity) > 0.1),
+            sheetGone: !sheet || getComputedStyle(sheet).display === "none",
+          };
+          const pixels = window.__GB_LAYOUT_AUDIT__?.sampleRollHandOpaquePixels() ?? { ok: false, reason: "no layout audit" };
+          const ok = mode.spriteMode === "png" && mode.sheetGone && mode.closedVisible && !!pixels.ok;
+          return ok ? { mode, pixels, ok } : false;
+        },
+        undefined,
+        { timeout: 3000, polling: "raf" },
+      );
+      snap = await handle.jsonValue();
+    } catch {
+      // Timed out: take one last same-tick snapshot so the original assertions report the failure.
+      snap = await page.evaluate(checkOnce);
+    }
+    const mode = snap.mode;
+    const pixels = snap.pixels;
     assert.equal(mode.spriteMode, "png");
     assert.equal(mode.sheetGone, true);
     assert.equal(mode.closedVisible, true);
-    const pixels = await page.evaluate(() => window.__GB_LAYOUT_AUDIT__.sampleRollHandOpaquePixels());
     assert.ok(pixels?.ok, `hand visible on PNG fallback (${JSON.stringify(pixels)})`);
   } finally {
     await browser.close();
