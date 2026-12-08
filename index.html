@@ -15185,8 +15185,8 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         };
 
         const returnToInRunShop = () => {
-            abortPendingShopAdvanceIfAny();
-            phaseTransitionSeqRef.current += 1;
+            const shopAdvanceAborted = abortPendingShopAdvanceIfAny();
+            if (shopAdvanceAborted) phaseTransitionSeqRef.current += 1;
             shopAdvanceLockRef.current = false;
             setShopAdvancing(false);
             pendingPhaseTransitionRef.current = null;
