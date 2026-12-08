@@ -14470,6 +14470,8 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         const [selectedShopPathId, setSelectedShopPathId] = useState(null);
         const [committedPathId, setCommittedPathId] = useState(null);
         const shopAdvanceLockRef = useRef(false);
+        const shopAdvanceRollbackRef = useRef(null);
+        const shopAdvancePendingTargetRef = useRef(null);
         const overlayInputGuardUntilRef = useRef(0);
         const consumeNextClickRef = useRef(false);
         const runMetaAwardedRef = useRef(false);
@@ -15014,6 +15016,11 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 clearTransientJuice();
                 dismissScoreOverlays(true);
                 setPhase(nextPhase);
+                if (nextPhase === 'PLAY' && shopAdvancePendingTargetRef.current != null) {
+                    setTarget(shopAdvancePendingTargetRef.current);
+                    shopAdvancePendingTargetRef.current = null;
+                    shopAdvanceRollbackRef.current = null;
+                }
                 setScreenTransition('in');
                 scheduleTimeout(() => {
                     if (seq !== phaseTransitionSeqRef.current) return;
@@ -15129,7 +15136,27 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             });
         };
 
+        const restoreShopAdvanceSnapshotIfAny = () => {
+            shopAdvancePendingTargetRef.current = null;
+            const snap = shopAdvanceRollbackRef.current;
+            if (!snap) return false;
+            shopAdvanceRollbackRef.current = null;
+            setTarget(snap.target);
+            setRound(snap.round);
+            setScore(snap.score);
+            setHands(snap.hands);
+            setDiscards(snap.discards);
+            setGold(snap.gold);
+            setActiveBoss(snap.activeBoss || null);
+            setCommittedPathId(snap.committedPathId);
+            setSelectedShopPathId(snap.selectedShopPathId);
+            setCurrentRouteEffect(snap.currentRouteEffect);
+            return true;
+        };
+
         const returnToInRunShop = () => {
+            restoreShopAdvanceSnapshotIfAny();
+            phaseTransitionSeqRef.current += 1;
             shopAdvanceLockRef.current = false;
             setShopAdvancing(false);
             pendingPhaseTransitionRef.current = null;
@@ -19046,6 +19073,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         };
 
         const clearShopAdvanceLock = () => {
+            restoreShopAdvanceSnapshotIfAny();
             shopAdvanceLockRef.current = false;
             setShopAdvancing(false);
             phaseTransitionSeqRef.current += 1;
@@ -19129,6 +19157,18 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         const shopAdvancePathReady = phase === 'SHOP' ? !!resolveShopAdvancePath() : false;
 
         const handleAdvanceCore = (path) => {
+            shopAdvanceRollbackRef.current = {
+                target,
+                round,
+                score,
+                hands,
+                discards,
+                gold,
+                activeBoss: activeBoss || null,
+                committedPathId,
+                selectedShopPathId,
+                currentRouteEffect: currentRouteEffect ? { ...currentRouteEffect } : null
+            };
             const goldBeforeSink = gold;
             let sinkApplied = 0;
             if (
@@ -19193,7 +19233,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     Math.floor(prevBossAdjustedTarget * GutterbonesRoutes.PROGRESSION_GUARDRAILS.minGrowthRate)
                 );
             }
-            setTarget(nextTargetBase);
+            shopAdvancePendingTargetRef.current = nextTargetBase;
             const playPenalty = sacrificePlayPenaltyRef.current || 0;
             sacrificePlayPenaltyRef.current = 0;
             setHands(Math.max(1, projection.nextHands - playPenalty));
