@@ -3535,6 +3535,26 @@
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       pointer-events: none;
     }
+    /* WP3 (D-C-07): approved contraband symbol replaces the letter box on carved faces */
+    #root-gutterbones .bone-carve-symbol {
+      position: absolute; inset: 14%;
+      display: flex; align-items: center; justify-content: center;
+      pointer-events: none;
+    }
+    #root-gutterbones .bone-carve-symbol img {
+      width: 100%; height: 100%; object-fit: contain; display: block;
+      filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
+    }
+    #root-gutterbones .bone-carve-badge {
+      position: absolute; top: 3%; right: 3%; z-index: 10;
+      display: flex; align-items: center; gap: 2px;
+      padding: 1px 3px; border-radius: 4px;
+      background: rgba(0, 0, 0, 0.82); border: 1px solid #0df;
+      box-shadow: 0 0 8px rgba(0, 221, 255, .45);
+      pointer-events: none;
+    }
+    #root-gutterbones .bone-carve-badge img { width: 1.1rem; height: 1.1rem; object-fit: contain; display: block; }
+    #root-gutterbones .bone-carve-badge span { font: 700 10px/1 ui-monospace, monospace; color: #0df; }
     #root-gutterbones .item-art-tile {
       position: relative;
       display: flex;
@@ -11775,6 +11795,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             : resolvedPip;
         const showEchoedPip = !!(data.faceId === 'ECHO_FACE' || data.isEchoed || pipSource?.isMagnetCopied);
         const showTumble = rolling && !reducedMotion;
+        const carveSymbolSrc = isCarved ? (FACE_SYMBOL_ART[data.faceId] || null) : null;
         const faceSrc = rolling
             ? DICE_ART.faces.blank
             : ((!isCarved || multFace || showEchoedPip) ? diceStandardFaceSrc(pipValue) : DICE_ART.faces.blank);
@@ -11872,7 +11893,19 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                 💊
                             </button>
                         )}
-                        {!rolling && isCarved && (
+                        {!rolling && isCarved && carveSymbolSrc && (
+                            (multFace || showEchoedPip) ? (
+                                <div className="bone-carve-badge" aria-hidden>
+                                    <img src={carveSymbolSrc} srcSet={itemArtSrcSet(carveSymbolSrc)} alt="" draggable={false} decoding="async" />
+                                    {multFace && <span>+M</span>}
+                                </div>
+                            ) : (
+                                <div className="bone-carve-symbol" role="img" aria-label={data.faceLabel || data.faceId}>
+                                    <img src={carveSymbolSrc} srcSet={itemArtSrcSet(carveSymbolSrc)} alt="" draggable={false} decoding="async" />
+                                </div>
+                            )
+                        )}
+                        {!rolling && isCarved && !carveSymbolSrc && (
                             multFace ? (
                                 <div className="absolute top-1 right-1 z-10 rounded border border-[#0df] bg-black/85 px-1.5 py-0.5 font-mono text-[10px] md:text-[11px] font-bold text-[#0df] shadow-[0_0_8px_rgba(0,221,255,.45)]" aria-hidden>
                                     +M
@@ -11975,6 +12008,8 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             : (isFacePick ? face.value : die.value);
         const faceSrc = (isModifier || showCarvedOverlay) ? DICE_ART.faces.blank : diceStandardFaceSrc(pipValue);
         const overlayItem = isFacePick ? (isModifier ? face : null) : (showCarvedOverlay ? die : null);
+        const carveFaceId = overlayItem ? (overlayItem.faceId || overlayItem.id) : null;
+        const carveSymbolSrc = carveFaceId ? (FACE_SYMBOL_ART[carveFaceId] || null) : null;
         return (
             <button
                 type="button"
@@ -11983,11 +12018,17 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             >
                 <img className="w-[88%] h-[88%] object-contain pointer-events-none" src={faceSrc} alt="" draggable={false} decoding="async" />
                 {isMultFace && (
-                    <div className="absolute top-2 right-2 z-10 rounded border border-[#0df] bg-black/85 px-1 py-0.5 font-mono text-[10px] font-bold text-[#0df] shadow-[0_0_8px_rgba(0,221,255,.45)]" aria-hidden>
-                        +M
+                    <div className="bone-carve-badge" style={{ top: '6%', right: '6%' }} aria-hidden>
+                        <img src={FACE_SYMBOL_ART.MULT_FACE} srcSet={itemArtSrcSet(FACE_SYMBOL_ART.MULT_FACE)} alt="" draggable={false} decoding="async" />
+                        <span>+M</span>
                     </div>
                 )}
-                {overlayItem && (
+                {overlayItem && carveSymbolSrc && (
+                    <div className="bone-carve-symbol" role="img" aria-label={overlayItem.faceLabel || overlayItem.label || carveFaceId}>
+                        <img src={carveSymbolSrc} srcSet={itemArtSrcSet(carveSymbolSrc)} alt="" draggable={false} decoding="async" />
+                    </div>
+                )}
+                {overlayItem && !carveSymbolSrc && (
                     <div className={`absolute inset-[10%] rounded flex flex-col items-center justify-center border pointer-events-none ${overlayItem.faceStyle || overlayItem.style}`}>
                         <div className="font-serif text-3xl md:text-4xl leading-none text-white drop-shadow">{(overlayItem.faceLabel || overlayItem.label || '?').charAt(0)}</div>
                     </div>
