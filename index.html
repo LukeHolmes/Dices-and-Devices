@@ -14471,7 +14471,9 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         const [committedPathId, setCommittedPathId] = useState(null);
         const shopAdvanceLockRef = useRef(false);
         const shopAdvanceRollbackRef = useRef(null);
-        const shopAdvancePendingTargetRef = useRef(null);
+        const shopAdvancePlayCommittedRef = useRef(false);
+        const pendingShopAdvanceAbortSnapRef = useRef(null);
+        const [shopAdvanceAbortPulse, setShopAdvanceAbortPulse] = useState(0);
         const overlayInputGuardUntilRef = useRef(0);
         const consumeNextClickRef = useRef(false);
         const runMetaAwardedRef = useRef(false);
@@ -15016,9 +15018,8 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 clearTransientJuice();
                 dismissScoreOverlays(true);
                 setPhase(nextPhase);
-                if (nextPhase === 'PLAY' && shopAdvancePendingTargetRef.current != null) {
-                    setTarget(shopAdvancePendingTargetRef.current);
-                    shopAdvancePendingTargetRef.current = null;
+                if (nextPhase === 'PLAY' && shopAdvanceRollbackRef.current) {
+                    shopAdvancePlayCommittedRef.current = true;
                     shopAdvanceRollbackRef.current = null;
                 }
                 setScreenTransition('in');
@@ -15136,11 +15137,14 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             });
         };
 
-        const restoreShopAdvanceSnapshotIfAny = () => {
-            shopAdvancePendingTargetRef.current = null;
-            const snap = shopAdvanceRollbackRef.current;
-            if (!snap) return false;
-            shopAdvanceRollbackRef.current = null;
+        const recordShopAdvanceAbortTelemetry = () => {
+            if (typeof window !== 'undefined' && window.__GB_SIM_TELEM__?.recordRoundEvent) {
+                window.__GB_SIM_TELEM__.recordRoundEvent({ kind: 'shop_advance_abort' });
+            }
+        };
+
+        const applyShopAdvanceAbortSnapshot = (snap) => {
+            if (!snap) return;
             setTarget(snap.target);
             setRound(snap.round);
             setScore(snap.score);
@@ -15151,11 +15155,37 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             setCommittedPathId(snap.committedPathId);
             setSelectedShopPathId(snap.selectedShopPathId);
             setCurrentRouteEffect(snap.currentRouteEffect);
+            if (snap.nextShopTag != null) {
+                nextShopTagRef.current = snap.nextShopTag;
+                setNextShopTag(snap.nextShopTag);
+            }
+            if (snap.routeModifiers != null) {
+                routeModifiersRef.current = snap.routeModifiers;
+                setRouteModifiers(snap.routeModifiers);
+            }
+            displayScoreRef.current = snap.score;
+        };
+
+        useLayoutEffect(() => {
+            const snap = pendingShopAdvanceAbortSnapRef.current;
+            if (!snap) return;
+            pendingShopAdvanceAbortSnapRef.current = null;
+            applyShopAdvanceAbortSnapshot(snap);
+        }, [shopAdvanceAbortPulse]);
+
+        const abortPendingShopAdvanceIfAny = () => {
+            const snap = shopAdvanceRollbackRef.current;
+            if (!snap) return false;
+            shopAdvanceRollbackRef.current = null;
+            shopAdvancePlayCommittedRef.current = false;
+            pendingShopAdvanceAbortSnapRef.current = snap;
+            setShopAdvanceAbortPulse((n) => n + 1);
+            recordShopAdvanceAbortTelemetry();
             return true;
         };
 
         const returnToInRunShop = () => {
-            restoreShopAdvanceSnapshotIfAny();
+            abortPendingShopAdvanceIfAny();
             phaseTransitionSeqRef.current += 1;
             shopAdvanceLockRef.current = false;
             setShopAdvancing(false);
@@ -19073,7 +19103,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         };
 
         const clearShopAdvanceLock = () => {
-            restoreShopAdvanceSnapshotIfAny();
+            abortPendingShopAdvanceIfAny();
             shopAdvanceLockRef.current = false;
             setShopAdvancing(false);
             phaseTransitionSeqRef.current += 1;
@@ -19157,6 +19187,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         const shopAdvancePathReady = phase === 'SHOP' ? !!resolveShopAdvancePath() : false;
 
         const handleAdvanceCore = (path) => {
+            shopAdvancePlayCommittedRef.current = false;
             shopAdvanceRollbackRef.current = {
                 target,
                 round,
@@ -19167,7 +19198,9 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 activeBoss: activeBoss || null,
                 committedPathId,
                 selectedShopPathId,
-                currentRouteEffect: currentRouteEffect ? { ...currentRouteEffect } : null
+                currentRouteEffect: currentRouteEffect ? { ...currentRouteEffect } : null,
+                nextShopTag: nextShopTagRef.current,
+                routeModifiers: { ...(routeModifiersRef.current || {}) },
             };
             const goldBeforeSink = gold;
             let sinkApplied = 0;
@@ -19233,7 +19266,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     Math.floor(prevBossAdjustedTarget * GutterbonesRoutes.PROGRESSION_GUARDRAILS.minGrowthRate)
                 );
             }
-            shopAdvancePendingTargetRef.current = nextTargetBase;
+            setTarget(nextTargetBase);
             const playPenalty = sacrificePlayPenaltyRef.current || 0;
             sacrificePlayPenaltyRef.current = 0;
             setHands(Math.max(1, projection.nextHands - playPenalty));

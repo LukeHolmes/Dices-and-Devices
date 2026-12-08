@@ -7,8 +7,12 @@ function buildTelemSidecarLine(r, { capDefault = 3, harnessCommit = "", telemVer
   const validHands = hands.filter((h) => h.valid);
   const upperAfter = hands.filter((h) => h.isUpper && h.valid && h.upperBonusActiveBefore);
   const upperAtCap = upperAfter.filter((h) => Number(h.categoryMult) >= capDefault - 0.01);
-  const round1Cleared = (t.roundEvents || []).some((e) => e.kind === "round_cleared" && e.round === 1);
-  return {
+  const roundEvents = t.roundEvents || [];
+  const round1Cleared = roundEvents.some((e) => e.kind === "round_cleared" && e.round === 1);
+  const shopAdvanceAbortCount = roundEvents.filter((e) => e.kind === "shop_advance_abort").length;
+  const bossClears = t.bossClears || {};
+  const bossEnters = t.bossEnters || {};
+  const line = {
     rid: r.rid,
     seed: r.seed,
     outcome: r.outcome,
@@ -22,11 +26,13 @@ function buildTelemSidecarLine(r, { capDefault = 3, harnessCommit = "", telemVer
     slop_pick_share: validHands.length
       ? validHands.filter((h) => h.isSlop).length / validHands.length
       : null,
-    boss_clears: t.bossClears || {},
-    boss_enters: t.bossEnters || {},
+    shop_advance_abort_count: shopAdvanceAbortCount,
     gamble_choices: (t.gambleChoices || []).length,
     early_debt_events: (t.earlyDebtEvents || []).length,
   };
+  if (Object.keys(bossClears).length) line.boss_clears = bossClears;
+  if (Object.keys(bossEnters).length) line.boss_enters = bossEnters;
+  return line;
 }
 
 module.exports = { buildTelemSidecarLine };
