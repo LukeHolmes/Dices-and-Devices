@@ -107,7 +107,7 @@ test("Phase 5 roster portraits wired and on disk", () => {
 
 test("Dice face PNG art wired", () => {
   assert.match(appSource, /DICE_ART/);
-  assert.match(appSource, /assets\/dice\/die-1\.png/);
+  assert.match(appSource, /assets\/art\/dice\/die-1\.webp/);
   for (const face of ["die-1", "die-2", "die-3", "die-4", "die-5", "die-6", "die-blank", "die-held"]) {
     assert.ok(fs.existsSync(path.join(__dirname, "..", "assets/dice", `${face}.png`)), face);
   }
