@@ -3481,6 +3481,30 @@
     #root-gutterbones .bone-kept { animation: none; }
     #root-gutterbones .bone-slot-wrap { will-change: transform; }
     #root-gutterbones .bone-die-perspective { perspective: 720px; perspective-origin: 50% 50%; }
+    /* WP3b: contraband activation sheet, behind the die (pip, held and selected outlines stay above). Same frame
+       stepping as the hand sheet (4x2 grid, steps(1,end) keyframes). Decorative: no pointer events, gates nothing. */
+    #root-gutterbones .bone-fx-sheet {
+      position: absolute; left: 50%; top: 50%;
+      width: calc(var(--gb-die) * 1.7); height: calc(var(--gb-die) * 1.7);
+      margin-left: calc(var(--gb-die) * -0.85); margin-top: calc(var(--gb-die) * -0.85);
+      pointer-events: none;
+      background-repeat: no-repeat; background-size: 400% 200%; background-position: 0% 0%;
+      opacity: 0;
+      animation: boneFxSheetFrames 480ms steps(1, end) both;
+    }
+    @keyframes boneFxSheetFrames {
+        0%, 12.4% { background-position: 0% 0%; opacity: 1; }
+        12.5%, 24.9% { background-position: 33.333% 0%; opacity: 1; }
+        25%, 37.4% { background-position: 66.666% 0%; opacity: 1; }
+        37.5%, 49.9% { background-position: 100% 0%; opacity: 1; }
+        50%, 62.4% { background-position: 0% 100%; opacity: 1; }
+        62.5%, 74.9% { background-position: 33.333% 100%; opacity: 1; }
+        75%, 87.4% { background-position: 66.666% 100%; opacity: 1; }
+        87.5%, 99.9% { background-position: 100% 100%; opacity: 1; }
+        100% { background-position: 100% 100%; opacity: 0; }
+    }
+    #root-gutterbones .bone-fx-sheet--over { left: 0; top: 0; width: 100%; height: 100%; margin: 0; }
+    #root-gutterbones.gb-motion-reduce .bone-fx-sheet { display: none !important; }
     #root-gutterbones .bone-die-btn {
       width: var(--gb-die); height: var(--gb-die);
       transform-style: preserve-3d;
@@ -11588,6 +11612,32 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         MARK_FACE: 'assets/art/contraband/mark-face.webp',
         DOUBLE_DOWN_FACE: 'assets/art/contraband/double-down-face.webp'
     });
+    // WP3b (Balance B-WP3-1..5): approved 8-frame activation sheets, decorative only. 4x2 grid of 256px frames.
+    const CONTRABAND_FX_SHEETS = Object.freeze({
+        BLOOD_6: 'assets/art/contraband-fx/blood-6-8frame.webp',
+        GOLD_FACE: 'assets/art/contraband-fx/cash-8frame.webp',
+        DOUBLE_DOWN_FACE: 'assets/art/contraband-fx/double-down-8frame.webp',
+        ECHO_FACE: 'assets/art/contraband-fx/echo-8frame.webp',
+        FUSE_FACE: 'assets/art/contraband-fx/fuse-8frame.webp',
+        GHOST_FACE: 'assets/art/contraband-fx/ghost-8frame.webp',
+        MAGNET_FACE: 'assets/art/contraband-fx/magnet-8frame.webp',
+        MARK_FACE: 'assets/art/contraband-fx/mark-8frame.webp',
+        MULT_FACE: 'assets/art/contraband-fx/mult-8frame.webp',
+        SHIV_FACE: 'assets/art/contraband-fx/shiv-8frame.webp',
+        WILD_FACE: 'assets/art/contraband-fx/wild-8frame.webp',
+        WIREBAG_FACE: 'assets/art/contraband-fx/wirebag-8frame.webp'
+    });
+    // Which sheet (if any) plays when this die settles. Reads existing die/resolved state only; no rule logic.
+    // MAGNET/ECHO only when the copy actually happened. DOUBLE_DOWN/FUSE/MARK fire at payout and existing state
+    // carries no per-die "fired" signal, so they do not play here (B-WP3-4: never cue a die that did nothing).
+    const contrabandFxSheetOnSettle = (data, pipSource) => {
+        const id = data?.faceId;
+        if (!id || !CONTRABAND_FX_SHEETS[id]) return null;
+        if (id === 'MAGNET_FACE') return pipSource?.isMagnetCopied ? CONTRABAND_FX_SHEETS[id] : null;
+        if (id === 'ECHO_FACE') return pipSource?.isEchoed ? CONTRABAND_FX_SHEETS[id] : null;
+        if (id === 'DOUBLE_DOWN_FACE' || id === 'FUSE_FACE' || id === 'MARK_FACE') return null;
+        return CONTRABAND_FX_SHEETS[id];
+    };
     const ITEM_ART = Object.freeze({
         hardware: {
             CENTERPIECE: 'assets/art/hardware/centerpiece.webp',
@@ -11784,6 +11834,8 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         });
         const [verdictColor, setVerdictColor] = useState(null);
         const [impactParticles, setImpactParticles] = useState([]);
+        const [fxSheet, setFxSheet] = useState(null);
+        const fxPrevRollingRef = useRef(rolling);
         const pipSource = scoringDie || data;
         const isCarved = !!(data.faceId && data.faceId !== 'standard');
         const multFace = data.faceId === 'MULT_FACE';
@@ -11829,6 +11881,17 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             };
         }, [rolling, data.faceId, data.type, data.id, reducedMotion]);
         useEffect(() => {
+            // Activation sheet: only on a rolling -> settled transition; purely visual, gates nothing.
+            const wasRolling = fxPrevRollingRef.current;
+            fxPrevRollingRef.current = rolling;
+            if (rolling) { setFxSheet(null); return; }
+            if (!wasRolling || reducedMotion) return;
+            const src = contrabandFxSheetOnSettle(data, pipSource);
+            // Pip-showing faces (MULT, echoed/magnet-copied): sheet sits BEHIND the die so the pip stays on top.
+            // Blank-face carved dice show no pip: sheet sits on the die face, under the symbol and outlines.
+            if (src) setFxSheet({ src, under: !!(multFace || showEchoedPip), key: `${data.id}-${Date.now()}` });
+        }, [rolling]);
+        useEffect(() => {
             if (!loupeOpen) return undefined;
             const onKey = (e) => {
                 if (e.key === 'Escape') {
@@ -11855,6 +11918,16 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 {kept && !rolling && <div className="bone-kept-tray-rim" aria-hidden />}
                 <div className="bone-slot-label text-[10px] text-center mb-2 font-mono text-[#d6b85c] opacity-60">SLOT 0{slot + 1}</div>
                 <div className="bone-die-perspective relative flex items-center justify-center">
+                    {fxSheet && fxSheet.under && !rolling && !reducedMotion && (
+                        <div
+                            key={fxSheet.key}
+                            className="bone-fx-sheet bone-fx-sheet--under"
+                            data-fx-face={data.faceId}
+                            aria-hidden="true"
+                            style={{ backgroundImage: `url("${fxSheet.src}")`, animationDelay: `${slot * PAYOUT_POST_ROLL_STAGGER_MS}ms` }}
+                            onAnimationEnd={() => setFxSheet(null)}
+                        />
+                    )}
                     <button
                         type="button"
                         onClick={onClick}
@@ -11878,6 +11951,16 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                         {verdictColor && !rolling && <div className="absolute inset-0 rounded-lg pointer-events-none bone-verdict-glow" style={{ '--verdict-color': verdictColor }} />}
                         {impactParticles.map((particle) => <span key={particle.id} className="impact-particle" style={{ color: particle.color, left: particle.left, top: particle.top, '--px': particle.px, '--py': particle.py }} />)}
                         <img className="bone-die-img" src={faceSrc} alt="" draggable={false} decoding="async" />
+                        {fxSheet && !fxSheet.under && !rolling && !reducedMotion && (
+                            <div
+                                key={fxSheet.key}
+                                className="bone-fx-sheet bone-fx-sheet--over"
+                                data-fx-face={data.faceId}
+                                aria-hidden="true"
+                                style={{ backgroundImage: `url("${fxSheet.src}")`, animationDelay: `${slot * PAYOUT_POST_ROLL_STAGGER_MS}ms` }}
+                                onAnimationEnd={() => setFxSheet(null)}
+                            />
+                        )}
                         {attachPillUi && !rolling && canPill && pillAttached && (
                             <button
                                 type="button"
