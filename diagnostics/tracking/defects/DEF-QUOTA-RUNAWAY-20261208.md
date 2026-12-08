@@ -44,7 +44,7 @@ While the sim bot looped in **round-2 SHOP**, route cards showed **Next quota** 
 
 **Artifacts:**
 
-- Failing test: `tests/repro-quota-runaway-shop.test.cjs`
+- Regression test: `tests/repro-quota-runaway-shop.test.cjs` (compound case skipped unless `RUN_KNOWN_DEFECT_REPROS=1`)
 - CLI: `node scripts/diagnostics/quota-runaway-repro.cjs --cycles=35`
 
 ## Classification
