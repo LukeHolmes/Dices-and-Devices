@@ -11,6 +11,7 @@ const { spawnSync } = require("node:child_process");
 const ROOT = path.join(__dirname, "../..");
 const PRE_ROOT = path.join(ROOT, ".worktrees/quota-arm-main");
 const FIX_ROOT = ROOT;
+const FIX_BATCH_V2 = "QUOTA-FIX-20261208-fix-v2";
 const RID_SPEC = "0-54,60-1004";
 const MAX_STEPS = 6000;
 const EXPERIMENT_ID = "EXP-QUOTA-FIX-20261208";
@@ -19,7 +20,8 @@ const BATCH_SCRIPT = path.join(ROOT, "scripts/diagnostics/diagnostics-batch.cjs"
 function runArm({ arm, parallel }) {
   const isPre = arm === "pre";
   const rulesRoot = isPre ? PRE_ROOT : FIX_ROOT;
-  const batchId = isPre ? "QUOTA-FIX-20261208-pre-11e57e6" : "QUOTA-FIX-20261208-fix";
+  const fixBatchId = process.env.QUOTA_FIX_BATCH_ID || FIX_BATCH_V2;
+  const batchId = isPre ? "QUOTA-FIX-20261208-pre-11e57e6" : fixBatchId;
   const baseline = isPre ? "11e57e6-pre" : "quota-fix-arm";
   if (!fs.existsSync(path.join(rulesRoot, "index.html"))) {
     throw new Error(`Missing rules root ${rulesRoot}`);

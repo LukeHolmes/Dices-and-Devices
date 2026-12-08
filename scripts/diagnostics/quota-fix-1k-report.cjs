@@ -5,8 +5,8 @@ const path = require("node:path");
 
 const ROOT = path.join(__dirname, "../..");
 const RUNS = path.join(ROOT, "diagnostics/tracking/runs");
-const PRE = "QUOTA-FIX-20261208-pre-11e57e6";
-const FIX = "QUOTA-FIX-20261208-fix";
+const PRE = process.env.QUOTA_PRE_BATCH || "QUOTA-FIX-20261208-pre-11e57e6";
+const FIX = process.env.QUOTA_FIX_BATCH || "QUOTA-FIX-20261208-fix-v2";
 
 function parseCsv(text) {
   const lines = text.trim().split("\n");
@@ -31,83 +31,103 @@ function readCsv(name) {
   return { rows, byRid, path: p };
 }
 
-function readTelem(name) {
+function readTelemAbortCounts(name) {
   const p = path.join(RUNS, `${name}.telem-v2.jsonl`);
   if (!fs.existsSync(p)) return new Map();
   const byRid = new Map();
   for (const line of fs.readFileSync(p, "utf8").split("\n")) {
     if (!line.trim()) continue;
     const o = JSON.parse(line);
-    byRid.set(Number(o.rid), o);
+    const n = Number(o.shop_advance_abort_count);
+    byRid.set(Number(o.rid), Number.isFinite(n) ? n : 0);
   }
   return byRid;
 }
 
-function raidStats(rows, telemByRid) {
-  let attempts = 0;
-  let clears = 0;
+function rowParityKey(row) {
+  return [row.outcome, row.max_round, row.final_score, row.stuck_flag].join("|");
+}
+
+function parityBucket(rows, telemAborts, fixByRid) {
+  let zeroIdent = 0;
+  let zeroDiffer = 0;
+  let posIdent = 0;
+  let posDiffer = 0;
+  const zeroDiffSamples = [];
   for (const row of rows) {
-    const t = telemByRid.get(Number(row.rid));
-    const enters = t?.boss_enters?.THE_RAID ?? t?.boss_enters?.["THE RAID"];
-    const clearsB = t?.boss_clears?.THE_RAID ?? t?.boss_clears?.["THE RAID"];
-    if (enters) attempts += enters;
-    if (clearsB) clears += clearsB;
+    const rid = Number(row.rid);
+    const aborts = telemAborts.get(rid) ?? 0;
+    const fix = fixByRid.get(rid);
+    if (!fix) continue;
+    const same = rowParityKey(row) === rowParityKey(fix);
+    if (aborts === 0) {
+      if (same) zeroIdent += 1;
+      else {
+        zeroDiffer += 1;
+        if (zeroDiffSamples.length < 20) {
+          zeroDiffSamples.push({
+            rid,
+            pre: rowParityKey(row),
+            fix: rowParityKey(fix),
+            aborts,
+          });
+        }
+      }
+    } else if (same) posIdent += 1;
+    else posDiffer += 1;
   }
-  return { attempts, clears };
+  return {
+    abort_count_0: { identical: zeroIdent, differing: zeroDiffer, denominator: zeroIdent + zeroDiffer },
+    abort_count_gt_0: { identical: posIdent, differing: posDiffer, denominator: posIdent + posDiffer },
+    zero_diff_samples: zeroDiffSamples,
+  };
+}
+
+function clearReach(rows, n) {
+  const reached = rows.filter((row) => Number(row.max_round) >= n).length;
+  return { reached, rate: reached / rows.length };
 }
 
 function main() {
   const pre = readCsv(PRE);
   const fix = readCsv(FIX);
-  const preT = readTelem(PRE);
-  const fixT = readTelem(FIX);
-  const nPre = pre.rows.length;
-  const nFix = fix.rows.length;
+  const preAborts = readTelemAbortCounts(PRE);
+  const fixAborts = readTelemAbortCounts(FIX);
+  const n = pre.rows.length;
   const winsPre = pre.rows.filter((r) => r.outcome === "WIN").length;
   const winsFix = fix.rows.filter((r) => r.outcome === "WIN").length;
+  const stuckPre = pre.rows.filter((r) => r.stuck_flag === "1" || r.stuck_flag === "true").length;
+  const stuckFix = fix.rows.filter((r) => r.stuck_flag === "1" || r.stuck_flag === "true").length;
 
-  const diffs = [];
-  for (const [rid, a] of pre.byRid) {
-    const b = fix.byRid.get(rid);
-    if (!b) continue;
-    if (a.outcome !== b.outcome || Number(a.max_round) !== Number(b.max_round)) {
-      diffs.push({
-        rid,
-        seed: a.seed,
-        pre: { outcome: a.outcome, max_round: a.max_round },
-        fix: { outcome: b.outcome, max_round: b.max_round },
-      });
-    }
-  }
+  const parity = parityBucket(pre.rows, fixAborts, fix.byRid);
+  const runsWithAbort = [...fixAborts.values()].filter((c) => c > 0).length;
 
   const rounds = [5, 7, 8, 9, 10];
-  const clearLines = rounds.map((r) => {
-    const p = pre.rows.filter((row) => Number(row.max_round) >= r).length;
-    const f = fix.rows.filter((row) => Number(row.max_round) >= r).length;
-    return { round: r, pre_reached: p, pre_rate: p / nPre, fix_reached: f, fix_rate: f / nFix };
-  });
-
-  const raidPre = raidStats(pre.rows, preT);
-  const raidFix = raidStats(fix.rows, fixT);
+  const clearLines = rounds.map((r) => ({
+    round: r,
+    pre: clearReach(pre.rows, r),
+    fix: clearReach(fix.rows, r),
+  }));
 
   const report = {
     pre_csv: pre.path,
     fix_csv: fix.path,
-    n_pre: nPre,
-    n_fix: nFix,
+    pre_batch: PRE,
+    fix_batch: FIX,
+    n,
     wins_pre: winsPre,
     wins_fix: winsFix,
-    win_rate_pre: winsPre / nPre,
-    win_rate_fix: winsFix / nFix,
+    stuck_pre: stuckPre,
+    stuck_fix: stuckFix,
+    runs_with_shop_advance_abort_fix_arm: runsWithAbort,
     clear_reach_round: clearLines,
-    raid_pre: raidPre,
-    raid_fix: raidFix,
-    outcome_diff_count: diffs.length,
-    outcome_diffs: diffs,
+    parity_fix_vs_pre: parity,
+    boss_fields_note: "Raid enter/clear omitted when telem-v2 has no boss events (not logged as zero).",
   };
-  console.log(JSON.stringify(report, null, 2));
-  const out = path.join(RUNS, "QUOTA-FIX-20261208-compare.json");
+  const outName = `QUOTA-FIX-20261208-compare${FIX.includes("v2") ? "-v2" : ""}.json`;
+  const out = path.join(RUNS, outName);
   fs.writeFileSync(out, `${JSON.stringify(report, null, 2)}\n`);
+  console.log(JSON.stringify(report, null, 2));
 }
 
 main();
