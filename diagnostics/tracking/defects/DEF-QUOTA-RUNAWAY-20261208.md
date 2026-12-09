@@ -76,21 +76,23 @@ Policy note: 1k batches used `2026-11-11-phase-b-v1`, not WP3 shop carve loop �
 
 ## Fix implemented (`fix/quota-runaway-20261208`, draft — not merged)
 
-**v2 (current):** Happy path matches `main` — `setTarget(nextTargetBase)` stays in `handleAdvanceCore`. Abort-only rollback:
+**v3 (current, `14d63a7`):** Happy path matches `main` — `setTarget(nextTargetBase)` stays in `handleAdvanceCore`. Abort-only rollback:
 
 1. Snapshot pre-advance run state into `shopAdvanceRollbackRef` at the start of `handleAdvanceCore` (including route tag/modifiers).
-2. On `returnToInRunShop` / `clearShopAdvanceLock` while rollback is still pending (PLAY not committed), queue restore via `useLayoutEffect`, bump `phaseTransitionSeqRef`, and emit telem `shop_advance_abort`.
-3. When `runPhaseTransition` actually sets `phase === 'PLAY'`, clear rollback (advance committed).
+2. On `returnToInRunShop` (phase seq bump only when aborting) and on stacked `beginShopAdvance` via `clearShopAdvanceLock({ restorePendingAdvance: true })`, queue restore via `useLayoutEffect` and emit telem `shop_advance_abort`.
+3. When `runPhaseTransition` sets `phase === 'PLAY'`, clear rollback (advance committed). `selectShopPath` lock clear matches `main` (no restore).
 
-Telemetry: `shop_advance_abort_count` per run in telem-v2 / batch parity report (`parity_fix_vs_pre.abort_count_0` expects byte-identical `outcome`, `max_round`, `final_score`, `stuck_flag` vs pre arm).
+Telemetry: `shop_advance_abort_count` in telem-v2. Paired batches: `QUOTA-FIX-20261208-pre-11e57e6-r2` (rules `11e57e6`, current harness) vs `QUOTA-FIX-20261208-fix-v3` (rules `14d63a7`, same harness). Parity report: `QUOTA-FIX-20261208-compare-v3.json`.
 
 **v1 (reverted):** Global defer-until-PLAY for `setTarget`. Rejected — see postmortem below.
 
-### v1 postmortem (paired 1k, `QUOTA-FIX-20261208-fix.csv`)
+### v1 postmortem (paired 1k, `QUOTA-FIX-20261208-pre-11e57e6.csv` vs `QUOTA-FIX-20261208-fix.csv`)
 
-- **rid 3 (seed 23757):** Deferring `setTarget` until `PLAY` reordered React state/RNG relative to `main` on the first shop→street transition, so the sim diverged immediately (WIN @ round 10 vs BUST @ round 1 on the same seed).
-- **6 stuck runs:** Pending PLAY transitions + deferred quota left the bot in `shopAdvancing`/transition limbo under the 6000-step cap when abort timing differed from `main`.
-- **826 / 1000 diffs:** Any run was affected because every shop advance changed timing, not only shop-abort paths.
+**Harness mismatch (measurement caveat):** Pre arm `harness_commit` was `11e57e6…+w82487ec…` (diagnostics harness dirty-tree on fix branch); fix arm was `95e142c…+we78d2fe…` with **different rules** (`95e142c`). The headline **826 / 1000** outcome diffs are **not** a clean rules-only comparison — they mix defer-until-PLAY rules delta **and** different harness stamps / runner commits.
+
+- **rid 3 (seed 23757):** Pre **WIN** `max_round=10`; v1 fix **BUST** `max_round=1`. Bot `max_round` is peak job `round` seen in PLAY/SHOP/GAMBLE (`tests/sim/in-page-bot.js`); **1 = run ended during job round 1 (pre–first-shop), not after a shop→street transition.** The old note blaming “first shop-to-street” for rid 3 was **wrong**; early-run divergence on that row is consistent with harness/rules coupling, not a demonstrated shop advance on that seed.
+- **6 stuck runs (fix v1):** Pending PLAY transitions + deferred quota left the bot in `shopAdvancing`/transition limbo under the 6000-step cap.
+- **826 / 1000 diffs:** Defer changed every shop→PLAY advance timing; combined with harness mismatch above, the figure must not be read as parity failure for v3 abort-only fix.
 
 No changes to `projectNextRound`, route mods, copy, CSS, or assets. Compound repro + idle control pass in CI.
 
