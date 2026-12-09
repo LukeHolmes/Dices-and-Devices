@@ -1111,6 +1111,12 @@
             margin-top: 0 !important;
         }
     }
+    /* WP3c: BONE n / FACE n caption sits BELOW the tile in the row gap, not over the die. */
+    .carving-die-tile .carving-slot-label {
+        top: calc(100% + 0.15rem);
+        line-height: 1;
+        white-space: nowrap;
+    }
     @media (max-height: 450px) {
         #root-gutterbones[data-phase="SHOP"] .shop-fixter-line,
         #root-gutterbones[data-phase="SHOP"] .shop-debt-warning,
@@ -7499,6 +7505,7 @@
     }
     #root-gutterbones[data-phase="CARVING"] .carving-bone-strip .grid {
       gap: 0.35rem !important;
+      row-gap: 1.1rem !important; /* room for the caption under each tile (WP3c label fix) */
     }
     #root-gutterbones[data-phase="CARVING"] .carving-die-tile {
       height: min(28vh, 6rem) !important;
@@ -12136,7 +12143,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                         <div className="font-serif text-3xl md:text-4xl leading-none text-white drop-shadow">{(overlayItem.faceLabel || overlayItem.label || '?').charAt(0)}</div>
                     </div>
                 )}
-                {slotLabel && <div className="absolute top-1.5 left-1.5 text-[10px] text-gray-300 font-mono tracking-wide">{slotLabel}</div>}
+                {slotLabel && <div className="carving-slot-label absolute left-0 right-0 text-center text-[10px] text-gray-300 font-mono tracking-wide pointer-events-none">{slotLabel}</div>}
             </button>
         );
     };
