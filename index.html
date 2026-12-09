@@ -3503,6 +3503,11 @@
         87.5%, 99.9% { background-position: 100% 100%; opacity: 1; }
         100% { background-position: 100% 100%; opacity: 0; }
     }
+    /* B-WP3-3: the selected ring (box-shadow ring-4 on the button) paints under the sheet child; repaint it above via ::after (held already uses ::after). */
+    #root-gutterbones .bone-die-btn.ring-4:not(.bone-die-kept)::after {
+      content: ""; position: absolute; inset: 0; border-radius: 0.5rem; pointer-events: none; z-index: 5;
+      box-shadow: 0 0 0 4px #0df;
+    }
     #root-gutterbones.gb-motion-reduce .bone-fx-sheet { display: none !important; }
     #root-gutterbones .bone-die-btn {
       width: var(--gb-die); height: var(--gb-die);
