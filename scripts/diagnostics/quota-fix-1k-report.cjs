@@ -109,11 +109,20 @@ function main() {
     fix: clearReach(fix.rows, r),
   }));
 
+  const preHarness = pre.rows[0]?.harness_commit || "";
+  const fixHarness = fix.rows[0]?.harness_commit || "";
+  const preRules = pre.rows[0]?.rules_commit || "";
+  const fixRules = fix.rows[0]?.rules_commit || "";
   const report = {
     pre_csv: pre.path,
     fix_csv: fix.path,
     pre_batch: PRE,
     fix_batch: FIX,
+    pre_rules_commit: preRules,
+    fix_rules_commit: fixRules,
+    pre_harness_commit: preHarness,
+    fix_harness_commit: fixHarness,
+    harness_matched: preHarness.length > 0 && preHarness === fixHarness,
     n,
     wins_pre: winsPre,
     wins_fix: winsFix,
