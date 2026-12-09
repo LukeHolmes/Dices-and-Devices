@@ -24,7 +24,7 @@ While the sim bot looped in **round-2 SHOP**, route cards showed **Next quota** 
 2. `returnToInRunShop` (~15132) forces `phase = 'SHOP'`, clears advance locks, and **does not revert `target`**.
 3. Each cycle re-applies `projectNextRound` to an already-advanced `target`; UI **Next quota** (`RouteChoiceCard`, ~13634) tracks the same projection input.
 
-**Amplifier in harness:** `__GB_E2E__.returnFromCarvingToShop` (~21052) sets `CARVING` then calls `returnToInRunShop` — same production helper used after carve exit. Stuck/shop bots that call `hitStreets` repeatedly while re-entering SHOP via carve-return or fallback paths can iterate this cycle thousands of times.
+**Amplifier in harness:** Compound repro uses `__GB_E2E__.returnFromCarvingToShop` (sets `CARVING` then `returnToInRunShop`; mirrors carve exit). Stuck/shop bots that call `hitStreets` repeatedly while re-entering SHOP via carve-return or fallback paths can iterate this cycle thousands of times.
 
 **Not involved:** `runUpperHeat` / upper-bonus scoring (~7663) affects payout math on scored hands, not `routeProjectionInput`. Line ~17626 in the audit is score-breakdown sanitization, not quota.
 
@@ -94,7 +94,9 @@ Telemetry: `shop_advance_abort_count` in telem-v2. Paired batches: `QUOTA-FIX-20
 - **6 stuck runs (fix v1):** Pending PLAY transitions + deferred quota left the bot in `shopAdvancing`/transition limbo under the 6000-step cap.
 - **826 / 1000 diffs:** Defer changed every shop→PLAY advance timing; combined with harness mismatch above, the figure must not be read as parity failure for v3 abort-only fix.
 
-No changes to `projectNextRound`, route mods, copy, CSS, or assets. Compound repro + idle control pass in CI.
+**pre-r2 determinism:** `QUOTA-FIX-20261208-pre-11e57e6-r2` vs original `pre-11e57e6` (same `rules_commit` `11e57e6`) is **not** bit-identical (**2 / 1000** matching rows; **998** differ) because `harness_commit` changed (`14d63a7+w7d1ac00…` vs `11e57e6+w82487ec…`). See `QUOTA-FIX-20261208-pre-determinism-r2.json`.
+
+No changes to `projectNextRound`, route mods, copy, CSS, or assets. Compound repro + idle control pass in CI after `returnFromCarvingToShop` was exposed on `__GB_E2E__` (it had only existed on `__GB_LAYOUT_AUDIT__`, so the compound test previously no-op’d the abort path).
 
 ## References
 
