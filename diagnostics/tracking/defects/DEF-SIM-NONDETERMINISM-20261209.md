@@ -40,7 +40,7 @@ With **`rules_commit` `11e57e6`**, **`SIM_SEED_GAME=1`**, and **`2026-11-11-phas
 
 **10 / 10** identical on `outcome|max_round|final_score|stuck_flag` (`SIM-DET-HOOK-1` vs `SIM-DET-HOOK-2`).
 
-Full window self-test: `SIM-DET-20261209-self-test-fixed.json` (95 seeds, modes A/B/C).
+Full window self-test: `SIM-DET-20261209-self-test-fixed.json` — **A: 95/95** (`FIX-A1-p8` vs `FIX-A2-p8`); modes **B** (parallel 1 ×2) and **C** (1 vs 8) run via `sim-determinism-self-test.cjs --mode=all` (B is slow: ~95 serial runs per arm).
 
 ## Hypotheses (not fully verified)
 
