@@ -3574,6 +3574,21 @@
       width: 100%; height: 100%; object-fit: contain; display: block;
       filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
     }
+    /* WP3c-perspective (Luke 9 Dec, option to compare): lay the static carved symbol onto the die's front face.
+       Quad measured on the blank/master die (320x346): TL(16,128) TR(203,146) BR(207,318) BL(22,312); affine fit, symbol inset to ~86% of the face.
+       Lane die fills its box; the carving tile's die image is 88% of the tile, hence a second rule. Activation sheets stay flat. */
+    #root-gutterbones .bone-carve-symbol {
+      transform-origin: 0 0;
+      transform: translate(-6.7%, 27.5%) matrix(0.6455, 0.0622, 0.0207, 0.6352, 0, 0);
+    }
+    #root-gutterbones .carving-die-tile .bone-carve-symbol {
+      transform: translate(-0.7%, 29.3%) matrix(0.5681, 0.0547, 0.0182, 0.5590, 0, 0);
+    }
+    #root-gutterbones .bone-carve-symbol img {
+      mix-blend-mode: multiply;
+      opacity: 0.92;
+      filter: drop-shadow(0 1px 1px rgba(255, 244, 220, 0.35));
+    }
     #root-gutterbones .bone-carve-badge {
       position: absolute; top: 3%; right: 3%; z-index: 10;
       display: flex; align-items: center; gap: 2px;
