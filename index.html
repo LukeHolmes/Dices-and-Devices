@@ -6590,6 +6590,29 @@
             0 6px 14px rgba(0, 0, 0, 0.45);
         opacity: 0.92;
     }
+    /* WP5C Candidate 002 (E04.1 battered folding table, owner visual-preparation approval 28 Nov 2026; handover 9 Dec TABLE_FELT_INTEGRATION):
+       centred behind the dice lane, 3:2, below the dice and the throwing hand; no text/interaction baked in. Lossless webp derivatives of the
+       approved 1x/2x PNGs (pixel-identical RGBA). The existing felt tray (::before) and every other layer stay in place underneath until in-game review.
+       Decorative only: pointer-events none, static (no motion), so reduced motion needs no rule. */
+    #root-gutterbones[data-look-and-feel="1"] .play-dice-lane::after {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: min(130%, 820px);
+        aspect-ratio: 3 / 2;
+        transform: translate(-50%, -41%);
+        z-index: -1;
+        pointer-events: none;
+        background: url("assets/art/look-and-feel/e041-table-1x.webp") center / contain no-repeat;
+        background-image: image-set(url("assets/art/look-and-feel/e041-table-1x.webp") 1x, url("assets/art/look-and-feel/e041-table-2x.webp") 2x);
+    }
+    @media (max-width: 767px) {
+        /* phones: the whole table stays inside the alley frame (the 5-die row is as wide as the lane; dice overhang the top like the E04.1 prototype). */
+        #root-gutterbones[data-look-and-feel="1"] .play-dice-lane::after {
+            width: min(102%, 820px);
+        }
+    }
     #root-gutterbones[data-look-and-feel="1"] .felt-smoke-wisp {
         display: none !important;
     }
