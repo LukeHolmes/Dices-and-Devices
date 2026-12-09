@@ -1,8 +1,8 @@
 # DEF-QUOTA-RUNAWAY-20261208
 
 **Kind:** gameplay state + measurement amplifier (see classification)  
-**Status:** Verified repro on `main` @ `396bca4f76ce614bd4cdd2ae5eaa7d250f426a07` (diagnostic branch)  
-**Scope:** measurement only — no balance or fix in this change set
+**Status:** **Fixed on branch `fix/quota-runaway-20261208` (not merged).** Repro verified on `main` @ `11e57e6` (`#117` merged).  
+**Scope:** Fix branch — minimal `index.html` state handling only; no quota curve, tuning, UI copy, CSS, or assets.
 
 ## Reported symptom (unverified audit)
 
@@ -24,7 +24,7 @@ While the sim bot looped in **round-2 SHOP**, route cards showed **Next quota** 
 2. `returnToInRunShop` (~15132) forces `phase = 'SHOP'`, clears advance locks, and **does not revert `target`**.
 3. Each cycle re-applies `projectNextRound` to an already-advanced `target`; UI **Next quota** (`RouteChoiceCard`, ~13634) tracks the same projection input.
 
-**Amplifier in harness:** `__GB_E2E__.returnFromCarvingToShop` (~21052) sets `CARVING` then calls `returnToInRunShop` — same production helper used after carve exit. Stuck/shop bots that call `hitStreets` repeatedly while re-entering SHOP via carve-return or fallback paths can iterate this cycle thousands of times.
+**Amplifier in harness:** Compound repro uses `__GB_E2E__.returnFromCarvingToShop` (sets `CARVING` then `returnToInRunShop`; mirrors carve exit). Stuck/shop bots that call `hitStreets` repeatedly while re-entering SHOP via carve-return or fallback paths can iterate this cycle thousands of times.
 
 **Not involved:** `runUpperHeat` / upper-bonus scoring (~7663) affects payout math on scored hands, not `routeProjectionInput`. Line ~17626 in the audit is score-breakdown sanitization, not quota.
 
@@ -44,7 +44,7 @@ While the sim bot looped in **round-2 SHOP**, route cards showed **Next quota** 
 
 **Artifacts:**
 
-- Regression test: `tests/repro-quota-runaway-shop.test.cjs` (compound case skipped unless `RUN_KNOWN_DEFECT_REPROS=1`)
+- Regression test: `tests/repro-quota-runaway-shop.test.cjs` (idle + compound; always in `npm run check` / `test:playwright`)
 - CLI: `node scripts/diagnostics/quota-runaway-repro.cjs --cycles=35`
 
 ## Classification
@@ -74,11 +74,31 @@ Policy note: 1k batches used `2026-11-11-phase-b-v1`, not WP3 shop carve loop �
 - **H1:** WP3 `autoShopPolicyStep` ordering (`hit_streets` before carve exit) triggers the pair in long SHOP dwell times — needs trace on `shopPolicySteps` (not re-run here).
 - **H2:** `beginShopAdvance` clearing `shopAdvanceLockRef` when already locked (~19077) allows stacked advances if multiple `hitStreets` land in the transition window.
 
-## Proposed fix (description only — not implemented)
+## Fix implemented (`fix/quota-runaway-20261208`, draft — not merged)
 
-1. On `returnToInRunShop`, if `handleAdvanceCore` already advanced `target` for this shop visit, **revert** `target` (and related route state) from a snapshot taken at SHOP entry; or  
-2. Ignore / no-op `hitStreets` while `shopAdvancing` or until PLAY round actually starts; or  
-3. Move `setTarget` to PLAY entry (single commit) so SHOP re-entry cannot stack projections.
+**v3 (current, `14d63a7`):** Happy path matches `main` — `setTarget(nextTargetBase)` stays in `handleAdvanceCore`. Abort-only rollback:
+
+1. Snapshot pre-advance run state into `shopAdvanceRollbackRef` at the start of `handleAdvanceCore` (including route tag/modifiers).
+2. On `returnToInRunShop` (phase seq bump only when aborting) and on stacked `beginShopAdvance` via `clearShopAdvanceLock({ restorePendingAdvance: true })`, queue restore via `useLayoutEffect` and emit telem `shop_advance_abort`.
+3. When `runPhaseTransition` sets `phase === 'PLAY'`, clear rollback (advance committed). `selectShopPath` lock clear matches `main` (no restore).
+
+Telemetry: `shop_advance_abort_count` in telem-v2. Paired batches: **`QUOTA-FIX-20261208-pre-11e57e6-r2`** (`rules_commit` `11e57e6`, `harness_commit` `14d63a7+w7d1ac00…`) vs **`QUOTA-FIX-20261208-fix-v3`** (`rules_commit` `5aa84f8…`, `harness_commit` `5aa84f8+w5bf0686…`). **`harness_matched: false`** — pre-r2 froze harness at `14d63a7` before later docs/e2e commits; use `compare-v3` headline parity only together with the harness stamp fields. An earlier fix-v3 attempt with `0366024+w1de10…` is archived as `*.harness-mismatch.*`. Parity report: `QUOTA-FIX-20261208-compare-v3.json`.
+
+**Paired 1k (pre-r2 vs fix-v3 rerun, builder / phase-b-v1):** wins **29 / 1000** pre vs **26 / 1000** fix; stuck **1** vs **3**; `shop_advance_abort_count > 0` on **0** fix rows (abort telem unused in this policy). Parity with `aborts=0`: **2 identical / 998 differing** (expected with rules delta + harness stamp drift). Round reach (pre → fix): r5 **888 → 882**, r7 **705 → 706**, r8 **540 → 558**, r9 **258 → 317**, r10 **56 → 64**. Raid enter/clear: not logged in telem-v2 for these batches.
+
+**v1 (reverted):** Global defer-until-PLAY for `setTarget`. Rejected — see postmortem below.
+
+### v1 postmortem (paired 1k, `QUOTA-FIX-20261208-pre-11e57e6.csv` vs `QUOTA-FIX-20261208-fix.csv`)
+
+**Harness mismatch (measurement caveat):** Pre arm `harness_commit` was `11e57e6…+w82487ec…` (diagnostics harness dirty-tree on fix branch); fix arm was `95e142c…+we78d2fe…` with **different rules** (`95e142c`). The headline **826 / 1000** outcome diffs are **not** a clean rules-only comparison — they mix defer-until-PLAY rules delta **and** different harness stamps / runner commits.
+
+- **rid 3 (seed 23757):** Pre **WIN** `max_round=10`; v1 fix **BUST** `max_round=1`. Bot `max_round` is peak job `round` seen in PLAY/SHOP/GAMBLE (`tests/sim/in-page-bot.js`); **1 = run ended during job round 1 (pre–first-shop), not after a shop→street transition.** The old note blaming “first shop-to-street” for rid 3 was **wrong**; early-run divergence on that row is consistent with harness/rules coupling, not a demonstrated shop advance on that seed.
+- **6 stuck runs (fix v1):** Pending PLAY transitions + deferred quota left the bot in `shopAdvancing`/transition limbo under the 6000-step cap.
+- **826 / 1000 diffs:** Defer changed every shop→PLAY advance timing; combined with harness mismatch above, the figure must not be read as parity failure for v3 abort-only fix.
+
+**pre-r2 determinism:** `QUOTA-FIX-20261208-pre-11e57e6-r2` vs original `pre-11e57e6` (same `rules_commit` `11e57e6`) is **not** bit-identical (**2 / 1000** matching rows; **998** differ) because `harness_commit` changed (`14d63a7+w7d1ac00…` vs `11e57e6+w82487ec…`). See `QUOTA-FIX-20261208-pre-determinism-r2.json`.
+
+No changes to `projectNextRound`, route mods, copy, CSS, or assets. Compound repro + idle control pass in CI after `returnFromCarvingToShop` was exposed on `__GB_E2E__` (it had only existed on `__GB_LAYOUT_AUDIT__`, so the compound test previously no-op’d the abort path).
 
 ## References
 
