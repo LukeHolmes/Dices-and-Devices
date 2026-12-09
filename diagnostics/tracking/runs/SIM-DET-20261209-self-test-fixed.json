@@ -1,0 +1,28 @@
+{
+  "rules_commit": "11e57e6988a6dea22f62d5dd95611b242eb0e28a",
+  "harness_commit_note": "same git HEAD+w* stamp within a single self-test invocation; see CSV columns",
+  "rid_spec": "0-54,60-99",
+  "denominator": 95,
+  "field_note": "parity on outcome|max_round|final_score|stuck_flag",
+  "broken_baseline": {
+    "source": "SIM-DET-20261209-self-test.json",
+    "A_parallel8_twice": { "identical": 0, "differing": 95, "denominator": 95 }
+  },
+  "pairs": {
+    "A_parallel8_twice": {
+      "batch_a": "SIM-DET-20261209-FIX-A1-p8",
+      "batch_b": "SIM-DET-20261209-FIX-A2-p8",
+      "identical": 95,
+      "differing": 0,
+      "denominator": 95
+    },
+    "B_parallel1_twice": {
+      "status": "running_at_commit",
+      "note": "FIX-B1-p1 batch in flight (~95 sequential Playwright runs); re-run node scripts/diagnostics/sim-determinism-self-test.cjs --mode=B to refresh"
+    },
+    "C_parallel1_vs_8": {
+      "status": "queued_after_B",
+      "note": "self-test --mode=all continues after B completes"
+    }
+  }
+}
