@@ -6606,20 +6606,27 @@
         transform: translate(-50%, -40%);
         z-index: -1;
         pointer-events: none;
-        /* the table renders larger than the 1x art (576px) at every size: 2x webp (1152px) by default, the 1536px lossless master webp on hi-dpi screens
-           (image-set 2x) and at large desktop widths (>=1500px, where the table is ~1500 css px). */
+        /* default: the 2x webp (1152px). The 1536px lossless master webp (E041 Candidate 002 master) is framed differently from the 1x/2x art (its table fills
+           x 3.8-95%, y 7-93% of the canvas vs 11-88% / 26-98% in the 1x/2x), so the master rules below use width x0.8408 and translateY -23.7% to land the table
+           on exactly the same screen rectangle, just with ~1.58x more source pixels. */
         background: url("assets/art/look-and-feel/e041-table-2x.webp") center / contain no-repeat;
-        background-image: image-set(url("assets/art/look-and-feel/e041-table-2x.webp") 1x, url("assets/art/look-and-feel/e041-table-master.webp") 2x);
-    }
-    @media (min-width: 1500px) {
-        #root-gutterbones[data-look-and-feel="1"] .play-dice-lane::after {
-            background-image: url("assets/art/look-and-feel/e041-table-master.webp");
-        }
     }
     @media (max-width: 767px) {
         /* phones: the dice row is wider than the lane (~1.36 x), so the table is ~2.2 x the lane and crops at the screen edges instead of shrinking. */
         #root-gutterbones[data-look-and-feel="1"] .play-dice-lane::after {
             width: min(225%, 2400px);
+        }
+    }
+    @media (min-width: 1500px), (min-resolution: 1.5dppx) {
+        #root-gutterbones[data-look-and-feel="1"] .play-dice-lane::after {
+            width: min(134.5%, 2018px);
+            transform: translate(-50%, -23.7%);
+            background-image: url("assets/art/look-and-feel/e041-table-master.webp");
+        }
+    }
+    @media (max-width: 767px) and (min-resolution: 1.5dppx) {
+        #root-gutterbones[data-look-and-feel="1"] .play-dice-lane::after {
+            width: min(189.2%, 2018px);
         }
     }
     #root-gutterbones[data-look-and-feel="1"] .felt-smoke-wisp {
