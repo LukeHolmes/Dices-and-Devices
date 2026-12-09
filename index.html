@@ -6157,14 +6157,7 @@
         background-color: rgba(26, 26, 26, 0.94) !important;
         border-color: transparent !important;
     }
-    #root-gutterbones[data-batch52-art="1"] .build-indicator-root {
-        background: url("assets/art/batch-5-2/atlas/ui-badge-laurel.webp") center / 100% 100% no-repeat !important;
-        border: 0 !important;
-        color: #1a1208 !important;
-    }
-    #root-gutterbones[data-batch52-art="1"] .build-indicator-root .text-gray-400 {
-        color: #3a2a12 !important;
-    }
+    /* A20 laurel removed from the build indicator (reserved for achievements per the 9 Dec spec); the indicator keeps its base neutral style. */
     #root-gutterbones[data-batch52-art="1"] [data-layout-key="next-threat-badge-trigger"] {
         background: url("assets/art/batch-5-2/atlas/ui-badge-starburst.webp") center / 100% 100% no-repeat !important;
         border: 0 !important;
@@ -6790,7 +6783,8 @@
     }
     @media (min-width: 768px) and (max-height: 500px) {
         #root-gutterbones[data-ui-redesign="1"] .gutter-roll-hand-overlay .gutter-roll-hand-sprite {
-            --hand-wrist-lift-y: 0%;
+            /* WP5D: negative lift so the hand base sits below the alley frame (the arm enters from beyond the bottom edge) and the tip stops at the lower edge of the dice row instead of covering it on a 390 px-high landscape phone. */
+            --hand-wrist-lift-y: -25%;
             --hand-sprite-size: clamp(7rem, 36vh, 11rem);
         }
     }
@@ -6931,6 +6925,17 @@
         height: 52px;
         background-image: url("assets/art/look-and-feel/tungsten-bulb-flicker-8frame.webp");
         animation: lafSpriteGrid8 2.4s steps(1, end) infinite;
+    }
+    /* WP5D (A28): the flicker sits on the PAINTED street lamp. alley-playfield.webp is 1672x941, drawn cover / centre 52% in the alley frame; the lamp bulb is at ~(26.6%, 12.1%) of the image.
+       The ambient layer is a size container so the bulb follows the cover scaling at every aspect ratio; its size scales with the art. Hidden on phones and under reduced motion as before. */
+    #root-gutterbones[data-look-and-feel="1"] .look-and-feel-ambient { container-type: size; }
+    #root-gutterbones[data-look-and-feel="1"] .laf-ambient-bulb {
+        --laf-s: max(calc(100cqw / 1672), calc(100cqh / 941));
+        --laf-bulb: clamp(36px, calc(var(--laf-s) * 150), 110px);
+        width: var(--laf-bulb);
+        height: var(--laf-bulb);
+        left: calc(50cqw - 391.9 * var(--laf-s) - var(--laf-bulb) / 2);
+        top: calc(52cqh - 375.4 * var(--laf-s) - var(--laf-bulb) / 2);
     }
     #root-gutterbones[data-look-and-feel="1"] .laf-ambient-debris--slip {
         left: 4%;
@@ -14717,7 +14722,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
 
     const HUD_ATLAS_ROUND = 'assets/art/batch-5-2/atlas/ui-badge-starburst.webp';
     const HUD_ATLAS_PILL = 'assets/art/batch-5-2/atlas/ui-badge-round.webp';
-    const HUD_ATLAS_WARN = 'assets/art/batch-5-2/atlas/ui-badge-laurel.webp';
+    // A20 laurel badge is reserved for achievements (9 Dec spec); no longer used as a debt warning.
 
     const PlayStatusBar = ({
         round,
@@ -14752,7 +14757,6 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             </span>
             <span className="play-status-segment play-status-segment--cash street-ledger-icon street-ledger-icon--cash" title="Dirty cash">${Math.max(0, displayGold)}</span>
             <span className={`play-status-segment play-status-segment--debt street-ledger-icon street-ledger-icon--debt${debt > 0 ? '' : ' play-status-segment--debt-clear'}`} title="Debt">
-                {debt > 0 ? <img src={HUD_ATLAS_WARN} className="gb-atlas-inline-icon" width="15" height="15" alt="" aria-hidden="true" /> : null}
                 IOU ${debt}
             </span>
             <span className={`play-status-segment play-status-segment--pill street-ledger-icon street-ledger-icon--pill ${discards <= 1 ? 'danger-count-pulse' : ''}`} title="Pills">
@@ -14874,7 +14878,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                             aria-label={item ? `Hardware slot ${idx + 1}: ${item.name}. ${item.desc}` : `Hardware slot ${idx + 1}: empty`}
                             title={item ? item.name : 'Empty slot'}
                         >
-                            {item && item.id === 'BRASS_KNUCKLES' && itemArtLookup(item.id) ? (
+                            {item && itemArtLookup(item.id) ? (
                                 <ItemArtTile itemId={item.id} variant="hardware" size="hud" label={item.name} className="hardware-rail-socket-art" />
                             ) : null}
                             {item ? <span className="leading-tight line-clamp-2 hardware-rail-socket-label">{hardwareRailShortLabel(item.name)}</span> : <span className="opacity-40" aria-hidden>—</span>}
@@ -15333,9 +15337,12 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                 <div className="font-mono text-[11px] tracking-[.25em] text-cyan-300 mb-2">CONTRABAND FACES</div>
                                 <div className="grid md:grid-cols-2 gap-2">
                                     {Object.values(FACE_DATABASE).map((face) => (
-                                        <article key={face.id} className="border border-gray-800 rounded p-2 bg-black/30">
-                                            <div className="font-mono text-xs text-white">{face.label}</div>
-                                            <div className="font-mono text-[10px] text-gray-400">TYPE: {face.type} / COST: ${face.cost}</div>
+                                        <article key={face.id} className="border border-gray-800 rounded p-2 bg-black/30 flex items-start gap-2">
+                                            {itemArtLookup(face.id) ? <ItemArtTile itemId={face.id} variant="contraband" size="intel" label={face.label} className="shrink-0" /> : null}
+                                            <div className="min-w-0">
+                                                <div className="font-mono text-xs text-white">{face.label}</div>
+                                                <div className="font-mono text-[10px] text-gray-400">TYPE: {face.type} / COST: ${face.cost}</div>
+                                            </div>
                                         </article>
                                     ))}
                                 </div>
@@ -15344,10 +15351,13 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                 <div className="font-mono text-[11px] tracking-[.25em] text-cyan-300 mb-2">HARDWARE</div>
                                 <div className="grid md:grid-cols-2 gap-2">
                                     {Object.values(DEVISES).map((devise) => (
-                                        <article key={devise.id} className="border border-gray-800 rounded p-2 bg-black/30">
-                                            <div className="font-mono text-xs text-white">{devise.name}</div>
-                                            <div className="font-mono text-[10px] text-gray-300 leading-snug">{devise.desc}</div>
-                                            <div className="font-mono text-[10px] text-gray-500">COST: ${devise.cost}</div>
+                                        <article key={devise.id} className="border border-gray-800 rounded p-2 bg-black/30 flex items-start gap-2">
+                                            {itemArtLookup(devise.id) ? <ItemArtTile itemId={devise.id} variant="hardware" size="intel" label={devise.name} className="shrink-0" /> : null}
+                                            <div className="min-w-0">
+                                                <div className="font-mono text-xs text-white">{devise.name}</div>
+                                                <div className="font-mono text-[10px] text-gray-300 leading-snug">{devise.desc}</div>
+                                                <div className="font-mono text-[10px] text-gray-500">COST: ${devise.cost}</div>
+                                            </div>
                                         </article>
                                     ))}
                                 </div>
@@ -15356,10 +15366,13 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                 <div className="font-mono text-[11px] tracking-[.25em] text-cyan-300 mb-2">TACTICAL CONSUMABLES</div>
                                 <div className="grid md:grid-cols-2 gap-2">
                                     {Object.values(CONSUMABLES).map((item) => (
-                                        <article key={item.id} className="border border-gray-800 rounded p-2 bg-black/30">
-                                            <div className="font-mono text-xs text-white">{item.icon || '[]'} {item.name}</div>
-                                            <div className="font-mono text-[10px] text-gray-300 leading-snug">{item.desc}</div>
-                                            <div className="font-mono text-[10px] text-gray-500">COST: ${item.cost}</div>
+                                        <article key={item.id} className="border border-gray-800 rounded p-2 bg-black/30 flex items-start gap-2">
+                                            {itemArtLookup(item.id) ? <ItemArtTile itemId={item.id} variant="consumable" size="intel" label={item.name} className="shrink-0" /> : null}
+                                            <div className="min-w-0">
+                                                <div className="font-mono text-xs text-white">{itemArtLookup(item.id) ? '' : `${item.icon || '[]'} `}{item.name}</div>
+                                                <div className="font-mono text-[10px] text-gray-300 leading-snug">{item.desc}</div>
+                                                <div className="font-mono text-[10px] text-gray-500">COST: ${item.cost}</div>
+                                            </div>
                                         </article>
                                     ))}
                                 </div>
