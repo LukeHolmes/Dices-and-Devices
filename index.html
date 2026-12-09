@@ -19557,6 +19557,15 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                         if (!path) return false;
                         return beginShopAdvance(path);
                     },
+                    /** Playwright compound repro: mimic carve exit after a shop advance that never commits PLAY. */
+                    returnFromCarvingToShop: () => {
+                        setPhase('CARVING');
+                        setScreenTransition('out');
+                        shopAdvanceLockRef.current = true;
+                        setShopAdvancing(true);
+                        returnToInRunShop();
+                        return true;
+                    },
                     buyPreferredShopItem: () => {
                         if (phase !== 'SHOP') return false;
                         const available = shopItems.filter((i) => !soldItems.includes(i.id));
