@@ -36,6 +36,7 @@
 <link rel="preload" as="image" href="assets/art/dice/die-5.webp">
 <link rel="preload" as="image" href="assets/art/dice/die-6.webp">
 <link rel="preload" as="image" href="assets/art/dice/die-blank.webp">
+<link rel="preload" as="image" href="assets/art/look-and-feel/hand-front-spritesheet@2x.webp" media="(min-width: 768px), (min-resolution: 1.5dppx)">
 <link rel="preload" as="image" href="assets/art/dice/die-held.webp">
 <link rel="preload" as="image" href="assets/art/scenes/alley-playfield.webp">
 <link rel="preload" as="image" href="assets/art/scenes/stairwell-descent.webp">
@@ -6724,6 +6725,13 @@
         background-size: 400% 200%;
         background-position: 0% 0%;
         animation: handSpriteSheetFrames var(--gb-roll-hand-ms, 1360ms) steps(1, end) forwards;
+    }
+    /* WP5 D2: full-resolution derivative of the approved native hand sheet (1776x888, 4x2 of 444px) where the hand is drawn large or on a dense screen.
+       Same 4x2 grid and background-size, so the keyframes are unchanged. The 888x444 file stays the 1x default and the JS probe/canvas source. */
+    @media (min-width: 768px), (min-resolution: 1.5dppx) {
+        #root-gutterbones[data-look-and-feel="1"] .gutter-roll-hand-sheet-frame {
+            background-image: url("assets/art/look-and-feel/hand-front-spritesheet@2x.webp");
+        }
     }
     @keyframes handSpriteSheetFrames {
         0%, 11.9% { background-position: 0% 0%; }
