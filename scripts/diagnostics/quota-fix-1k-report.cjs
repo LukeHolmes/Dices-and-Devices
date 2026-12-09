@@ -64,7 +64,7 @@ function parityBucket(rows, telemAborts, fixByRid) {
       if (same) zeroIdent += 1;
       else {
         zeroDiffer += 1;
-        if (zeroDiffSamples.length < 20) {
+        if (zeroDiffSamples.length < 5) {
           zeroDiffSamples.push({
             rid,
             pre: rowParityKey(row),
@@ -124,7 +124,11 @@ function main() {
     parity_fix_vs_pre: parity,
     boss_fields_note: "Raid enter/clear omitted when telem-v2 has no boss events (not logged as zero).",
   };
-  const outName = `QUOTA-FIX-20261208-compare${FIX.includes("v2") ? "-v2" : ""}.json`;
+  const outName = FIX.includes("v3")
+    ? "QUOTA-FIX-20261208-compare-v3.json"
+    : FIX.includes("v2")
+      ? "QUOTA-FIX-20261208-compare-v2.json"
+      : "QUOTA-FIX-20261208-compare.json";
   const out = path.join(RUNS, outName);
   fs.writeFileSync(out, `${JSON.stringify(report, null, 2)}\n`);
   console.log(JSON.stringify(report, null, 2));
