@@ -6804,6 +6804,32 @@
             height: 56px;
         }
     }
+    /* WP5B D-C-13 (Luke 2026-12-09 20:38): the crawling roach critter uses the approved cockroach-crawl-8frame.webp (A29, 512x256, 4x2 grid of square 128px cells)
+       in place of the legacy SVG, same approach as the rat. The SVG/antennae/legs stay in the DOM as hidden fallback; spawn logic untouched. */
+    #root-gutterbones[data-look-and-feel="1"] .alley-critter-crawl--roach .alley-critter-roach-legacy,
+    #root-gutterbones[data-look-and-feel="1"] .alley-critter-crawl--roach .alley-critter-legs {
+        display: none !important;
+    }
+    #root-gutterbones[data-look-and-feel="1"] .alley-critter-crawl--roach .alley-critter-roach-webp {
+        position: absolute;
+        left: -12.5%;
+        top: 50%;
+        width: 125%; /* the roach fills ~65% of its square cell, so the cell is wider than the critter box to keep the old on-screen size */
+        aspect-ratio: 1 / 1;
+        transform: translateY(-50%);
+        background: url("assets/art/look-and-feel/cockroach-crawl-8frame.webp") 0 0 / 400% 200% no-repeat;
+        animation: lafSpriteGrid8 calc(var(--critter-ms, 2200ms) / 3) steps(1, end) infinite;
+        pointer-events: none;
+    }
+    #root-gutterbones[data-look-and-feel="1"].gb-motion-reduce .alley-critter-roach-webp,
+    #root-gutterbones.gb-motion-reduce .alley-critter-roach-webp {
+        animation: none !important;
+        background-position: 0% 0% !important;
+    }
+    #root-gutterbones[data-look-and-feel="1"][data-roll-hand-active="1"] .alley-critter-roach-webp,
+    #root-gutterbones[data-look-and-feel="1"][data-ambient-pause="1"] .alley-critter-roach-webp {
+        animation-play-state: paused !important;
+    }
     @keyframes lafRatSprite8 {
         /* Eight columns require 100 / 7 background percentages, not 100 / 8. */
         0%, 12.49% { background-position: 0% 0%; }
@@ -12415,7 +12441,12 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             >
                 <div className="alley-critter-sprite-wrap" style={{ '--critter-ms': `${crawl.durationMs}ms` }}>
                     {crawl.kind === 'roach' ? (
-                        <AlleyCritterRoachSvg />
+                        <>
+                            <div className="alley-critter-roach-legacy">
+                                <AlleyCritterRoachSvg />
+                            </div>
+                            <div className="alley-critter-roach-webp" role="presentation" />
+                        </>
                     ) : (
                         <>
                             <div className="alley-critter-rat-legacy">
@@ -12427,8 +12458,8 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     {crawl.kind === 'rat' && <span className="alley-critter-tail alley-critter-rat-legacy" aria-hidden="true" />}
                     {crawl.kind === 'roach' && (
                         <>
-                            <span className="alley-critter-antenna" style={{ right: '18%', top: '8%', transform: 'rotate(-18deg)' }} />
-                            <span className="alley-critter-antenna" style={{ right: '24%', top: '6%', transform: 'rotate(12deg)', animationDelay: '0.08s' }} />
+                            <span className="alley-critter-antenna alley-critter-roach-legacy" style={{ right: '18%', top: '8%', transform: 'rotate(-18deg)' }} />
+                            <span className="alley-critter-antenna alley-critter-roach-legacy" style={{ right: '24%', top: '6%', transform: 'rotate(12deg)', animationDelay: '0.08s' }} />
                         </>
                     )}
                     <span className="alley-critter-legs" aria-hidden="true">
