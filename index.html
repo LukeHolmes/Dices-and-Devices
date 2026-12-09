@@ -4585,19 +4585,16 @@
         margin-top: 0.35rem;
         padding-top: 0.15rem;
     }
+    /* D-C-12 (Luke, 2026-12-09): the hand enters from the bottom centre of the dice lane. The 8 sheet frames carry the reach itself,
+       so this keyframe only eases the sprite up out of the bottom edge and back down (no sideways sweep, no rotation).
+       Name kept: the layout audit and tests look the animation up by name. Duration stays var(--gb-roll-hand-ms). */
     @keyframes handThrowSweep {
-        0% { transform: translate(-6%, -10%) rotate(-14deg) scale(0.96); opacity: 0.42; }
-        8% { transform: translate(-4%, -11%) rotate(-12deg) scale(0.97); opacity: 0.88; }
-        16% { transform: translate(0%, -13%) rotate(-9deg) scale(0.98); opacity: 1; }
-        26% { transform: translate(6%, -15%) rotate(-4deg) scale(0.99); opacity: 1; }
-        36% { transform: translate(12%, -16%) rotate(1deg) scale(1.01); opacity: 1; }
-        46% { transform: translate(18%, -16%) rotate(5deg) scale(1.03); opacity: 1; }
-        54% { transform: translate(20%, -15%) rotate(6deg) scale(1.03); opacity: 1; }
-        64% { transform: translate(16%, -14%) rotate(4deg) scale(1.02); opacity: 1; }
-        74% { transform: translate(10%, -13%) rotate(1deg) scale(1); opacity: 1; }
-        84% { transform: translate(2%, -12%) rotate(-3deg) scale(0.99); opacity: 0.94; }
-        92% { transform: translate(-4%, -11%) rotate(-6deg) scale(0.98); opacity: 0.62; }
-        100% { transform: translate(-8%, -10%) rotate(-8deg) scale(0.97); opacity: 0; }
+        0% { transform: translate3d(0, 9%, 0); opacity: 0; }
+        10% { transform: translate3d(0, 4%, 0); opacity: 1; }
+        22% { transform: translate3d(0, 0, 0); opacity: 1; }
+        74% { transform: translate3d(0, 0, 0); opacity: 1; }
+        90% { transform: translate3d(0, 5%, 0); opacity: 0.7; }
+        100% { transform: translate3d(0, 10%, 0); opacity: 0; }
     }
     @keyframes handGripClosedVisible {
         0%, 28% { opacity: 1; }
@@ -4634,11 +4631,13 @@
         --hand-wrist-inset-x: 2.5%;
         --hand-wrist-lift-y: 46%;
         position: absolute;
-        left: var(--hand-wrist-inset-x);
+        /* D-C-12: centred on the dice lane, base on the bottom edge (frames are bottom-aligned in their cells). */
+        left: 50%;
+        translate: -50% 0;
         bottom: var(--hand-wrist-lift-y);
         width: var(--hand-sprite-size, clamp(8.25rem, min(46vw, 38vh), 17rem));
         height: var(--hand-sprite-size, clamp(8.25rem, min(46vw, 38vh), 17rem));
-        transform-origin: var(--hand-anchor-x) var(--hand-anchor-y);
+        transform-origin: 50% 100%;
         will-change: transform, opacity;
     }
     #root-gutterbones[data-ui-redesign="1"] .animate-gutter-hand {
@@ -6732,6 +6731,51 @@
         #root-gutterbones[data-look-and-feel="1"] .gutter-roll-hand-sheet-frame {
             background-image: url("assets/art/look-and-feel/hand-front-spritesheet@2x.webp");
         }
+    }
+    /* WP5B D-C-12: bottom-centre hand. Lift is a % of the overlay height so the hand tip (peak frames, ~89% of the cell) reaches the lower edge of the dice lane
+       and the base sits on the bottom edge; sizes are capped where the hand would otherwise leave the viewport or cover the dice row. */
+    #root-gutterbones[data-ui-redesign="1"] .gutter-roll-hand-overlay .gutter-roll-hand-sprite {
+        --hand-wrist-lift-y: 14.7%;
+        --hand-sprite-size: clamp(7.25rem, 48vw, 11.5rem);
+    }
+    @media (max-width: 767px) and (max-height: 820px) {
+        #root-gutterbones[data-ui-redesign="1"] .gutter-roll-hand-overlay .gutter-roll-hand-sprite {
+            --hand-wrist-lift-y: 3.5%;
+        }
+    }
+    @media (min-width: 768px) {
+        #root-gutterbones[data-ui-redesign="1"] .gutter-roll-hand-overlay .gutter-roll-hand-sprite {
+            --hand-wrist-lift-y: 17.8%;
+            --hand-sprite-size: clamp(11rem, min(26vw, 48vh), 21rem);
+        }
+    }
+    @media (min-width: 768px) and (max-height: 500px) {
+        #root-gutterbones[data-ui-redesign="1"] .gutter-roll-hand-overlay .gutter-roll-hand-sprite {
+            --hand-wrist-lift-y: 0%;
+            --hand-sprite-size: clamp(7rem, 36vh, 11rem);
+        }
+    }
+    @media (min-width: 1024px) and (min-height: 501px) {
+        #root-gutterbones[data-ui-redesign="1"] .gutter-roll-hand-overlay .gutter-roll-hand-sprite {
+            --hand-wrist-lift-y: 0%;
+            --hand-sprite-size: clamp(11.5rem, min(24vw, 29vh), 22rem);
+        }
+    }
+    @media (min-width: 1600px) and (min-height: 501px) {
+        #root-gutterbones[data-ui-redesign="1"] .gutter-roll-hand-overlay .gutter-roll-hand-sprite {
+            --hand-sprite-size: clamp(12rem, min(20vw, 32vh), 23rem);
+        }
+    }
+    @media (min-width: 2560px) and (min-height: 501px) {
+        #root-gutterbones[data-ui-redesign="1"] .gutter-roll-hand-overlay .gutter-roll-hand-sprite {
+            --hand-wrist-lift-y: 12%;
+            --hand-sprite-size: clamp(13rem, min(17vw, 46vh), 24rem);
+        }
+    }
+    /* The sheet frames end in a hard sleeve cut at the cell bottom; fade it so a lifted hand does not show a floating cut edge. */
+    #root-gutterbones[data-look-and-feel="1"] .gutter-roll-hand-sprite--sheet .gutter-roll-hand-sheet-frame {
+        -webkit-mask-image: linear-gradient(to top, transparent 0, #000 16%);
+        mask-image: linear-gradient(to top, transparent 0, #000 16%);
     }
     @keyframes handSpriteSheetFrames {
         0%, 11.9% { background-position: 0% 0%; }
