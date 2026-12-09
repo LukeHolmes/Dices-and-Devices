@@ -82,7 +82,9 @@ Policy note: 1k batches used `2026-11-11-phase-b-v1`, not WP3 shop carve loop �
 2. On `returnToInRunShop` (phase seq bump only when aborting) and on stacked `beginShopAdvance` via `clearShopAdvanceLock({ restorePendingAdvance: true })`, queue restore via `useLayoutEffect` and emit telem `shop_advance_abort`.
 3. When `runPhaseTransition` sets `phase === 'PLAY'`, clear rollback (advance committed). `selectShopPath` lock clear matches `main` (no restore).
 
-Telemetry: `shop_advance_abort_count` in telem-v2. Paired batches: `QUOTA-FIX-20261208-pre-11e57e6-r2` (rules `11e57e6`, current harness) vs `QUOTA-FIX-20261208-fix-v3` (rules `14d63a7`, same harness). Parity report: `QUOTA-FIX-20261208-compare-v3.json`.
+Telemetry: `shop_advance_abort_count` in telem-v2. Paired batches: **`QUOTA-FIX-20261208-pre-11e57e6-r2`** (`rules_commit` `11e57e6`, `harness_commit` `14d63a7+w7d1ac00…`) vs **`QUOTA-FIX-20261208-fix-v3`** (`rules_commit` `5aa84f8…`, `harness_commit` `5aa84f8+w5bf0686…`). **`harness_matched: false`** — pre-r2 froze harness at `14d63a7` before later docs/e2e commits; use `compare-v3` headline parity only together with the harness stamp fields. An earlier fix-v3 attempt with `0366024+w1de10…` is archived as `*.harness-mismatch.*`. Parity report: `QUOTA-FIX-20261208-compare-v3.json`.
+
+**Paired 1k (pre-r2 vs fix-v3 rerun, builder / phase-b-v1):** wins **29 / 1000** pre vs **26 / 1000** fix; stuck **1** vs **3**; `shop_advance_abort_count > 0` on **0** fix rows (abort telem unused in this policy). Parity with `aborts=0`: **2 identical / 998 differing** (expected with rules delta + harness stamp drift). Round reach (pre → fix): r5 **888 → 882**, r7 **705 → 706**, r8 **540 → 558**, r9 **258 → 317**, r10 **56 → 64**. Raid enter/clear: not logged in telem-v2 for these batches.
 
 **v1 (reverted):** Global defer-until-PLAY for `setTarget`. Rejected — see postmortem below.
 
