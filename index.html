@@ -6599,8 +6599,8 @@
         transform: translate(-50%, -40%);
         z-index: -1;
         pointer-events: none;
-        /* default: the 2x webp (1152px). The 1536px lossless master webp (E041 Candidate 002 master) is framed differently from the 1x/2x art (its table fills
-           x 3.8-95%, y 7-93% of the canvas vs 11-88% / 26-98% in the 1x/2x), so the master rules below use width x0.8408 and translateY -23.7% to land the table
+        /* default: the 2x webp (1152px). The 1536px lossy q90 webp derived from the E041 Candidate 002 master (D-C-18; lossless master and 1x kept in the repo, unreferenced) is framed differently from the 1x/2x art (its table fills
+           x 3.8-95%, y 7-93% of the canvas vs 11-88% / 26-98% in the 1x/2x), so the q90/master rules below use width x0.8408 and translateY -23.7% to land the table
            on exactly the same screen rectangle, just with ~1.58x more source pixels. */
         background: url("assets/art/look-and-feel/e041-table-2x.webp") center / contain no-repeat;
     }
@@ -6614,7 +6614,7 @@
         #root-gutterbones[data-look-and-feel="1"] .play-dice-lane::after {
             width: min(134.5%, 2018px);
             transform: translate(-50%, -23.7%);
-            background-image: url("assets/art/look-and-feel/e041-table-master.webp");
+            background-image: url("assets/art/look-and-feel/e041-table-master-q90.webp");
         }
     }
     @media (max-width: 767px) and (min-resolution: 1.5dppx) {
@@ -6622,6 +6622,55 @@
             width: min(189.2%, 2018px);
         }
     }
+    /* WP5E D-C-22 (Luke 10 Dec 00:04): hide the rail text label when the approved hardware art shows. The label stays in the DOM visually hidden and the button keeps its aria-label (name + description) and title, so the accessible name is unchanged. */
+    #root-gutterbones .hardware-rail-socket-label.hardware-rail-socket-label--art-hidden {
+        position: absolute !important;
+        width: 1px !important;
+        height: 1px !important;
+        margin: -1px !important;
+        padding: 0 !important;
+        overflow: hidden !important;
+        clip: rect(0, 0, 0, 0) !important;
+        white-space: nowrap !important;
+        border: 0 !important;
+    }
+    #root-gutterbones[data-batch52-art="1"] .hardware-rail-socket--art .hardware-rail-socket-art {
+        inset: 14%;
+    }
+    /* WP5E D-C-19 (Luke 10 Dec 00:04): the approved held-die art (die-held.webp, a pip-less plate) sits BEHIND the normal pip face of held dice as a plate. The face image, pips and hold logic are untouched; the plate never overlaps the pips because the face is opaque above it, so pip contrast is the unchanged face art. Static, no timing. */
+    #root-gutterbones[data-look-and-feel="1"] .bone-die-btn.bone-die-kept::before {
+        content: "";
+        position: absolute;
+        inset: -4% -9% -12% -9%;
+        z-index: -1;
+        pointer-events: none;
+        background: url("assets/art/dice/die-held.webp") center bottom / contain no-repeat;
+        transform: rotate(-4deg);
+        filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.5));
+    }
+    /* WP5E D-C-21 (Luke 10 Dec 00:04): the approved A32 bill (cash-bill-one-8frame.webp, 4x2 sheet of 96 px cells) replaces the flat bill in the payout and victory cash rain. One static frame per bill (picked by position), the existing cashNear/cashMid/cashFar keyframes, durations, count caps and reduced-motion rules are unchanged. */
+    #root-gutterbones[data-look-and-feel="1"] .cash-bill-inner {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 3.4rem;
+        height: 3.4rem;
+        margin: -1.7rem 0 0 -1.7rem;
+        border: 0;
+        box-shadow: none;
+        font-size: 0;
+        color: transparent;
+        background: url("assets/art/look-and-feel/cash-bill-one-8frame.webp") 0% 0% / 400% 200% no-repeat;
+        filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
+    }
+    #root-gutterbones[data-look-and-feel="1"] .cash-bill:nth-child(8n+1) .cash-bill-inner { background-position: 0% 0%; }
+    #root-gutterbones[data-look-and-feel="1"] .cash-bill:nth-child(8n+2) .cash-bill-inner { background-position: 33.333% 0%; }
+    #root-gutterbones[data-look-and-feel="1"] .cash-bill:nth-child(8n+3) .cash-bill-inner { background-position: 66.667% 0%; }
+    #root-gutterbones[data-look-and-feel="1"] .cash-bill:nth-child(8n+4) .cash-bill-inner { background-position: 100% 0%; }
+    #root-gutterbones[data-look-and-feel="1"] .cash-bill:nth-child(8n+5) .cash-bill-inner { background-position: 0% 100%; }
+    #root-gutterbones[data-look-and-feel="1"] .cash-bill:nth-child(8n+6) .cash-bill-inner { background-position: 33.333% 100%; }
+    #root-gutterbones[data-look-and-feel="1"] .cash-bill:nth-child(8n+7) .cash-bill-inner { background-position: 66.667% 100%; }
+    #root-gutterbones[data-look-and-feel="1"] .cash-bill:nth-child(8n+8) .cash-bill-inner { background-position: 100% 100%; }
     #root-gutterbones[data-look-and-feel="1"] .felt-smoke-wisp {
         display: none !important;
     }
@@ -14870,7 +14919,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                             key={idx}
                             type="button"
                             data-layout-key={`hardware-rail-socket-${idx + 1}`}
-                            className={`hardware-rail-socket ${item ? '' : 'hardware-rail-socket--empty'} ${hardwareDisabled && item ? 'hardware-rail-socket--disabled hardware-rail-socket--spent' : ''}`}
+                            className={`hardware-rail-socket ${item ? '' : 'hardware-rail-socket--empty'} ${item && itemArtLookup(item.id) ? 'hardware-rail-socket--art' : ''} ${hardwareDisabled && item ? 'hardware-rail-socket--disabled hardware-rail-socket--spent' : ''}`}
                             onMouseEnter={() => item && setFocusIdx(idx)}
                             onMouseLeave={() => setFocusIdx((v) => (v === idx ? null : v))}
                             onFocus={() => item && setFocusIdx(idx)}
@@ -14881,7 +14930,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                             {item && itemArtLookup(item.id) ? (
                                 <ItemArtTile itemId={item.id} variant="hardware" size="hud" label={item.name} className="hardware-rail-socket-art" />
                             ) : null}
-                            {item ? <span className="leading-tight line-clamp-2 hardware-rail-socket-label">{hardwareRailShortLabel(item.name)}</span> : <span className="opacity-40" aria-hidden>—</span>}
+                            {item ? <span className={`leading-tight line-clamp-2 hardware-rail-socket-label${itemArtLookup(item.id) ? ' hardware-rail-socket-label--art-hidden' : ''}`}>{hardwareRailShortLabel(item.name)}</span> : <span className="opacity-40" aria-hidden>—</span>}
                             {tipOpen && (
                                 <span className="hardware-rail-tip" role="tooltip">
                                     <span className="font-bold text-amber-200">{item.name}</span>
@@ -23791,12 +23840,12 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                     <div className="batch52-ashtray-visual">
                                         <img
                                             className="batch52-ashtray-prop"
-                                            src="assets/art/batch-5-2/ambient/cigarette-ashtray.webp"
+                                            src="assets/art/batch-5-2/ambient/cigarette-ashtray-a02.webp"
                                             alt=""
                                             loading="lazy"
                                             decoding="async"
-                                            width="280"
-                                            height="220"
+                                            width="480"
+                                            height="487"
                                         />
                                     </div>
                                     <span className="laf-ashtray-ember" />
