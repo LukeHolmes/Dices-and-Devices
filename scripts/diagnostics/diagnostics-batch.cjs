@@ -61,8 +61,9 @@ const BASELINES = {
     label: "quota-fix-arm",
     branch: "fix/quota-runaway-20261208",
     rulesCommit: "",
-    ref: "",
-    useHarnessRoot: true,
+    ref: "origin/fix/quota-runaway-20261208",
+    harnessPatchFile: "diagnostics/tracking/baselines/11e57e6-sim-rng-measure.patch",
+    patchNote: "measurement-only RNG hook on fix rules worktree",
   },
   "6f4dc92-Bp": {
     label: "6f4dc92-Bp",
@@ -342,7 +343,7 @@ function rowsFromResults({
       branch: baselineMeta.branch || (baselineMeta.useHarnessRoot ? "measure/pr-m1-harness-main" : ""),
       rules_commit: baselineMeta.rulesCommit,
       policy_commit: policySha,
-      policy_revision: FIXED_POLICY_REVISION,
+      policy_revision: args.simPolicyRevision || FIXED_POLICY_REVISION,
       diagnostics_commit: diagnosticsSha,
       harness_commit: harnessSha,
       scenario: args.scenario,
@@ -425,11 +426,11 @@ async function main() {
     console.error(`Unknown baseline ${args.baseline}`);
     process.exit(1);
   }
-  if (args.baseline === "quota-fix-arm" && args.root) {
-    const rev = git(["-C", args.root, "rev-parse", "HEAD"]);
+  const rulesRoot = ensureRulesRoot(args.baseline, args.root, args.worktreeAuto);
+  {
+    const rev = git(["-C", rulesRoot, "rev-parse", "HEAD"]);
     if (rev.status === 0) baselineMeta.rulesCommit = (rev.stdout || "").trim();
   }
-  const rulesRoot = ensureRulesRoot(args.baseline, args.root, args.worktreeAuto);
   const batchId = args.batchId
     || `batch-${args.baseline}-${new Date().toISOString().replace(/[:.]/g, "-")}`;
   const harnessSha = harnessCommit();

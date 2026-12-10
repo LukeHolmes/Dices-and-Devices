@@ -534,6 +534,25 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
 
     const shopBot = strategy === "builder" || strategy === "greedy";
     const simPolicyRev = window.__GB_SIM_POLICY__?.revision;
+    if (simPolicyRev === "2026-12-10-quota-shop-loop-v1") {
+      if (ph === "SHOP" && st?.selectedShopPathId) {
+        log._quotaShopLoops = (log._quotaShopLoops || 0);
+        if (log._quotaShopLoops < 5) {
+          if (window.__GB_E2E__?.hitStreets?.()) {
+            await pause(40);
+            window.__GB_E2E__?.returnFromCarvingToShop?.();
+            log._quotaShopLoops += 1;
+            await pause(80);
+            continue;
+          }
+        }
+      }
+      if (ph === "CARVING") {
+        window.__GB_E2E__?.exitCarvingToShop?.("quota_shop_loop_carve_exit");
+        await pause(80);
+        continue;
+      }
+    }
     if (simPolicyRev === "2026-11-12-wp3-shop-v1" && ph === "SHOP") {
       window.__GB_E2E__?.autoShopPolicyStep?.();
       await pause(90);
