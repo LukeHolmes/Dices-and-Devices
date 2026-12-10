@@ -6783,20 +6783,13 @@
         color: #fff1ee !important;
         text-shadow: 0 1px 2px #1a0306;
     }
-    /* A16 clean-paper status plate on intel cards (run-intel detail popover): dark ink text on paper. */
-    /* the intel popover is portalled outside #root-gutterbones, so the art flags are read with :has() on body */
+    /* A16 clean-paper status plate as the FRAME of the intel card (run-intel detail popover; portalled outside #root-gutterbones, so the art flags are read with :has() on body). The 9-slice has no fill: the card keeps its dark interior and original text colours, so text contrast is unchanged (a full paper fill gave 4.2:1 mean and 1.15:1 on the dark rim, so it was rejected). */
     body:has(#root-gutterbones[data-look-and-feel="1"][data-batch52-art="1"]) [data-layout-key="run-intel-detail-popover"] {
         border-style: solid !important;
         border-color: transparent !important;
-        border-width: 0.6rem !important;
-        border-image: url("assets/art/batch-5-2/atlas/hud-statusplate-paper-clean.webp") 34 fill / 0.6rem stretch !important;
-        background: none !important;
+        border-width: 0.5rem !important;
+        border-image: url("assets/art/batch-5-2/atlas/hud-statusplate-paper-clean.webp") 34 / 0.5rem stretch !important;
         border-radius: 0 !important;
-        color: #24170a !important;
-    }
-    body:has(#root-gutterbones[data-look-and-feel="1"][data-batch52-art="1"]) [data-layout-key="run-intel-detail-popover"] * {
-        color: #24170a !important;
-        text-shadow: none !important;
     }
     /* A13 ink status plate as the hardware-rail socket tooltip frame. */
     #root-gutterbones[data-look-and-feel="1"][data-batch52-art="1"] .hardware-rail-tip {
