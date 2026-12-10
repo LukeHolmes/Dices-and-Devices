@@ -5873,6 +5873,18 @@
         pointer-events: none;
         z-index: 0;
     }
+    /* WPB D-C-26 (A03): the canvas paper replaces the older ::before ledger art; rows, rules and text styling are unchanged. */
+    #root-gutterbones[data-batch52-art="1"] .matchbook-ledger::before { content: none !important; }
+    #root-gutterbones[data-batch52-art="1"] .matchbook-ledger > canvas.matchbook-a03-art {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        z-index: 0;
+        pointer-events: none;
+        display: block;
+    }
+    #root-gutterbones:not([data-batch52-art="1"]) .matchbook-a03-art { display: none; }
     #root-gutterbones[data-batch52-art="1"] .matchbook-ledger > *,
     #root-gutterbones[data-batch52-art="1"] .mobile-score-sheet > * {
         position: relative;
@@ -6132,17 +6144,39 @@
         height: 100%;
         object-fit: contain;
     }
+    /* WPB D-C-26 (A04, V061-O04 master; D001 1024x432 export, sha 25beb756...): the roll plate is a 9-slice on ::before so the four screws keep their shape on the wide bar. States follow the S07 fixture: brightness rest .80 / hover .83 / pressed .70 / disabled .55; focus-visible = 3px #00ddff ring + 7px #121113 halo; label #fff4db. The older control-face-red-enamel.webp is kept in the repo, unreferenced by this button. */
     #root-gutterbones[data-batch52-art="1"] [data-layout-key="play-roll-btn"],
     #root-gutterbones[data-batch52-art="1"] .play-control-roll {
-        background-color: transparent !important;
-        background-image: url("assets/art/batch-5-2/hud/control-face-red-enamel.webp") !important;
-        background-repeat: no-repeat !important;
-        background-position: center !important;
-        background-size: 100% 100% !important;
+        position: relative;
+        isolation: isolate;
+        background: none !important;
         border-color: transparent !important;
         box-shadow: none !important;
-        color: #f7ead0 !important;
-        text-shadow: 0 1px 0 #4a0024, 0 2px 2px #1a000c;
+        color: #fff4db !important;
+        text-shadow: 0 1px 2px #200b06;
+    }
+    #root-gutterbones[data-batch52-art="1"] .play-control-roll::before {
+        content: "";
+        position: absolute;
+        inset: -4px;
+        z-index: -1;
+        pointer-events: none;
+        border-style: solid;
+        border-width: 1px;
+        border-color: transparent;
+        border-image: url("assets/art/batch-5-2/hud/a04-roll-plate-1024.webp") 118 fill / 27.3% 1.15rem / 0 stretch;
+        filter: brightness(.80);
+    }
+    #root-gutterbones[data-batch52-art="1"] .play-control-roll:hover:not(:disabled)::before { filter: brightness(.83); }
+    #root-gutterbones[data-batch52-art="1"] .play-control-roll:active:not(:disabled)::before { filter: brightness(.70); }
+    #root-gutterbones[data-batch52-art="1"] .play-control-roll:disabled::before { filter: brightness(.55); }
+    #root-gutterbones[data-batch52-art="1"] .play-control-roll:focus-visible {
+        outline: 3px solid #00ddff;
+        outline-offset: 2px;
+        box-shadow: 0 0 0 7px #121113 !important;
+    }
+    @media (max-width: 767px) {
+        #root-gutterbones[data-batch52-art="1"] .play-control-roll::before { border-image-width: 27.3% 1rem; }
     }
     #root-gutterbones[data-batch52-art="1"] [data-layout-key="play-roll-btn"] .roll-ready-pulse-inner {
         opacity: 0.35;
@@ -6649,8 +6683,9 @@
         transform: rotate(-4deg);
         filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.5));
     }
+    /* WPB D-C-25 (Luke 10 Dec 07:11): the A32 bill art only plays on wins and flavour moments (victory rain, BIG/MONSTER hits >= 250, JACKPOT); ordinary payouts keep the original flat bill. Visual class only: counts, durations and keyframes untouched. */
     /* WP5E D-C-21 (Luke 10 Dec 00:04): the approved A32 bill (cash-bill-one-8frame.webp, 4x2 sheet of 96 px cells) replaces the flat bill in the payout and victory cash rain. One static frame per bill (picked by position), the existing cashNear/cashMid/cashFar keyframes, durations, count caps and reduced-motion rules are unchanged. */
-    #root-gutterbones[data-look-and-feel="1"] .cash-bill-inner {
+    #root-gutterbones[data-look-and-feel="1"] .cash-rain--bill-art .cash-bill-inner {
         position: absolute;
         left: 50%;
         top: 50%;
@@ -6664,14 +6699,14 @@
         background: url("assets/art/look-and-feel/cash-bill-one-8frame.webp") 0% 0% / 400% 200% no-repeat;
         filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.45));
     }
-    #root-gutterbones[data-look-and-feel="1"] .cash-bill:nth-child(8n+1) .cash-bill-inner { background-position: 0% 0%; }
-    #root-gutterbones[data-look-and-feel="1"] .cash-bill:nth-child(8n+2) .cash-bill-inner { background-position: 33.333% 0%; }
-    #root-gutterbones[data-look-and-feel="1"] .cash-bill:nth-child(8n+3) .cash-bill-inner { background-position: 66.667% 0%; }
-    #root-gutterbones[data-look-and-feel="1"] .cash-bill:nth-child(8n+4) .cash-bill-inner { background-position: 100% 0%; }
-    #root-gutterbones[data-look-and-feel="1"] .cash-bill:nth-child(8n+5) .cash-bill-inner { background-position: 0% 100%; }
-    #root-gutterbones[data-look-and-feel="1"] .cash-bill:nth-child(8n+6) .cash-bill-inner { background-position: 33.333% 100%; }
-    #root-gutterbones[data-look-and-feel="1"] .cash-bill:nth-child(8n+7) .cash-bill-inner { background-position: 66.667% 100%; }
-    #root-gutterbones[data-look-and-feel="1"] .cash-bill:nth-child(8n+8) .cash-bill-inner { background-position: 100% 100%; }
+    #root-gutterbones[data-look-and-feel="1"] .cash-rain--bill-art .cash-bill:nth-child(8n+1) .cash-bill-inner { background-position: 0% 0%; }
+    #root-gutterbones[data-look-and-feel="1"] .cash-rain--bill-art .cash-bill:nth-child(8n+2) .cash-bill-inner { background-position: 33.333% 0%; }
+    #root-gutterbones[data-look-and-feel="1"] .cash-rain--bill-art .cash-bill:nth-child(8n+3) .cash-bill-inner { background-position: 66.667% 0%; }
+    #root-gutterbones[data-look-and-feel="1"] .cash-rain--bill-art .cash-bill:nth-child(8n+4) .cash-bill-inner { background-position: 100% 0%; }
+    #root-gutterbones[data-look-and-feel="1"] .cash-rain--bill-art .cash-bill:nth-child(8n+5) .cash-bill-inner { background-position: 0% 100%; }
+    #root-gutterbones[data-look-and-feel="1"] .cash-rain--bill-art .cash-bill:nth-child(8n+6) .cash-bill-inner { background-position: 33.333% 100%; }
+    #root-gutterbones[data-look-and-feel="1"] .cash-rain--bill-art .cash-bill:nth-child(8n+7) .cash-bill-inner { background-position: 66.667% 100%; }
+    #root-gutterbones[data-look-and-feel="1"] .cash-rain--bill-art .cash-bill:nth-child(8n+8) .cash-bill-inner { background-position: 100% 100%; }
     #root-gutterbones[data-look-and-feel="1"] .felt-smoke-wisp {
         display: none !important;
     }
@@ -6723,8 +6758,9 @@
     }
     #root-gutterbones[data-look-and-feel="1"] .laf-ashtray-smoke {
         position: absolute;
-        left: 44%;
-        top: -16%;
+        /* WPB D-C-24: smoke base (frame u .48 / v .91) sits on the lit tip of the painted cigarette in the A02 crop (tip at 60% x / 46.8% y of the image; the image is drawn at --ashtray-visual-scale from the anchor's left-bottom). Animation timing unchanged. */
+        left: calc(var(--ashtray-visual-scale, 1.5) * 60% - 16.3%);
+        top: calc(100% - var(--ashtray-visual-scale, 1.5) * 53.2% - 35%);
         width: 34%;
         max-width: 52px;
         aspect-ratio: 0.85;
@@ -6733,7 +6769,7 @@
         opacity: 0;
         z-index: 2;
         animation: lafSpriteGrid8 1.28s steps(1, end) infinite, lafAshtraySmokeLoop 16s ease-in-out infinite;
-        transform-origin: 50% 100%;
+        transform-origin: 48% 91%;
     }
     @keyframes lafAshtraySmokeLoop {
         0%, 72% { opacity: 0; transform: translateY(10px) scale(0.92); }
@@ -12002,7 +12038,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         return null;
     };
 
-    const CashRain = ({ count = 24, reducedMotion = false, layerZ = 'z-[200]' }) => {
+    const CashRain = ({ count = 24, reducedMotion = false, layerZ = 'z-[200]', billArt = false }) => {
         const cappedCount = Math.max(0, Math.min(count, reducedMotion ? 8 : 36));
         const bills = useMemo(() => Array.from({ length: cappedCount }, (_, i) => ({
             id: i,
@@ -12013,7 +12049,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             label: i % 3 === 0 ? '$100' : i % 3 === 1 ? '$50' : '$20'
         })), [cappedCount, reducedMotion]);
         return (
-            <div className={`absolute inset-0 pointer-events-none ${layerZ}`}>
+            <div className={`absolute inset-0 pointer-events-none ${layerZ}${billArt ? ' cash-rain--bill-art' : ''}`}>
                 {bills.map((bill) => (
                     <div key={bill.id} className={`cash-bill ${bill.depth} absolute w-16 h-7`} style={{ left: bill.left, '--tx': bill.tx, animationDelay: bill.delay }}>
                         <div className="cash-bill-inner text-[#1a2408] font-bold text-xs flex items-center justify-center">{bill.label}</div>
@@ -12022,6 +12058,71 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             </div>
         );
     };
+
+    // WPB D-C-26 (A03, V061-O02 master + V061-O03 D002 treatment): the matchbook ledger paper is drawn on a canvas by piecewise remapping of the A03 master (fixed corners and the three spine ties at isotropic scale, flexible spans between) so no tile or hard join shows at any ledger size. Presentation only; reads the host's size, never game state.
+    const LEDGER_A03_SRC = 'assets/art/batch-5-2/ui/a03-matchbook-d002-source.webp';
+    const LEDGER_A03_X = [0, 110, 976, 1086], LEDGER_A03_Y = [0, 125, 195, 250, 340, 400, 1150, 1210, 1323, 1448];
+    const LEDGER_A03_FX = [true, false, true], LEDGER_A03_FY = [true, false, true, false, true, false, true, false, true];
+    const ledgerA03Knots = (a, fixed, n, k) => {
+        const lens = a.slice(1).map((v, i) => v - a[i]);
+        const fixedSum = lens.reduce((sum, v, i) => sum + (fixed[i] ? v : 0), 0);
+        const flex = (n - fixedSum * k) / (a[a.length - 1] - fixedSum);
+        const out = [0]; let acc = 0;
+        lens.forEach((v, i) => { acc += v * (fixed[i] ? k : flex); out.push(Math.round(acc)); });
+        out[out.length - 1] = n;
+        return out;
+    };
+    const LedgerPaperCanvas = () => {
+        const canvasRef = useRef(null);
+        useEffect(() => {
+            const canvas = canvasRef.current; const host = canvas && canvas.parentElement;
+            if (!canvas || !host) return undefined;
+            let cancelled = false; let ro = null; let mo = null; let raf = 0;
+            const src = new Image();
+            const draw = () => {
+                raf = 0;
+                if (cancelled || !src.complete || !src.naturalWidth) return;
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                const cssW = host.clientWidth; const cssH = Math.max(host.clientHeight, host.scrollHeight);
+                if (!cssW || !cssH) return;
+                const W = Math.round(cssW * dpr); const H = Math.round(cssH * dpr);
+                const k = Math.min((window.innerWidth <= 480 ? 15 : 25) / 110, cssW / 1086, cssH / 1448) * dpr;
+                canvas.style.height = `${cssH}px`;
+                if (canvas.width !== W) canvas.width = W;
+                if (canvas.height !== H) canvas.height = H;
+                const ctx = canvas.getContext('2d');
+                ctx.clearRect(0, 0, W, H);
+                ctx.imageSmoothingQuality = 'high';
+                const xx = ledgerA03Knots(LEDGER_A03_X, LEDGER_A03_FX, W, k); const yy = ledgerA03Knots(LEDGER_A03_Y, LEDGER_A03_FY, H, k);
+                for (let i = 0; i < LEDGER_A03_X.length - 1; i += 1) {
+                    for (let j = 0; j < LEDGER_A03_Y.length - 1; j += 1) {
+                        ctx.drawImage(src, LEDGER_A03_X[i], LEDGER_A03_Y[j], LEDGER_A03_X[i + 1] - LEDGER_A03_X[i], LEDGER_A03_Y[j + 1] - LEDGER_A03_Y[j], xx[i], yy[j], xx[i + 1] - xx[i], yy[j + 1] - yy[j]);
+                    }
+                }
+            };
+            const schedule = () => { if (!raf && !cancelled) raf = requestAnimationFrame(draw); };
+            src.onload = () => {
+                if (cancelled) return;
+                draw();
+                if (typeof ResizeObserver === 'function') {
+                    ro = new ResizeObserver(schedule);
+                    ro.observe(host);
+                    Array.from(host.children).forEach((c) => { if (c !== canvas) ro.observe(c); });
+                }
+                if (typeof MutationObserver === 'function') {
+                    mo = new MutationObserver(() => {
+                        if (ro) Array.from(host.children).forEach((c) => { if (c !== canvas) ro.observe(c); });
+                        schedule();
+                    });
+                    mo.observe(host, { childList: true });
+                }
+            };
+            src.src = LEDGER_A03_SRC;
+            return () => { cancelled = true; if (raf) cancelAnimationFrame(raf); if (ro) ro.disconnect(); if (mo) mo.disconnect(); };
+        }, []);
+        return <canvas ref={canvasRef} className="matchbook-a03-art" aria-hidden="true" />;
+    };
+
 
     const Bone = ({ data, scoringDie = null, rolling, kept, selected, slot, onClick, onPill, onExplainPill, onDismissPillHint, onOpenUpgradeIntel, raidPill, reducedMotion, canPill = true, pillPulse = false, previewTint = null, colorblindHeld = false, attachPillUi = false, pillTrayArmed = false, pillAttached = false, pillHighlight = false, onPillBadgeClick = null }) => {
         const [loupeOpen, setLoupeOpen] = useState(false);
@@ -12393,6 +12494,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     className="matchbook-ledger w-full max-w-md max-h-[min(85dvh,28rem)] overflow-y-auto p-4 text-zinc-900 font-mono text-xs"
                     onClick={(e) => e.stopPropagation()}
                 >
+                    <LedgerPaperCanvas />
                     <h3 id="payout-unlock-title" className="font-bold tracking-[0.15em] text-sm border-b border-zinc-400 pb-2 mb-2">LOCKED PAYOUTS</h3>
                     <p className="text-zinc-600 leading-snug mb-3">
                         The fixer holds rows back until you survive more contracts. Completed runs: <b>{info.totalRuns}</b>.
@@ -12849,6 +12951,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     onTouchEnd={onTouchEnd}
                     onTouchCancel={onTouchEnd}
                 >
+                    <LedgerPaperCanvas />
                     {!open ? (
                         <div data-layout-key="mobile-score-sheet-collapsed" className="mobile-score-sheet-collapsed-inner">
                             <p className="mobile-score-best-line m-0 text-center text-[10px] font-semibold leading-snug">
@@ -15527,6 +15630,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         const [swapIdx, setSwapIdx] = useState(null);
         const [payoutActive, setPayoutActive] = useState(false);
         const [payoutCount, setPayoutCount] = useState(18);
+        const [payoutFlavour, setPayoutFlavour] = useState(false);
         const [bustActive, setBustActive] = useState(false);
         const [feltPulse, setFeltPulse] = useState(false);
         const [scorePulse, setScorePulse] = useState(false);
@@ -18545,6 +18649,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 AudioSystem.stinger(tier);
                 if (result.total >= 30) {
                     setPayoutCount(reducedMotion ? 4 : (result.total >= 250 ? 30 : result.total >= 100 ? 18 : 8));
+                    setPayoutFlavour(result.total >= 250 || payoutCatId === 'Y');
                     setPayoutActive(true);
                     scheduleTimeout(() => setPayoutActive(false), reducedMotion ? 900 : 1800);
                 }
@@ -23168,7 +23273,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                         </div>
                     </div>
                 )}
-                {payoutActive && <CashRain count={payoutCount} reducedMotion={reducedMotion} />}
+                {payoutActive && <CashRain count={payoutCount} reducedMotion={reducedMotion} billArt={payoutFlavour} />}
                 {bustActive && <div className="absolute inset-0 z-[200] bg-red-600/20 animate-pulse pointer-events-none"></div>}
                 {bossIntro && (
                     <BossIntro
@@ -23745,6 +23850,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                         </div>
                         <div data-layout-key="play-phase-grid" className="flex-1 flex flex-col md:grid md:grid-cols-12 gap-2 md:gap-4 min-h-0 min-w-0 overflow-hidden">
                             <div data-layout-key="play-ledger-column" data-tutorial="payout-sheet" className={`hidden md:flex order-2 md:order-2 md:col-span-4 min-h-0 min-w-0 matchbook-ledger matchbook-ledger--compact bg-[#e8e6e1] text-gray-900 p-2 md:p-3 font-mono overflow-hidden flex-col ${playScoreReady ? 'matchbook-ledger--score-ready' : ''} ${playDock === 'stash' ? '!hidden' : ''}`}>
+                                <LedgerPaperCanvas />
                                 {(() => {
                                     const unlockInfo = getCategoryUnlockInfo(meta);
                                     return (
@@ -24714,7 +24820,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 {phase === 'VICTORY' && (
                     <div className="gb-screen items-center justify-center z-[500] relative p-[var(--gb-pad)]">
                         <div className="victory-escape-backdrop" aria-hidden></div>
-                        <CashRain count={30} reducedMotion={reducedMotion} layerZ="z-[5] victory-cash-rain" />
+                        <CashRain count={30} reducedMotion={reducedMotion} layerZ="z-[5] victory-cash-rain" billArt />
                         <div data-layout-key="victory-card" className="paper-card gb-modal-fit bg-[#e8e6e1] p-4 shadow-[10px_15px_25px_black] relative z-20 w-full max-w-md rotate-3" style={{ '--paper-rot': '3deg' }}>
                             <div className="gb-modal-body">
                             <div className="bg-[#111] h-[min(38vh,220px)] shadow-[inset_0_0_20px_black] overflow-hidden relative flex flex-col items-center"><div className="w-full h-full bg-gradient-to-b from-[#ff007f] to-[#0a001a] border-4 border-white flex flex-col items-center relative overflow-hidden"><div className="absolute top-8 w-24 h-24 bg-gradient-to-b from-yellow-300 to-orange-500 rounded-full shadow-[0_0_30px_orange] sunrise"></div><div className="absolute top-1/2 w-full text-center font-mono text-xl md:text-2xl bg-white text-black py-2 mt-4 -rotate-12 border-y-4 border-dashed border-gray-400 font-bold animate-[stampSlam_.3s_cubic-bezier(.25,1,.5,1)_forwards]">GREYHOUND - ONE WAY</div></div></div>
