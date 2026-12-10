@@ -466,6 +466,7 @@ async function runOneGame(
       hands,
       gold: st.gold,
       score: st.score,
+      target: st.target,
       build,
       roundEvents,
       laneSetup: window.__GB_SIM_TELEM__?.laneSetup || null,

@@ -10,6 +10,7 @@ function buildTelemSidecarLine(r, { capDefault = 3, harnessCommit = "", telemVer
   const roundEvents = t.roundEvents || [];
   const round1Cleared = roundEvents.some((e) => e.kind === "round_cleared" && e.round === 1);
   const shopAdvanceAbortCount = roundEvents.filter((e) => e.kind === "shop_advance_abort").length;
+  const targetFinal = Number.isFinite(Number(t.target)) ? Number(t.target) : null;
   const bossClears = t.bossClears || {};
   const bossEnters = t.bossEnters || {};
   const line = {
@@ -27,6 +28,7 @@ function buildTelemSidecarLine(r, { capDefault = 3, harnessCommit = "", telemVer
       ? validHands.filter((h) => h.isSlop).length / validHands.length
       : null,
     shop_advance_abort_count: shopAdvanceAbortCount,
+    target_final: targetFinal,
     gamble_choices: (t.gambleChoices || []).length,
     early_debt_events: (t.earlyDebtEvents || []).length,
   };
