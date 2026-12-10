@@ -6711,6 +6711,14 @@
     #root-gutterbones[data-look-and-feel="1"] .cash-rain--bill-art .cash-bill:nth-child(8n+6) .cash-bill-inner { background-position: 33.333% 100%; }
     #root-gutterbones[data-look-and-feel="1"] .cash-rain--bill-art .cash-bill:nth-child(8n+7) .cash-bill-inner { background-position: 66.667% 100%; }
     #root-gutterbones[data-look-and-feel="1"] .cash-rain--bill-art .cash-bill:nth-child(8n+8) .cash-bill-inner { background-position: 100% 100%; }
+
+    /* WPB D-C-31 (Luke 10 Dec 07:55): A34 five, A35 ten, A36 twenty, A38 newspaper, A39 torn paper join the A32 one-dollar bill in the flavour cash rain. Same triggers as D-C-25 (victory, payout >= 250, JACKPOT: the .cash-rain--bill-art class), same 4x2 frame picking, same cashNear/cashMid/cashFar keyframes, same count caps and reduced-motion rules. CSS background-image swap only; derived 384x192 webps (see assets/art/look-and-feel/derivation_log_dc30_dc31.json). */
+    #root-gutterbones[data-look-and-feel="1"] .cash-rain--bill-art .cash-bill.cash-bill--v1 .cash-bill-inner { background-image: url("assets/art/look-and-feel/cash-bill-five-8frame.webp"); }
+    #root-gutterbones[data-look-and-feel="1"] .cash-rain--bill-art .cash-bill.cash-bill--v2 .cash-bill-inner { background-image: url("assets/art/look-and-feel/cash-bill-ten-8frame.webp"); }
+    #root-gutterbones[data-look-and-feel="1"] .cash-rain--bill-art .cash-bill.cash-bill--v3 .cash-bill-inner { background-image: url("assets/art/look-and-feel/cash-bill-twenty-8frame.webp"); }
+    #root-gutterbones[data-look-and-feel="1"] .cash-rain--bill-art .cash-bill.cash-bill--v4 .cash-bill-inner { background-image: url("assets/art/look-and-feel/debris-newspaper-8frame.webp"); }
+    #root-gutterbones[data-look-and-feel="1"] .cash-rain--bill-art .cash-bill.cash-bill--v5 .cash-bill-inner { background-image: url("assets/art/look-and-feel/debris-torn-paper-8frame.webp"); }
+
     #root-gutterbones[data-look-and-feel="1"] .felt-smoke-wisp {
         display: none !important;
     }
@@ -12050,12 +12058,14 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             left: `${Math.random() * 100}%`,
             tx: `${(Math.random() - .5) * 620}px`,
             delay: reducedMotion ? '0s' : `${Math.random() * 0.55}s`,
-            label: i % 3 === 0 ? '$100' : i % 3 === 1 ? '$50' : '$20'
+            label: i % 3 === 0 ? '$100' : i % 3 === 1 ? '$50' : '$20',
+            // WPB D-C-31: art variant (0 = A32 one-dollar bill, 1..5 = A34/A35/A36/A38/A39). Index-derived, no extra RNG calls; only used when billArt is on.
+            variant: (i + Math.floor(i / 3)) % 6
         })), [cappedCount, reducedMotion]);
         return (
             <div className={`absolute inset-0 pointer-events-none ${layerZ}${billArt ? ' cash-rain--bill-art' : ''}`}>
                 {bills.map((bill) => (
-                    <div key={bill.id} className={`cash-bill ${bill.depth} absolute w-16 h-7`} style={{ left: bill.left, '--tx': bill.tx, animationDelay: bill.delay }}>
+                    <div key={bill.id} className={`cash-bill ${bill.depth}${billArt && bill.variant ? ` cash-bill--v${bill.variant}` : ''} absolute w-16 h-7`} style={{ left: bill.left, '--tx': bill.tx, animationDelay: bill.delay }}>
                         <div className="cash-bill-inner text-[#1a2408] font-bold text-xs flex items-center justify-center">{bill.label}</div>
                     </div>
                 ))}
