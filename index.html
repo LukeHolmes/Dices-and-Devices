@@ -6784,7 +6784,8 @@
         text-shadow: 0 1px 2px #1a0306;
     }
     /* A16 clean-paper status plate on intel cards (run-intel detail popover): dark ink text on paper. */
-    #root-gutterbones[data-look-and-feel="1"][data-batch52-art="1"] [data-layout-key="run-intel-detail-popover"] {
+    /* the intel popover is portalled outside #root-gutterbones, so the art flags are read with :has() on body */
+    body:has(#root-gutterbones[data-look-and-feel="1"][data-batch52-art="1"]) [data-layout-key="run-intel-detail-popover"] {
         border-style: solid !important;
         border-color: transparent !important;
         border-width: 0.6rem !important;
@@ -6793,7 +6794,7 @@
         border-radius: 0 !important;
         color: #24170a !important;
     }
-    #root-gutterbones[data-look-and-feel="1"][data-batch52-art="1"] [data-layout-key="run-intel-detail-popover"] * {
+    body:has(#root-gutterbones[data-look-and-feel="1"][data-batch52-art="1"]) [data-layout-key="run-intel-detail-popover"] * {
         color: #24170a !important;
         text-shadow: none !important;
     }
