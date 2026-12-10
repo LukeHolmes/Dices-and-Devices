@@ -6719,6 +6719,95 @@
     #root-gutterbones[data-look-and-feel="1"] .cash-rain--bill-art .cash-bill.cash-bill--v4 .cash-bill-inner { background-image: url("assets/art/look-and-feel/debris-newspaper-8frame.webp"); }
     #root-gutterbones[data-look-and-feel="1"] .cash-rain--bill-art .cash-bill.cash-bill--v5 .cash-bill-inner { background-image: url("assets/art/look-and-feel/debris-torn-paper-8frame.webp"); }
 
+    /* WPB D-C-30 (Luke 10 Dec 07:55): reserve HUD art, CSS only (no markup, rule, timing or layout-size changes).
+       A12 ui-topbar-segmented-ink behind the play status strip: three layers (left cap, right cap, divider-free middle crop) so the painted divider lines can never cut through a value. */
+    #root-gutterbones[data-look-and-feel="1"][data-batch52-art="1"] .play-status-bar {
+        background-color: #0b0a09 !important;
+        background-image: url("assets/art/batch-5-2/atlas/a12-topbar-cap-right.webp"), url("assets/art/batch-5-2/atlas/a12-topbar-cap-left.webp"), url("assets/art/batch-5-2/atlas/a12-topbar-mid.webp") !important;
+        background-position: right center, left center, center center !important;
+        background-size: auto 100%, auto 100%, 100% 100% !important;
+        background-repeat: no-repeat !important;
+        padding-left: 0.5rem !important;
+        padding-right: 0.5rem !important;
+    }
+    /* A17 hud-progressbar-ink as the HEAT/QUOTA track. The painted channel is transparent: x 55..612, y 91..131 of 668x192. Left/right caps are 56 px slices at the same scale as the height, top/bottom padding equals the channel offsets, so the content box IS the painted channel and the fill (width = quota %) is clipped to it. */
+    #root-gutterbones[data-look-and-feel="1"][data-batch52-art="1"] .play-status-quota-track {
+        --a17-h: 2rem;
+        box-sizing: border-box;
+        height: var(--a17-h);
+        min-width: 2.8rem;
+        border-style: solid !important;
+        border-color: transparent !important;
+        border-width: 0 calc(var(--a17-h) * 0.2917) 0 calc(var(--a17-h) * 0.2917) !important;
+        border-image: url("assets/art/batch-5-2/atlas/hud-progressbar-ink.webp") 0 56 0 56 fill / 0 calc(var(--a17-h) * 0.2917) 0 calc(var(--a17-h) * 0.2917) stretch !important;
+        border-radius: 0 !important;
+        padding: calc(var(--a17-h) * 0.474) 0 calc(var(--a17-h) * 0.3125) 0;
+        background: rgba(9, 7, 6, 0.92) content-box !important;
+        overflow: hidden;
+    }
+    #root-gutterbones[data-look-and-feel="1"][data-batch52-art="1"] .play-status-quota-fill {
+        border-radius: 999px;
+        max-width: 100%;
+    }
+    /* A06 status-chip-paper as the IOU (debt) chip: paper with dark ink text. */
+    #root-gutterbones[data-look-and-feel="1"][data-batch52-art="1"] .play-status-segment--debt {
+        box-sizing: border-box;
+        border-style: solid !important;
+        border-color: transparent !important;
+        border-width: 0.5rem 0.75rem !important;
+        border-image: url("assets/art/batch-5-2/hud/status-chip-paper.webp") 44 fill / 0.5rem 0.75rem stretch !important;
+        background: none !important;
+        padding: 0 0.1rem !important;
+        min-height: 1.85rem;
+        color: #2a1a0b !important;
+        font-weight: 800;
+        text-shadow: none !important;
+    }
+    /* A14 felt status plate on warning / boss-threat callouts only: the NEXT THREAT / BOSS NOW badge and the boss-warrant detail card. */
+    #root-gutterbones[data-look-and-feel="1"][data-batch52-art="1"] [data-layout-key="next-threat-badge-trigger"],
+    #root-gutterbones[data-look-and-feel="1"][data-batch52-art="1"] .boss-warrant-detail-popover {
+        box-sizing: border-box;
+        border-style: solid !important;
+        border-color: transparent !important;
+        border-width: 0.5rem !important;
+        border-image: url("assets/art/batch-5-2/atlas/hud-statusplate-felt.webp") 34 fill / 0.5rem stretch !important;
+        background: none !important;
+        border-radius: 0 !important;
+        padding-top: 0.05rem !important;
+        padding-bottom: 0.05rem !important;
+        color: #fff1ee !important;
+    }
+    #root-gutterbones[data-look-and-feel="1"][data-batch52-art="1"] [data-layout-key="next-threat-badge-trigger"] > div,
+    #root-gutterbones[data-look-and-feel="1"][data-batch52-art="1"] .boss-warrant-detail-popover,
+    #root-gutterbones[data-look-and-feel="1"][data-batch52-art="1"] .boss-warrant-detail-popover * {
+        color: #fff1ee !important;
+        text-shadow: 0 1px 2px #1a0306;
+    }
+    /* A16 clean-paper status plate on intel cards (run-intel detail popover): dark ink text on paper. */
+    #root-gutterbones[data-look-and-feel="1"][data-batch52-art="1"] [data-layout-key="run-intel-detail-popover"] {
+        border-style: solid !important;
+        border-color: transparent !important;
+        border-width: 0.6rem !important;
+        border-image: url("assets/art/batch-5-2/atlas/hud-statusplate-paper-clean.webp") 34 fill / 0.6rem stretch !important;
+        background: none !important;
+        border-radius: 0 !important;
+        color: #24170a !important;
+    }
+    #root-gutterbones[data-look-and-feel="1"][data-batch52-art="1"] [data-layout-key="run-intel-detail-popover"] * {
+        color: #24170a !important;
+        text-shadow: none !important;
+    }
+    /* A13 ink status plate as the hardware-rail socket tooltip frame. */
+    #root-gutterbones[data-look-and-feel="1"][data-batch52-art="1"] .hardware-rail-tip {
+        border-style: solid !important;
+        border-color: transparent !important;
+        border-width: 0.55rem !important;
+        border-image: url("assets/art/batch-5-2/atlas/hud-statusplate-ink.webp") 34 fill / 0.55rem stretch !important;
+        background: none !important;
+        border-radius: 0 !important;
+        padding: 0.1rem 0.15rem !important;
+        color: #f4ecd8;
+    }
     #root-gutterbones[data-look-and-feel="1"] .felt-smoke-wisp {
         display: none !important;
     }
