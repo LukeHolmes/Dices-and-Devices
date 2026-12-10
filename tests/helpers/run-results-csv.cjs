@@ -16,6 +16,8 @@ const CSV_COLUMNS = [
   "policy_revision",
   "diagnostics_commit",
   "harness_commit",
+  "harness_worktree_dirty",
+  "harness_worktree_fingerprint",
   "scenario",
   "rule_experiment_arm",
   "profile",

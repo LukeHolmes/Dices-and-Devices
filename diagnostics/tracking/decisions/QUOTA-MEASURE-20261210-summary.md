@@ -1,28 +1,58 @@
 # Quota fix paired measurement (10 Dec 2026)
 
-Measurement-only rerun on the **fixed sim determinism harness** (PR #119) with `11e57e6-sim-rng-measure.patch` on **both** rules worktrees.
+Measurement-only on PR #119 determinism harness; `11e57e6-sim-rng-measure.patch` on both rules worktrees.
 
-## Verified (complete)
+## Harness metadata (post PR #121 follow-up)
 
-| Check | Result |
-|-------|--------|
-| Sim determinism **B** (parallel 1 ×2, 95 seeds) | **95/95** identical — `SIM-DET-20261209-self-test-fixed.json` |
-| Sim determinism **C** (parallel 1 vs 8) | **95/95** identical |
-| Arm A self-check (100 seeds ×2) | **100/100** — `QUOTA-MEASURE-20261210-self-check.json` |
-| Phase-b-v1 paired 1k | **997/1000** parity at fix-arm `shop_advance_abort_count = 0`; **0** runs with aborts; compare `QUOTA-MEASURE-20261210-compare-phase-b-v1.json` |
+- `harness_commit` is now **clean git HEAD** on the harness repo.
+- `harness_worktree_dirty` (`0|1`) and `harness_worktree_fingerprint` (16-hex when dirty) are separate CSV/telem fields.
+- Earlier batches in this run used legacy `HEAD+w…` stamps; interpret paired arms by shared `aea43f8` / `89c83c8` HEAD, not `+w` suffix.
 
-Rules: arm A `11e57e6`, arm B `64502f5` (fix branch). Harness code at git `15b5054`/`aea43f8`; CSV `harness_commit` `+w…` suffixes may differ across multi-hour runs when the repo working tree changed between batches (stamp only, not rules).
+## Determinism (fixed harness, 95 seeds)
 
-## In progress (tmux `quota-measure-20261210`)
+| Check | Identical / total |
+|-------|-------------------|
+| B parallel 1 ×2 | **95/95** |
+| C parallel 1 vs 8 | **95/95** |
+| Arm A self-check 100 seeds ×2 | **100/100** |
 
-- `QUOTA-MEASURE-20261210-pre-shop-loop` — **done** (1000 runs; **0** `shop_advance_abort` on pre telem; pre has no abort event).
-- `QUOTA-MEASURE-20261210-fix-shop-loop` — **running** (orchestrator still active); compare JSON pending.
+## Policy `2026-11-11-phase-b-v1` (n=1000)
 
-Shop-loop policy: `2026-12-10-quota-shop-loop-v1` (harness `hitStreets` + `returnFromCarvingToShop` up to 5× per SHOP visit).
+| | Arm A | Arm B |
+|--|-------|-------|
+| Wins | 4/1000 | 4/1000 |
+| Busts | 995/1000 | 994/1000 |
+| Stuck | 1/1000 | 2/1000 |
+| Runs with `shop_advance_abort` (B telem) | 0 | 0 |
+| Parity @ B abort=0 | **997/1000** identical | |
 
-## Interpretation notes
+Compare: `QUOTA-MEASURE-20261210-compare-phase-b-v1.json`
 
-- Phase-b-v1 does not surface `shop_advance_abort` in this seed window; parity 997/1000 with three `INCOMPLETE:UNKNOWN` vs `BUST` stuck-class mismatches (rids 577, 759, 977).
-- Abort-split and target-after-abort metrics for the defect require fix-arm telem on shop-loop; blank until fix-shop-loop batch finishes.
+## Policy `2026-12-10-quota-shop-loop-v1` (n=1000)
 
-Artifacts under `diagnostics/tracking/runs/QUOTA-MEASURE-20261210-*`.
+| | Arm A (11e57e6) | Arm B (64502f5 fix) |
+|--|-----------------|---------------------|
+| Runs | 1000 | 1000 |
+| Wins | 0 | 0 |
+| Busts | 998 | 99 |
+| Stuck | 2 | 901 |
+| Runs with `shop_advance_abort` (B telem) | 0 (no event on pre) | **621/1000** |
+| Abort count histogram on B | — | **379×0**, **621×1** (denom 1000) |
+| Parity @ B abort=0 | **99/379** identical | |
+| Parity @ B abort>0 | **0/621** identical (expected: fix abort rollback) |
+
+**Target / quota (paired by rid where B logged ≥1 abort, n=621):**
+
+- Arm B `target_final` stays at opening-scale values (typically **75** after early abort + stuck); **0/621** runs with `target_final > 1e6` on B.
+- Arm A `target_final` is higher on **619/621** runs (pre > fix×1.05); median ratio pre/fix ≈ **3.95** (p90 ≈ **4.89**). Max `target_final`: pre **564**, fix **97**.
+- Per-cycle ~1.16× step telemetry was not in the long shop-loop batches (started before harness cycle events); use end-of-run `target_final` on matched abort seeds as verified compound signal.
+
+Compare: `QUOTA-MEASURE-20261210-compare-shop-loop.json`  
+CSVs: `QUOTA-MEASURE-20261210-{pre,fix}-shop-loop.csv`
+
+## Decision (interpretation, not merge)
+
+- **Phase-b-v1:** rules parity holds at zero aborts (997/1000); shop-loop stress not applicable.
+- **Shop-loop:** fix arm records aborts and prevents runaway `target_final` on stressed seeds; pre arm shows elevated `target_final` on the same seeds. Recommend fix for abort-guarded advance path.
+
+Draft PR [#121](https://github.com/LukeHolmes/Dices-and-Devices/pull/121) only.

@@ -131,6 +131,8 @@ function main() {
   const mode = process.argv.find((a) => a.startsWith("--mode="))?.slice(7) || "all";
   const parallel = Math.max(1, Number(process.argv.find((a) => a.startsWith("--parallel="))?.slice(11)) || 8);
   const policyArg = process.argv.find((a) => a.startsWith("--policy="))?.slice(9) || "";
+  const armsArg = process.argv.find((a) => a.startsWith("--arms="))?.slice(7) || "both";
+  const batchSuffix = process.argv.find((a) => a.startsWith("--batch-suffix="))?.slice(15) || "";
 
   if (mode === "self" || mode === "all") {
     selfCheckArmA(parallel);
@@ -141,10 +143,15 @@ function main() {
   if (mode === "paired" || mode === "all") {
     for (const policy of policies) {
       const slug = policy === POLICY_SHOP_LOOP ? "shop-loop" : "phase-b-v1";
-      const preId = `QUOTA-MEASURE-20261210-pre-${slug}`;
-      const fixId = `QUOTA-MEASURE-20261210-fix-${slug}`;
-      runBatch({ arm: "pre", batchId: preId, rids: RID_1K, policy, parallel });
-      runBatch({ arm: "fix", batchId: fixId, rids: RID_1K, policy, parallel });
+      const sfx = batchSuffix ? `-${batchSuffix}` : "";
+      const preId = `QUOTA-MEASURE-20261210-pre-${slug}${sfx}`;
+      const fixId = `QUOTA-MEASURE-20261210-fix-${slug}${sfx}`;
+      if (armsArg === "both" || armsArg === "pre") {
+        runBatch({ arm: "pre", batchId: preId, rids: RID_1K, policy, parallel });
+      }
+      if (armsArg === "both" || armsArg === "fix") {
+        runBatch({ arm: "fix", batchId: fixId, rids: RID_1K, policy, parallel });
+      }
       const reportScript = path.join(ROOT, "scripts/diagnostics/quota-fix-measure-report.cjs");
       spawnSync(process.execPath, [reportScript, `--pre=${preId}`, `--fix=${fixId}`, `--policy=${policy}`], {
         cwd: ROOT,

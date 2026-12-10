@@ -540,7 +540,19 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
         if (log._quotaShopLoops < 5) {
           if (window.__GB_E2E__?.hitStreets?.()) {
             await pause(40);
+            const afterHit = window.__GB_E2E__?.getState?.();
+            window.__GB_SIM_TELEM__?.recordRoundEvent?.({
+              kind: "quota_measure_after_hit_streets",
+              target: afterHit?.target,
+              round: afterHit?.round,
+            });
             window.__GB_E2E__?.returnFromCarvingToShop?.();
+            const afterReentry = window.__GB_E2E__?.getState?.();
+            window.__GB_SIM_TELEM__?.recordRoundEvent?.({
+              kind: "quota_measure_after_shop_reentry",
+              target: afterReentry?.target,
+              round: afterReentry?.round,
+            });
             log._quotaShopLoops += 1;
             await pause(80);
             continue;

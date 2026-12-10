@@ -224,6 +224,19 @@ async function installScoringVariant(page) {
 async function ensureSimTelem(page) {
   await page.waitForFunction(() => window.__GB_E2E__, { timeout: 120_000 });
   await page.evaluate(() => {
+    const telem = window.__GB_SIM_TELEM__;
+    if (telem?.recordRoundEvent && !telem.__quotaAbortTargetWrap) {
+      const orig = telem.recordRoundEvent.bind(telem);
+      telem.recordRoundEvent = function quotaAbortTargetWrap(entry) {
+        const row = { ...(entry || {}) };
+        if (row.kind === "shop_advance_abort") {
+          const st = window.__GB_E2E__?.getState?.();
+          if (st?.target != null) row.target = st.target;
+        }
+        return orig(row);
+      };
+      telem.__quotaAbortTargetWrap = true;
+    }
     if (typeof window.__GB_SIM_TELEM__?.record === "function") return;
     window.__GB_SIM_TELEM__ = {
       hands: [],

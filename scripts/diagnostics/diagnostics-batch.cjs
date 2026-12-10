@@ -108,7 +108,7 @@ function git(cmd) {
   return spawnSync("git", cmd, { cwd: ROOT, encoding: "utf8" });
 }
 
-const { harnessCommit } = require(path.join(ROOT, "scripts/harness-commit.cjs"));
+const { harnessCommit, harnessStamp } = require(path.join(ROOT, "scripts/harness-commit.cjs"));
 
 function policyCommit() {
   const p = path.join(ROOT, "assets/sim-bot-policy.js");
@@ -326,9 +326,12 @@ function rowsFromResults({
   rulesRoot,
   batchId,
   harnessSha,
+  harnessStampMeta,
   policySha,
 }) {
   const diagnosticsSha = harnessSha;
+  const dirtyFlag = harnessStampMeta?.harness_worktree_dirty ?? "0";
+  const dirtyFp = harnessStampMeta?.harness_worktree_fingerprint ?? "";
   return results.map((r) => {
     const norm = normalizeRunOutcome(r, { budgetMaxSteps: args.maxSteps });
     const outcome = norm.outcome || r.outcome || (r.stuck ? "STUCK" : "ERROR");
@@ -346,6 +349,8 @@ function rowsFromResults({
       policy_revision: args.simPolicyRevision || FIXED_POLICY_REVISION,
       diagnostics_commit: diagnosticsSha,
       harness_commit: harnessSha,
+      harness_worktree_dirty: dirtyFlag,
+      harness_worktree_fingerprint: dirtyFp,
       scenario: args.scenario,
       rule_experiment_arm: args.ruleExperimentArm,
       profile: "street-rat-safe-cut",
@@ -433,7 +438,8 @@ async function main() {
   }
   const batchId = args.batchId
     || `batch-${args.baseline}-${new Date().toISOString().replace(/[:.]/g, "-")}`;
-  const harnessSha = harnessCommit();
+  const hStamp = harnessStamp();
+  const harnessSha = hStamp.commit;
   const policySha = policyCommit();
 
   const plan = {
@@ -441,6 +447,8 @@ async function main() {
     baseline: args.baseline,
     rulesCommit: baselineMeta.rulesCommit,
     harnessCommit: harnessSha,
+    harness_worktree_dirty: hStamp.harness_worktree_dirty,
+    harness_worktree_fingerprint: hStamp.harness_worktree_fingerprint,
     policyRevision: FIXED_POLICY_REVISION,
     policyCommit: policySha,
     rulesRoot,
@@ -490,6 +498,7 @@ async function main() {
     rulesRoot,
     batchId,
     harnessSha,
+    harnessStampMeta: hStamp,
     policySha,
   });
   appendRunRows(csvPath, rows);
@@ -501,6 +510,7 @@ async function main() {
       buildTelemSidecarLine(r, {
         capDefault,
         harnessCommit: harnessSha,
+        harnessStamp: hStamp,
         telemVersion: "v2",
       }),
     ),
