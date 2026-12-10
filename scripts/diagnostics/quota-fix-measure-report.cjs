@@ -78,27 +78,80 @@ function parityByAbort(preRows, fixByRid, abortByRid) {
   };
 }
 
-function targetAfterAbortSummary(preTelem, fixTelem, abortByRid) {
+function abortHistogram(fixTelem) {
+  const hist = {};
+  let runsWith = 0;
+  for (const t of fixTelem.values()) {
+    const n = Number(t.shop_advance_abort_count) || 0;
+    if (n > 0) runsWith += 1;
+    hist[n] = (hist[n] || 0) + 1;
+  }
+  return { runs_with_abort: runsWith, denominator: fixTelem.size, counts_by_abort_total: hist };
+}
+
+function armSummary(rows, telem) {
+  const n = rows.length;
+  return {
+    runs: n,
+    wins: rows.filter((r) => r.outcome === "WIN").length,
+    busts: rows.filter((r) => r.outcome === "BUST").length,
+    stuck: rows.filter((r) => r.stuck_flag === "1" || r.stuck_flag === "true").length,
+    harness_commit: rows[0]?.harness_commit || "",
+    harness_worktree_dirty: rows[0]?.harness_worktree_dirty || "",
+    rules_commit: rows[0]?.rules_commit || "",
+    runs_with_shop_advance_abort: [...telem.values()].filter((t) => (Number(t.shop_advance_abort_count) || 0) > 0).length,
+  };
+}
+
+function cycleTargetAnalysis(preTelem, fixTelem, abortByRid) {
   const rows = [];
   for (const [rid, aborts] of abortByRid) {
     if (aborts <= 0) continue;
     const preT = preTelem.get(rid);
     const fixT = fixTelem.get(rid);
+    const preCycles = preT?.shop_cycle_target_samples || [];
+    const fixCycles = fixT?.shop_cycle_target_samples || [];
     rows.push({
       rid,
       shop_advance_abort_count_fix: aborts,
       target_final_pre: preT?.target_final ?? null,
       target_final_fix: fixT?.target_final ?? null,
-      outcome_pre: preT?.outcome ?? "",
-      outcome_fix: fixT?.outcome ?? "",
+      pre_cycle_samples: preCycles.slice(0, 5),
+      fix_cycle_samples: fixCycles.slice(0, 5),
     });
   }
-  const preHigh = rows.filter((r) => Number(r.target_final_pre) > 1e6).length;
-  const fixHigh = rows.filter((r) => Number(r.target_final_fix) > 1e6).length;
+  const ratios = [];
+  for (const row of rows) {
+    for (const c of row.pre_cycle_samples || []) {
+      const hit = Number(c.target_after_hit_streets);
+      const re = Number(c.target_after_shop_reentry);
+      if (hit > 0 && re > 0) ratios.push(re / hit);
+    }
+  }
+  const preCompoundish = ratios.filter((r) => r > 1.05 && r < 1.35).length;
   return {
     runs_with_abort_on_fix_arm: rows.length,
-    target_gt_1e6_pre: { count: preHigh, denominator: rows.length },
-    target_gt_1e6_fix: { count: fixHigh, denominator: rows.length },
+    denominator_abort_runs: rows.length,
+    pre_hit_to_reentry_ratio_1_05_to_1_35: {
+      count: preCompoundish,
+      denominator: ratios.length,
+      note: "expect ~1.16x per shop-loop cycle on arm A when cycle telem present",
+    },
+    fix_target_at_abort_samples: rows.map((r) => ({
+      rid: r.rid,
+      targets: (r.fix_cycle_samples || [])
+        .filter((c) => c.shop_advance_abort)
+        .map((c) => c.target_at_abort_event),
+      target_final_fix: r.target_final_fix,
+    })).slice(0, 15),
+    target_gt_1e6_pre: {
+      count: rows.filter((r) => Number(r.target_final_pre) > 1e6).length,
+      denominator: rows.length,
+    },
+    target_gt_1e6_fix: {
+      count: rows.filter((r) => Number(r.target_final_fix) > 1e6).length,
+      denominator: rows.length,
+    },
     samples: rows.slice(0, 10),
   };
 }
@@ -115,36 +168,23 @@ function main() {
   for (const [rid, t] of fixTelem) {
     fixAborts.set(rid, Number(t.shop_advance_abort_count) || 0);
   }
-  const preAborts = new Map();
-  for (const [rid, t] of preTelem) {
-    preAborts.set(rid, Number(t.shop_advance_abort_count) || 0);
-  }
-  const abortKey = fixAborts;
-  const n = pre.rows.length;
+  const harnessMatched =
+    (pre.rows[0]?.harness_commit || "") !== ""
+    && pre.rows[0].harness_commit === fix.rows[0]?.harness_commit;
   const report = {
     pre_batch: PRE,
     fix_batch: FIX,
     policy_revision: policy,
-    pre_rules_commit: pre.rows[0]?.rules_commit || "",
-    fix_rules_commit: fix.rows[0]?.rules_commit || "",
+    arm_a: armSummary(pre.rows, preTelem),
+    arm_b: armSummary(fix.rows, fixTelem),
+    harness_matched_clean_commit: harnessMatched,
     pre_harness_commit: pre.rows[0]?.harness_commit || "",
     fix_harness_commit: fix.rows[0]?.harness_commit || "",
-    harness_matched:
-      pre.rows[0]?.harness_commit
-      && pre.rows[0].harness_commit === fix.rows[0]?.harness_commit,
-    n,
-    wins_pre: pre.rows.filter((r) => r.outcome === "WIN").length,
-    wins_fix: fix.rows.filter((r) => r.outcome === "WIN").length,
-    busts_pre: pre.rows.filter((r) => r.outcome === "BUST").length,
-    busts_fix: fix.rows.filter((r) => r.outcome === "BUST").length,
-    stuck_pre: pre.rows.filter((r) => r.stuck_flag === "1" || r.stuck_flag === "true").length,
-    stuck_fix: fix.rows.filter((r) => r.stuck_flag === "1" || r.stuck_flag === "true").length,
-    runs_with_shop_advance_abort_fix_arm: [...fixAborts.values()].filter((c) => c > 0).length,
-    runs_with_shop_advance_abort_pre_arm: [...preAborts.values()].filter((c) => c > 0).length,
-    parity_fix_vs_pre: parityByAbort(pre.rows, fix.byRid, abortKey),
-    target_after_aborts: targetAfterAbortSummary(preTelem, fixTelem, fixAborts),
+    abort_histogram_fix_arm: abortHistogram(fixTelem),
+    parity_fix_vs_pre: parityByAbort(pre.rows, fix.byRid, fixAborts),
+    target_after_aborts: cycleTargetAnalysis(preTelem, fixTelem, fixAborts),
   };
-  const slug = policy.includes("shop-loop") ? "shop-loop" : "phase-b-v1";
+  const slug = policy.includes("shop-loop") || PRE.includes("shop-loop") ? "shop-loop" : "phase-b-v1";
   const out = path.join(RUNS, `QUOTA-MEASURE-20261210-compare-${slug}.json`);
   fs.writeFileSync(out, `${JSON.stringify(report, null, 2)}\n`);
   console.log(JSON.stringify(report, null, 2));

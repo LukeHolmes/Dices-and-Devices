@@ -137,7 +137,7 @@ function git(cmd) {
   return spawnSync("git", cmd, { cwd: ROOT, encoding: "utf8" });
 }
 
-const { harnessCommit } = require(path.join(ROOT, "scripts/harness-commit.cjs"));
+const { harnessCommit, harnessStamp } = require(path.join(ROOT, "scripts/harness-commit.cjs"));
 
 function policyCommit() {
   const p = path.join(ROOT, "assets/sim-bot-policy.js");
@@ -492,12 +492,15 @@ function rowsFromResults({
   rulesRoot,
   batchId,
   harnessSha,
+  harnessStampMeta,
   policySha,
   attemptId,
 }) {
   const diagnosticsSha = harnessSha;
   // PROV-05: the rules measurement patch is content-addressed, not assumed.
   const measurePatchSha = args.measurePatchSha || process.env.SIM_MEASURE_PATCH_SHA256 || "";
+  const dirtyFlag = harnessStampMeta?.harness_worktree_dirty ?? "0";
+  const dirtyFp = harnessStampMeta?.harness_worktree_fingerprint ?? "";
   return results.map((r) => {
     const norm = normalizeRunOutcome(r, { budgetMaxSteps: args.maxSteps });
     const outcome = norm.outcome || r.outcome || (r.stuck ? "STUCK" : "ERROR");
@@ -518,6 +521,8 @@ function rowsFromResults({
       policy_revision: args.simPolicyRevision || FIXED_POLICY_REVISION,
       diagnostics_commit: diagnosticsSha,
       harness_commit: harnessSha,
+      harness_worktree_dirty: dirtyFlag,
+      harness_worktree_fingerprint: dirtyFp,
       scenario: args.scenario,
       rule_experiment_arm: args.ruleExperimentArm,
       profile: "street-rat-safe-cut",
@@ -625,6 +630,7 @@ async function main() {
   }
   const batchId = args.batchId
     || makeBatchId(`batch-${args.baseline}`, makeAttemptId({ nonce: args.baseline }));
+  const hStamp = harnessStamp();
   const harnessSha = harnessCommit();
   const policySha = policyCommit();
   // PROV-04 / WP6: one attempt id per batch execution, shared by every row and the output sidecar.
@@ -635,6 +641,8 @@ async function main() {
     baseline: args.baseline,
     rulesCommit: baselineMeta.rulesCommit,
     harnessCommit: harnessSha,
+    harness_worktree_dirty: hStamp.harness_worktree_dirty,
+    harness_worktree_fingerprint: hStamp.harness_worktree_fingerprint,
     policyRevision: FIXED_POLICY_REVISION,
     policyCommit: policySha,
     rulesRoot,
@@ -705,6 +713,7 @@ async function main() {
     rulesRoot,
     batchId,
     harnessSha,
+    harnessStampMeta: hStamp,
     policySha,
     attemptId,
   });
@@ -738,6 +747,7 @@ async function main() {
       buildTelemSidecarLine(r, {
         capDefault,
         harnessCommit: harnessSha,
+        harnessStamp: hStamp,
         telemVersion: "v2",
       }),
     ),

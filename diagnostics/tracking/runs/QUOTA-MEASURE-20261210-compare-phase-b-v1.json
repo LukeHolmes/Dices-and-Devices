@@ -2,20 +2,36 @@
   "pre_batch": "QUOTA-MEASURE-20261210-pre-phase-b-v1",
   "fix_batch": "QUOTA-MEASURE-20261210-fix-phase-b-v1",
   "policy_revision": "2026-11-11-phase-b-v1",
-  "pre_rules_commit": "11e57e6988a6dea22f62d5dd95611b242eb0e28a",
-  "fix_rules_commit": "64502f537e1925a099918dc6b341ae462600e4d7",
+  "arm_a": {
+    "runs": 1000,
+    "wins": 4,
+    "busts": 995,
+    "stuck": 1,
+    "harness_commit": "15b505410d7f15b8120ac420ccd5728f485bdd49+w2e96293cbf515385",
+    "harness_worktree_dirty": "",
+    "rules_commit": "11e57e6988a6dea22f62d5dd95611b242eb0e28a",
+    "runs_with_shop_advance_abort": 0
+  },
+  "arm_b": {
+    "runs": 1000,
+    "wins": 4,
+    "busts": 994,
+    "stuck": 2,
+    "harness_commit": "15b505410d7f15b8120ac420ccd5728f485bdd49+w5e53d324ea55554c",
+    "harness_worktree_dirty": "",
+    "rules_commit": "64502f537e1925a099918dc6b341ae462600e4d7",
+    "runs_with_shop_advance_abort": 0
+  },
+  "harness_matched_clean_commit": false,
   "pre_harness_commit": "15b505410d7f15b8120ac420ccd5728f485bdd49+w2e96293cbf515385",
   "fix_harness_commit": "15b505410d7f15b8120ac420ccd5728f485bdd49+w5e53d324ea55554c",
-  "harness_matched": false,
-  "n": 1000,
-  "wins_pre": 4,
-  "wins_fix": 4,
-  "busts_pre": 995,
-  "busts_fix": 994,
-  "stuck_pre": 1,
-  "stuck_fix": 2,
-  "runs_with_shop_advance_abort_fix_arm": 0,
-  "runs_with_shop_advance_abort_pre_arm": 0,
+  "abort_histogram_fix_arm": {
+    "runs_with_abort": 0,
+    "denominator": 1000,
+    "counts_by_abort_total": {
+      "0": 1000
+    }
+  },
   "parity_fix_vs_pre": {
     "abort_count_0": {
       "identical": 997,
@@ -50,6 +66,13 @@
   },
   "target_after_aborts": {
     "runs_with_abort_on_fix_arm": 0,
+    "denominator_abort_runs": 0,
+    "pre_hit_to_reentry_ratio_1_05_to_1_35": {
+      "count": 0,
+      "denominator": 0,
+      "note": "expect ~1.16x per shop-loop cycle on arm A when cycle telem present"
+    },
+    "fix_target_at_abort_samples": [],
     "target_gt_1e6_pre": {
       "count": 0,
       "denominator": 0
