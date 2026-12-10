@@ -6829,6 +6829,16 @@
         z-index: 40 !important;
         overflow: visible !important; /* phones: rail had overflow:hidden (max-height 3.5rem) which clipped the tooltip */
     }
+    /* WPB (10 Dec): keep the rail tooltip inside the viewport on phones. Socket = anchor; the tooltip is placed with anchor positioning and its left edge is clamped to [0.5rem, 100vw - tip width - 0.5rem]. Tip border box = min(14rem, 70vw) (Tailwind preflight border-box). anchor-scope keeps each socket's own name. */
+    #root-gutterbones .hardware-rail-socket { anchor-name: --gb-rail-socket; anchor-scope: --gb-rail-socket; }
+    #root-gutterbones .hardware-rail-tip {
+        position: fixed !important;
+        position-anchor: --gb-rail-socket;
+        transform: none !important;
+        top: calc(anchor(bottom) + 0.25rem) !important;
+        left: clamp(0.5rem, calc(anchor(center) - min(7rem, 35vw)), calc(100vw - min(14rem, 70vw) - 0.5rem)) !important;
+        right: auto !important;
+    }
     #root-gutterbones[data-look-and-feel="1"] .felt-smoke-wisp {
         display: none !important;
     }
