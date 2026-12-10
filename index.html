@@ -6802,6 +6802,33 @@
         padding: 0.1rem 0.15rem !important;
         color: #f4ecd8;
     }
+
+    /* WPB readability fixes (10 Dec): (a) the $20 cash value on the A12 ink strip was dark ink #1a1204 on dark (~1.1:1) at >=768; light gold ink. (b) the boss-warrant detail popover was clipped by overflow:hidden ancestors and ran off the left edge at 390; fixed + CSS anchor positioning keeps it under the stamp and clamps it inside the viewport. (c) the hardware-rail tooltip (z 80 inside the rail's z 25 stacking context) sat under the rolls-counter plate (z 31); lift the rail only while a tooltip is open. CSS only. */
+    @media (min-width: 768px) {
+        #root-gutterbones[data-look-and-feel="1"][data-batch52-art="1"] .play-status-segment--cash {
+            color: #f1d27a !important;
+            text-shadow: 0 1px 2px #000;
+        }
+    }
+    #root-gutterbones .boss-warrant-wrap { anchor-name: --gb-boss-warrant; }
+    #root-gutterbones .boss-warrant-detail-popover {
+        position: fixed !important;
+        position-anchor: --gb-boss-warrant;
+        top: calc(anchor(bottom) + 0.25rem) !important;
+        bottom: auto !important;
+        right: auto !important;
+        left: clamp(0.5rem, anchor(left), calc(100vw - 18rem - 0.5rem)) !important;
+        z-index: 1200 !important;
+    }
+    /* (b) continued: .street-ledger-hud has backdrop-filter, so it is the containing block and a stacking context for the fixed popover; the play area painted over the popover's last line at 390. Lift the HUD only while the popover is open. */
+    #root-gutterbones .street-ledger-hud:has(.boss-warrant-detail-popover) {
+        position: relative;
+        z-index: 1300 !important;
+    }
+    #root-gutterbones .hardware-rail:has(.hardware-rail-tip) {
+        z-index: 40 !important;
+        overflow: visible !important; /* phones: rail had overflow:hidden (max-height 3.5rem) which clipped the tooltip */
+    }
     #root-gutterbones[data-look-and-feel="1"] .felt-smoke-wisp {
         display: none !important;
     }
