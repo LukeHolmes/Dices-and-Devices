@@ -84,6 +84,23 @@ test("DEF-M-PROV-01b the in-page seed installer references no Node-only helper",
   );
 });
 
+test("DEF-M-PROV-07 appending to a CSV with an older schema is refused, not silently misaligned", () => {
+  // 2026-12-11 incident: 95 rows with 55 fields were appended under a 50-column header and
+  // every column after run_id shifted. The guard must fail loudly instead.
+  const { ensureCsvHeader, CSV_COLUMNS } = require(path.join(ROOT, "tests/helpers/run-results-csv.cjs"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gb-schema-"));
+  const file = path.join(dir, "legacy.csv");
+  const legacyHeader = CSV_COLUMNS.filter((c) => !["attempt_id", "measure_patch_sha256",
+    "actions_sha256", "rng_sha256", "checkpoints_sha256"].includes(c)).join(",");
+  fs.writeFileSync(file, `${legacyHeader}\n`, "utf8");
+  assert.throws(() => ensureCsvHeader(file), /schema drift/i,
+    "a header mismatch must raise rather than append");
+  const fresh = path.join(dir, "fresh.csv");
+  ensureCsvHeader(fresh);
+  assert.equal(fs.readFileSync(fresh, "utf8").trim(), CSV_COLUMNS.join(","));
+  ensureCsvHeader(fresh); // idempotent when the schema matches
+});
+
 test("DEF-M-PROV-02 harness fingerprint must change when an untracked file's content changes", () => {
   const repo = tmpRepo();
   const { harnessCommit } = require(HARNESS);

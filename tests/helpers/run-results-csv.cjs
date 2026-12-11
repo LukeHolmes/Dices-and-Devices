@@ -74,9 +74,20 @@ function rowToLine(row) {
 }
 
 function ensureCsvHeader(filePath) {
-  if (fs.existsSync(filePath)) return;
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
-  fs.writeFileSync(filePath, `${CSV_COLUMNS.join(",")}\n`, "utf8");
+  if (!fs.existsSync(filePath)) {
+    fs.writeFileSync(filePath, `${CSV_COLUMNS.join(",")}\n`, "utf8");
+    return;
+  }
+  // Schema-drift guard (2026-12-11 incident): appending rows to a CSV written by an older
+  // schema silently misaligns every column. Refuse instead of corrupting the file.
+  const firstLine = fs.readFileSync(filePath, "utf8").split("\n", 1)[0].trim();
+  if (firstLine !== CSV_COLUMNS.join(",")) {
+    throw new Error(
+      `CSV schema drift in ${filePath}: existing header does not match the current ${CSV_COLUMNS.length}-column schema. `
+      + "Use a new batch id (or move the old file) rather than appending.",
+    );
+  }
 }
 
 function appendRunRows(filePath, rows) {
