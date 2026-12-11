@@ -13,6 +13,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
+const { makeRunId, makeAttemptId } = require("../../tests/sim/measurement-provenance.cjs");
 
 const ROOT = path.join(__dirname, "../..");
 const TRACKING_DIR = path.join(ROOT, "diagnostics/tracking");
@@ -263,6 +264,7 @@ async function runRidWindow({
   const server = await startServer(0, rulesRoot);
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
   const { chromium } = require("playwright");
+  require(path.join(ROOT, "tests/sim/cdn-fixture.cjs")).installCdnFixture(chromium);
   const browser = await chromium.launch({ headless: true });
 
   const jobs = buildRidWindows(rids, replicate).map((j) => ({
@@ -328,13 +330,20 @@ function rowsFromResults({
   policySha,
 }) {
   const diagnosticsSha = harnessSha;
+  // PROV-04: one attempt id per batch execution. A re-run of the same batch id is a
+  // different attempt and can never be mistaken for the first one.
+  const attemptId = makeAttemptId({ nonce: batchId });
+  // PROV-05: the rules measurement patch is content-addressed, not assumed.
+  const measurePatchSha = process.env.SIM_MEASURE_PATCH_SHA256 || "";
   return results.map((r) => {
     const norm = normalizeRunOutcome(r, { budgetMaxSteps: args.maxSteps });
     const outcome = norm.outcome || r.outcome || (r.stuck ? "STUCK" : "ERROR");
     const digest = digestRunResult({ ...r, outcome });
     const linkObs = r.telem?.linkObserver;
     return blankMetricsRow({
-      run_id: `${batchId}-${r.rid}-r${r.replicateIndex ?? 0}`,
+      run_id: makeRunId(batchId, r.rid, r.replicateIndex ?? 0),
+      attempt_id: attemptId,
+      measure_patch_sha256: measurePatchSha,
       batch_id: batchId,
       experiment_id: args.experimentId,
       job_id: args.jobId,

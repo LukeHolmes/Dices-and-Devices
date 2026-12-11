@@ -1,4 +1,14 @@
 async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFallbacks, traceSteps }) {
+  // PROV-01: seed 0 is legal; only unusable input falls back to 1. Inlined because this
+  // file is serialised into the page and cannot require a module.
+  const normaliseSeed = (value) => {
+    if (value === null || value === undefined || value === "") return 1;
+    const n = Number(value);
+    if (!Number.isFinite(n)) return 1;
+    const i = Math.trunc(n);
+    if (i < 0 || i > 0xffffffff) return 1;
+    return i >>> 0;
+  };
   const awaitClock = Boolean(window.__GB_SIM_AWAIT_CLOCK__);
   const stepTrace = window.__GB_SIM_STEP_TRACE__ || (window.__GB_SIM_STEP_TRACE__ = []);
   const tracingSteps = Boolean(traceSteps) || Array.isArray(window.__GB_SIM_STEP_TRACE__);
@@ -83,7 +93,7 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   };
-  const rng = mulberry32((Number(seed) || 1) >>> 0);
+  const rng = mulberry32(normaliseSeed(seed));
 
   if (typeof window.__GB_SIM_APPLY_BASE_STORAGE__ === "function") {
     window.__GB_SIM_APPLY_BASE_STORAGE__();

@@ -13,6 +13,13 @@ const RUNS = path.join(ROOT, "diagnostics/tracking/runs");
 const BATCH = path.join(ROOT, "scripts/diagnostics/diagnostics-batch.cjs");
 const DEFAULT_WT = path.join(ROOT, ".worktrees", "11e57e6-pre");
 const RULES_ROOT = process.env.SIM_RULES_ROOT || DEFAULT_WT;
+const PATCH_REL = "diagnostics/tracking/baselines/11e57e6-sim-rng-measure.patch";
+const META_REF = "11e57e6988a6dea22f62d5dd95611b242eb0e28a";
+
+function measurePatchSha() {
+  const { patchFingerprint } = require(path.join(ROOT, "tests/sim/measurement-provenance.cjs"));
+  return patchFingerprint(path.join(ROOT, PATCH_REL)).sha256;
+}
 
 function ensurePatchedRulesRoot() {
   const metaRef = "11e57e6988a6dea22f62d5dd95611b242eb0e28a";
@@ -20,7 +27,9 @@ function ensurePatchedRulesRoot() {
   const patchPath = path.join(ROOT, patchRel);
   if (!fs.existsSync(patchPath)) throw new Error(`Missing ${patchRel}`);
   const wtDir = path.join(ROOT, ".worktrees", "11e57e6-pre");
-  const stamp = `${metaRef}|${patchRel}`;
+  const { rulesStamp, patchFingerprint } = require(path.join(ROOT, "tests/sim/measurement-provenance.cjs"));
+  const fp = patchFingerprint(patchPath);
+  const stamp = rulesStamp({ rulesCommit: metaRef, patchPath }).stamp;
   const stampPath = path.join(wtDir, ".harness-baseline-stamp");
   if (fs.existsSync(path.join(wtDir, "index.html")) && fs.existsSync(stampPath)
     && fs.readFileSync(stampPath, "utf8").trim() === stamp) {
@@ -71,18 +80,21 @@ function parityKey(row) {
 }
 
 function compareBatches(aId, bId) {
+  const { compareRuns } = require(path.join(ROOT, "tests/sim/measurement-provenance.cjs"));
   const a = readBatch(aId);
   const b = readBatch(bId);
   let identical = 0;
-  const samples = [];
+  let incidental = 0;
+  const diverged = [];
   for (const row of a.rows) {
     const rid = Number(row.rid);
     const other = b.byRid.get(rid);
     if (!other) continue;
-    const same = parityKey(row) === parityKey(other);
-    if (same) identical += 1;
-    else if (samples.length < 5) {
-      samples.push({ rid, a: parityKey(row), b: parityKey(other) });
+    const cmp = compareRuns(row, other);
+    if (cmp.identical) { identical += 1; continue; }
+    if (cmp.classification === "incidental") { incidental += 1; continue; }
+    if (diverged.length < 5) {
+      diverged.push({ rid, fields: cmp.differences, a: parityKey(row), b: parityKey(other) });
     }
   }
   const n = a.rows.length;
@@ -91,20 +103,22 @@ function compareBatches(aId, bId) {
     batch_b: bId,
     n,
     identical,
+    incidental,
     differing: n - identical,
-    field_note: "parity on outcome|max_round|final_score|stuck_flag",
-    diff_samples: samples,
+    field_note: "strict parity on outcome|max_round|final_score|final_gold|steps|stuck_flag|replay_digest",
+    diff_samples: diverged,
   };
 }
 
-function runBatch({ suffix, parallel, rulesRoot }) {
-  const batchId = `SIM-DET-20261209-${suffix}`;
+function runBatch({ suffix, parallel, rulesRoot, ridSpec, maxSteps, batchPrefix }) {
+  const batchId = `${batchPrefix}-${suffix}`;
   const env = {
     ...process.env,
     SIM_STREET_RAT_PROFILE: "1",
     SIM_SEED_GAME: "1",
     SIM_POLICY_REVISION: "2026-11-11-phase-b-v1",
     SIM_LINK_OBSERVER: "1",
+    SIM_MEASURE_PATCH_SHA256: measurePatchSha(),
   };
   const args = [
     BATCH,
@@ -114,8 +128,8 @@ function runBatch({ suffix, parallel, rulesRoot }) {
     `--batch-id=${batchId}`,
     `--experiment-id=${EXPERIMENT}`,
     "--scenario=pilot-street-rat-safe-cut",
-    `--rids=${RID_SPEC}`,
-    "--max-steps=6000",
+    `--rids=${ridSpec || RID_SPEC}`,
+    `--max-steps=${maxSteps || 6000}`,
     `--parallel=${parallel}`,
     "--strategy=builder",
     "--sim-policy-revision=2026-11-11-phase-b-v1",
@@ -128,24 +142,37 @@ function runBatch({ suffix, parallel, rulesRoot }) {
 
 function main() {
   const mode = process.argv.find((a) => a.startsWith("--mode="))?.slice(7) || "all";
+  const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split("=").slice(1).join("=");
+  const RID_OVERRIDE = arg("rids") || null;
+  const MAX_STEPS_OVERRIDE = arg("max-steps") ? Number(arg("max-steps")) : null;
+  const BATCH_PREFIX = arg("batch-prefix") || "SIM-DET-20261209";
   const harness = harnessCommit();
   const rulesRoot = ensurePatchedRulesRoot();
   const rules = spawnSync("git", ["-C", rulesRoot, "rev-parse", "HEAD"], { encoding: "utf8" }).stdout.trim();
-  const plan = { rules_commit: rules, harness_commit: harness, rid_spec: RID_SPEC, mode };
+  const { makeAttemptId } = require(path.join(ROOT, "tests/sim/measurement-provenance.cjs"));
+  const attempt = makeAttemptId({ nonce: "sim-det" });
+  const plan = {
+    rules_commit: rules,
+    harness_commit: harness,
+    rid_spec: RID_OVERRIDE || RID_SPEC,
+    mode,
+    attempt_id: attempt,
+    measure_patch_sha256: measurePatchSha(),
+  };
   console.error(JSON.stringify({ plan }, null, 2));
 
   const ids = {};
   if (mode === "all" || mode === "A") {
-    ids.a1 = runBatch({ suffix: "FIX-A1-p8", parallel: 8, rulesRoot });
-    ids.a2 = runBatch({ suffix: "FIX-A2-p8", parallel: 8, rulesRoot });
+    ids.a1 = runBatch({ suffix: "FIX-A1-p8", parallel: 8, rulesRoot, ridSpec: RID_OVERRIDE, maxSteps: MAX_STEPS_OVERRIDE, batchPrefix: BATCH_PREFIX });
+    ids.a2 = runBatch({ suffix: "FIX-A2-p8", parallel: 8, rulesRoot, ridSpec: RID_OVERRIDE, maxSteps: MAX_STEPS_OVERRIDE, batchPrefix: BATCH_PREFIX });
   }
   if (mode === "all" || mode === "B") {
-    ids.b1 = runBatch({ suffix: "FIX-B1-p1", parallel: 1, rulesRoot });
-    ids.b2 = runBatch({ suffix: "FIX-B2-p1", parallel: 1, rulesRoot });
+    ids.b1 = runBatch({ suffix: "FIX-B1-p1", parallel: 1, rulesRoot, ridSpec: RID_OVERRIDE, maxSteps: MAX_STEPS_OVERRIDE, batchPrefix: BATCH_PREFIX });
+    ids.b2 = runBatch({ suffix: "FIX-B2-p1", parallel: 1, rulesRoot, ridSpec: RID_OVERRIDE, maxSteps: MAX_STEPS_OVERRIDE, batchPrefix: BATCH_PREFIX });
   }
   if (mode === "all" || mode === "C") {
-    ids.c1 = runBatch({ suffix: "FIX-C1-p1", parallel: 1, rulesRoot });
-    ids.c8 = runBatch({ suffix: "FIX-C8-p8", parallel: 8, rulesRoot });
+    ids.c1 = runBatch({ suffix: "FIX-C1-p1", parallel: 1, rulesRoot, ridSpec: RID_OVERRIDE, maxSteps: MAX_STEPS_OVERRIDE, batchPrefix: BATCH_PREFIX });
+    ids.c8 = runBatch({ suffix: "FIX-C8-p8", parallel: 8, rulesRoot, ridSpec: RID_OVERRIDE, maxSteps: MAX_STEPS_OVERRIDE, batchPrefix: BATCH_PREFIX });
   }
 
   const report = {
@@ -156,7 +183,8 @@ function main() {
   if (ids.b1 && ids.b2) report.pairs.B_parallel1_twice = compareBatches(ids.b1, ids.b2);
   if (ids.c1 && ids.c8) report.pairs.C_parallel1_vs_8 = compareBatches(ids.c1, ids.c8);
 
-  const out = path.join(RUNS, "SIM-DET-20261209-self-test-fixed.json");
+  const out = process.env.SIM_DET_OUT
+    || path.join(RUNS, `SIM-DET-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${attempt}-self-test.json`);
   fs.writeFileSync(out, `${JSON.stringify(report, null, 2)}\n`);
   console.log(JSON.stringify(report, null, 2));
 }
