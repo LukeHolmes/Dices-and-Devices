@@ -40,7 +40,12 @@ const REPLAY_CANON = [
   "steps",
   "stuck_flag",
   "replay_digest",
+  "actions_sha256",
+  "rng_sha256",
+  "checkpoints_sha256",
 ];
+
+const FINGERPRINT_FIELDS = ["actions_sha256", "rng_sha256", "checkpoints_sha256"];
 
 /**
  * PROV-03: compare two run records on the full canonical set.
@@ -56,10 +61,16 @@ function compareRuns(a, b) {
   }
   const identical = differences.length === 0;
   const gameplay = differences.filter((k) => k !== "steps");
+  if (identical) return { identical, differences, classification: "identical" };
+  if (gameplay.length) return { identical, differences, classification: "divergence" };
+  // Only a step-count difference remains. Incidental status requires positive evidence that
+  // actions, RNG draws and canonical checkpoints all matched; absent evidence is not proof.
+  const haveEvidence = FINGERPRINT_FIELDS.every((k) => String(a?.[k] || "") !== "" && String(b?.[k] || "") !== "");
   return {
     identical,
     differences,
-    classification: identical ? "identical" : (gameplay.length ? "divergence" : "incidental"),
+    classification: haveEvidence ? "incidental" : "divergence",
+    evidenceMissing: haveEvidence ? [] : FINGERPRINT_FIELDS.filter((k) => !a?.[k] || !b?.[k]),
   };
 }
 

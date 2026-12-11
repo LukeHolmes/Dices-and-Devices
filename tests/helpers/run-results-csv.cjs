@@ -47,6 +47,9 @@ const CSV_COLUMNS = [
   "organic_link_count",
   "chain_depth_peak",
   "replay_digest",
+  "actions_sha256",
+  "rng_sha256",
+  "checkpoints_sha256",
   "replay_match",
   "measurement_valid",
   "measurement_notes",
@@ -141,7 +144,28 @@ function normalizeRunOutcome(result, { budgetMaxSteps } = {}) {
   };
 }
 
+/**
+ * Fingerprint the three things a replay claim actually needs (WP2/2026-12-11):
+ * accepted gameplay actions, gameplay RNG draws, and canonical state checkpoints.
+ * A step-count difference may only be called incidental when all three match.
+ */
+function replayFingerprint(result) {
+  const trace = Array.isArray(result?.stepTrace) ? result.stepTrace : [];
+  const draws = Array.isArray(result?.gameDrawLog) ? result.gameDrawLog : [];
+  const actions = trace.map((e) => `${e?.step}|${e?.action}|${e?.stateHash}|${e?.gameRngDraws}`);
+  const checkpoints = trace.map(
+    (e) => `${e?.step}|${e?.stateHash}|${e?.phase}|${e?.round}|${e?.score}|${e?.gold}|${e?.hands}|${e?.target}`,
+  );
+  const sha = (v) => createHash("sha256").update(JSON.stringify(v)).digest("hex");
+  return {
+    actions: actions.length ? sha(actions) : "",
+    rng: draws.length ? sha(draws) : "",
+    checkpoints: checkpoints.length ? sha(checkpoints) : "",
+  };
+}
+
 function digestRunResult(result) {
+  const fp = replayFingerprint(result);
   const payload = {
     outcome: result.outcome,
     maxRound: result.maxRound,
@@ -150,6 +174,9 @@ function digestRunResult(result) {
     roundEvents: result.telem?.roundEvents,
     gold: result.telem?.gold,
     score: result.telem?.score,
+    actions: fp.actions,
+    rng: fp.rng,
+    checkpoints: fp.checkpoints,
   };
   return createHash("sha256").update(JSON.stringify(payload)).digest("hex");
 }
@@ -166,6 +193,7 @@ module.exports = {
   CSV_COLUMNS,
   appendRunRows,
   digestRunResult,
+  replayFingerprint,
   blankMetricsRow,
   ensureCsvHeader,
   isNaturalTermination,

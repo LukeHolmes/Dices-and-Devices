@@ -60,6 +60,30 @@ test("DEF-M-PROV-01 the bot and harness no longer use `|| 1` on the seed", () =>
   }
 });
 
+test("DEF-M-PROV-01b the in-page seed installer references no Node-only helper", () => {
+  // BAL-016 regression: `normaliseSeed(seed)` was called inside a page.evaluate callback,
+  // where Node-module scope does not exist. Every simulated run then failed with
+  // "ReferenceError: normaliseSeed is not defined" and 0 steps.
+  const src = fs.readFileSync(path.join(ROOT, "tests/sim/run-paced-bot.cjs"), "utf8");
+  const marker = "window.__GB_SIM_GAME_SEED__ =";
+  const at = src.indexOf(marker);
+  assert.ok(at > 0, "seed installer not found");
+  const windowText = src.slice(Math.max(0, at - 900), at + 400);
+  // strip comment lines: the code comment names the broken call on purpose
+  const codeOnly = windowText
+    .split("\n")
+    .filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line))
+    .join("\n");
+  assert.ok(
+    !/normaliseSeed\s*\(/.test(codeOnly),
+    "page-evaluated seed installer must not call the Node-scope normaliseSeed()",
+  );
+  assert.ok(
+    /Number\.isFinite\(n\)/.test(codeOnly),
+    "seed installer must inline its own finite check",
+  );
+});
+
 test("DEF-M-PROV-02 harness fingerprint must change when an untracked file's content changes", () => {
   const repo = tmpRepo();
   const { harnessCommit } = require(HARNESS);
@@ -92,6 +116,7 @@ test("DEF-M-PROV-03 replay comparison rejects an unqualified four-field match", 
   const base = {
     outcome: "BUST", max_round: "6", final_score: "314", stuck_flag: "0",
     steps: "57", final_gold: "12", replay_digest: "aaaa",
+    actions_sha256: "a1", rng_sha256: "a2", checkpoints_sha256: "a3",
   };
   const same = { ...base };
   assert.equal(compareRuns(base, same).identical, true);
@@ -105,7 +130,15 @@ test("DEF-M-PROV-03 replay comparison rejects an unqualified four-field match", 
   const s = compareRuns(base, stepsOnly);
   assert.equal(s.identical, false);
   assert.ok(s.differences.includes("steps"), "step count is part of the replay record");
-  assert.equal(s.classification, "incidental", "a 1-step difference is noise, not game divergence");
+  assert.equal(s.classification, "incidental", "matching action/RNG/checkpoint fingerprints make a 1-step difference incidental");
+
+  // WP2 rule: a step-only difference with no fingerprint evidence is NOT incidental.
+  const noEvidence = compareRuns(
+    { ...base, actions_sha256: "", rng_sha256: "", checkpoints_sha256: "" },
+    { ...base, steps: "58", actions_sha256: "", rng_sha256: "", checkpoints_sha256: "" },
+  );
+  assert.equal(noEvidence.classification, "divergence", "step-only difference without evidence must not pass as incidental");
+  assert.ok(Array.isArray(noEvidence.evidenceMissing) && noEvidence.evidenceMissing.length === 3);
 
   const scoreDiff = { ...base, final_score: "315" };
   const t = compareRuns(base, scoreDiff);
