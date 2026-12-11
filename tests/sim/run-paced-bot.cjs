@@ -1,5 +1,7 @@
 "use strict";
 
+const { normaliseSeed } = require("./measurement-provenance.cjs");
+
 const SIM_VIRTUAL_STEP_MS = Number(process.env.SIM_VIRTUAL_STEP_MS || 16);
 
 function clockModeActive() {
@@ -203,7 +205,7 @@ async function prepareSimRunStart(page, gameSeed) {
     e2e.__simStartWrapped = true;
     e2e.startNewRun = function simWrappedStartNewRun() {
       if (typeof window.__GB_SIM_UNLOCK_GAME_RNG__ === "function") {
-        window.__GB_SIM_GAME_SEED__ = (Number(seed) || 1) >>> 0;
+        window.__GB_SIM_GAME_SEED__ = normaliseSeed(seed);
         window.__GB_SIM_UNLOCK_GAME_RNG__();
         if (typeof window.__GB_SIM_RESET_COSMETIC_STREAM__ === "function") {
           window.__GB_SIM_RESET_COSMETIC_STREAM__();

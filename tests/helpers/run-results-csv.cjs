@@ -6,6 +6,8 @@ const { createHash } = require("node:crypto");
 
 const CSV_COLUMNS = [
   "run_id",
+  "attempt_id",
+  "measure_patch_sha256",
   "batch_id",
   "experiment_id",
   "job_id",
