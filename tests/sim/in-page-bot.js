@@ -440,7 +440,15 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
     await pause(120);
     window.__GB_E2E__.skipIntroOverlays?.();
   } catch (e) {
-    return { stuck: true, reason: "boot_failed", detail: String(e), seed, strategy, steps: 0, maxRound: 1 };
+    return {
+      stuck: true,
+      reason: "boot_failed",
+      detail: String((e && (e.stack || e.message)) || e).slice(0, 900),
+      seed,
+      strategy,
+      steps: 0,
+      maxRound: 1,
+    };
   }
   if (awaitClock) {
     if (typeof window.__GB_SIM_RESET_COSMETIC_STREAM__ === "function") {

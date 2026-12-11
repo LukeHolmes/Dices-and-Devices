@@ -29,6 +29,7 @@ const {
   appendRunRows,
   blankMetricsRow,
   digestRunResult,
+  replayFingerprint,
   normalizeRunOutcome,
 } = require(path.join(ROOT, "tests/helpers/run-results-csv.cjs"));
 const { buildTelemSidecarLine } = require(path.join(ROOT, "scripts/telem-sidecar.cjs"));
@@ -338,6 +339,7 @@ function rowsFromResults({
   return results.map((r) => {
     const norm = normalizeRunOutcome(r, { budgetMaxSteps: args.maxSteps });
     const outcome = norm.outcome || r.outcome || (r.stuck ? "STUCK" : "ERROR");
+    const replayFp = replayFingerprint(r);
     const digest = digestRunResult({ ...r, outcome });
     const linkObs = r.telem?.linkObserver;
     return blankMetricsRow({
@@ -378,10 +380,14 @@ function rowsFromResults({
       wins_flag: outcome === "WIN" ? "1" : "0",
       stuck_flag: norm.stuck_flag || (r.stuck ? "1" : "0"),
       measurement_valid: norm.measurement_valid,
-      measurement_notes: norm.measurement_notes || "",
+      measurement_notes: [norm.measurement_notes || "", r.reason ? `reason=${r.reason}` : "", r.detail ? `detail=${r.detail}` : ""]
+        .filter(Boolean).join(" | ").slice(0, 900),
       organic_link_count: linkObs?.organicLinkCount ?? "",
       chain_depth_peak: linkObs?.chainDepthPeak ?? "",
       replay_digest: digest,
+      actions_sha256: replayFp.actions,
+      rng_sha256: replayFp.rng,
+      checkpoints_sha256: replayFp.checkpoints,
       evidence_path: rulesRoot,
       runner_host: os.hostname(),
       os: `${os.platform()}-${os.release()}`,
