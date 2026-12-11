@@ -23,12 +23,6 @@ const COMMIT = (() => {
 const REPRO_SEED_RID = 46;
 const REPRO_SEED = REPRO_SEED_RID * 7919;
 
-/** @see diagnostics/tracking/defects/DEF-QUOTA-RUNAWAY-20261208.md */
-const RUN_KNOWN_DEFECT_REPROS = process.env.RUN_KNOWN_DEFECT_REPROS === "1";
-const COMPOUND_REPRO_SKIP = !RUN_KNOWN_DEFECT_REPROS
-  ? "Known defect repro; set RUN_KNOWN_DEFECT_REPROS=1 — see diagnostics/tracking/defects/DEF-QUOTA-RUNAWAY-20261208.md"
-  : false;
-
 let server;
 let baseUrl;
 let chromium;
@@ -111,10 +105,7 @@ test("DEF-QUOTA-RUNAWAY — idle shop keeps stable Next quota display", { timeou
   }
 });
 
-test("DEF-QUOTA-RUNAWAY — repeated hitStreets + returnToInRunShop must not compound target", {
-  timeout: 120_000,
-  skip: COMPOUND_REPRO_SKIP,
-}, async () => {
+test("DEF-QUOTA-RUNAWAY — repeated hitStreets + returnToInRunShop must not compound target", { timeout: 120_000 }, async () => {
   const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
   const compoundCycles = 8;
