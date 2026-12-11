@@ -101,6 +101,41 @@ test("DEF-M-PROV-07 appending to a CSV with an older schema is refused, not sile
   ensureCsvHeader(fresh); // idempotent when the schema matches
 });
 
+test("DEF-M-PROV-08 output files are versioned, single-use and reject partial writes", () => {
+  const {
+    ensureCsvHeader, assertNewBatchOutput, makeBatchId, schemaSidecar, CSV_COLUMNS,
+  } = require(path.join(ROOT, "tests/helpers/run-results-csv.cjs"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gb-out-"));
+  const f = path.join(dir, "batch.csv");
+
+  // creation writes header + versioned sidecar
+  ensureCsvHeader(f);
+  assert.equal(fs.readFileSync(f, "utf8").trim(), CSV_COLUMNS.join(","));
+  assert.ok(fs.existsSync(schemaSidecar(f)), "schema sidecar must be written on creation");
+  assert.equal(JSON.parse(fs.readFileSync(schemaSidecar(f), "utf8")).schema_version, 2);
+
+  // a second append to the same batch identity is refused (no accidental history collision)
+  fs.appendFileSync(f, `${CSV_COLUMNS.map(() => "x").join(",")}\n`, "utf8");
+  assert.throws(() => assertNewBatchOutput(f, { batchId: "b1", attemptId: "abc" }), /Batch id collision/i);
+
+  // an unversioned legacy file is refused
+  const legacy = path.join(dir, "legacy.csv");
+  fs.writeFileSync(legacy, `${CSV_COLUMNS.join(",")}\n`, "utf8");
+  assert.throws(() => ensureCsvHeader(legacy), /schema sidecar|schema drift/i);
+
+  // a truncated (partial) last row is refused
+  const partial = path.join(dir, "partial.csv");
+  ensureCsvHeader(partial);
+  fs.appendFileSync(partial, CSV_COLUMNS.map(() => "x").join(","), "utf8"); // no trailing newline
+  assert.throws(() => ensureCsvHeader(partial), /partial|unterminated/i);
+
+  // batch ids carry an execution discriminator
+  const a = makeBatchId("base", "aaaaaaaaaaaa");
+  const b = makeBatchId("base", "bbbbbbbbbbbb");
+  assert.notEqual(a, b);
+  assert.match(a, /^base-\d{8}-aaaaaaaaaaaa$/);
+});
+
 test("DEF-M-PROV-02 harness fingerprint must change when an untracked file's content changes", () => {
   const repo = tmpRepo();
   const { harnessCommit } = require(HARNESS);
