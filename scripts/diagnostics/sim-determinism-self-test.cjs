@@ -145,7 +145,8 @@ function main() {
   const arg = (name) => process.argv.find((a) => a.startsWith(`--${name}=`))?.split("=").slice(1).join("=");
   const RID_OVERRIDE = arg("rids") || null;
   const MAX_STEPS_OVERRIDE = arg("max-steps") ? Number(arg("max-steps")) : null;
-  const BATCH_PREFIX = arg("batch-prefix") || "SIM-DET-20261209";
+  const BATCH_PREFIX = arg("batch-prefix")
+    || `SIM-DET-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}`;
   const harness = harnessCommit();
   const rulesRoot = ensurePatchedRulesRoot();
   const rules = spawnSync("git", ["-C", rulesRoot, "rev-parse", "HEAD"], { encoding: "utf8" }).stdout.trim();
