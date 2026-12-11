@@ -28,6 +28,8 @@ const {
 const {
   appendRunRows,
   blankMetricsRow,
+  assertNewBatchOutput,
+  makeBatchId,
   digestRunResult,
   replayFingerprint,
   normalizeRunOutcome,
@@ -329,11 +331,9 @@ function rowsFromResults({
   batchId,
   harnessSha,
   policySha,
+  attemptId,
 }) {
   const diagnosticsSha = harnessSha;
-  // PROV-04: one attempt id per batch execution. A re-run of the same batch id is a
-  // different attempt and can never be mistaken for the first one.
-  const attemptId = makeAttemptId({ nonce: batchId });
   // PROV-05: the rules measurement patch is content-addressed, not assumed.
   const measurePatchSha = process.env.SIM_MEASURE_PATCH_SHA256 || "";
   return results.map((r) => {
@@ -446,9 +446,11 @@ async function main() {
   }
   const rulesRoot = ensureRulesRoot(args.baseline, args.root, args.worktreeAuto);
   const batchId = args.batchId
-    || `batch-${args.baseline}-${new Date().toISOString().replace(/[:.]/g, "-")}`;
+    || makeBatchId(`batch-${args.baseline}`, makeAttemptId({ nonce: args.baseline }));
   const harnessSha = harnessCommit();
   const policySha = policyCommit();
+  // PROV-04 / WP6: one attempt id per batch execution, shared by every row and the output sidecar.
+  const attemptId = makeAttemptId({ nonce: batchId });
 
   const plan = {
     batchId,
@@ -497,6 +499,12 @@ async function main() {
   Object.assign(process.env, prevEnv);
 
   const csvPath = path.join(RUNS_DIR, `${batchId}.csv`);
+  // WP6: refuse to write into an existing batch identity unless an explicit resume is validated.
+  assertNewBatchOutput(csvPath, {
+    batchId,
+    attemptId,
+    resume: args.resume === true || args.resume === "1",
+  });
   const rows = rowsFromResults({
     results: allResults,
     args,
@@ -505,8 +513,27 @@ async function main() {
     batchId,
     harnessSha,
     policySha,
+    attemptId,
   });
   appendRunRows(csvPath, rows);
+
+  // Optional per-run trace dump for causal-divergence analysis (WP1). Off unless asked for.
+  if (process.env.SIM_TRACE_OUT) {
+    const traceDir = path.resolve(process.env.SIM_TRACE_OUT);
+    fs.mkdirSync(traceDir, { recursive: true });
+    for (const r of allResults) {
+      const file = path.join(traceDir, `${batchId}-rid${r.rid}-r${r.replicateIndex ?? 0}.json`);
+      fs.writeFileSync(file, JSON.stringify({
+        rid: r.rid,
+        attempt_id: attemptId,
+        outcome: r.outcome,
+        steps: r.steps,
+        reason: r.reason || null,
+        trace: r.stepTrace || [],
+        drawCount: (r.gameDrawLog || []).length,
+      }, null, 2) + "\n", "utf8");
+    }
+  }
 
   const telemPath = path.join(RUNS_DIR, `${batchId}.telem-v2.jsonl`);
   const capDefault = baselineMeta.scoringVariant === "F2_REVERT" ? 2.5 : 3;

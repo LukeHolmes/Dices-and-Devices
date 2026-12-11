@@ -70,6 +70,34 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
     await yieldClock(16);
   };
 
+  /**
+   * Decision transaction (2026-12-11, step 4).
+   *
+   * Root cause of the 32/95 divergence: the bot decided while a scheduled phase transition
+   * (the round-clear gamble offer) was still in flight. Whether the next poll observed PLAY or
+   * GAMBLE depended on how far the virtual clock had advanced, so the same canonical state
+   * produced different accepted actions.
+   *
+   * Settle rule: the canonical state hash AND phase must be unchanged across consecutive
+   * clock ticks, with no pending clock callback, before a decision may be taken. No fixed sleep.
+   */
+  const settleForDecision = async () => {
+    if (!awaitClock) {
+      await spinUntil(harnessQuiescent, 240);
+      return;
+    }
+    let prev = null;
+    let stable = 0;
+    for (let i = 0; i < 60; i += 1) {
+      const c = canonicalState();
+      const sig = `${hashCanonical(c)}|${c?.phase ?? ""}|${c?.score ?? ""}|${c?.hands ?? ""}`;
+      if (sig === prev) stable += 1;
+      else { stable = 0; prev = sig; }
+      if (stable >= 2 && !window.__GB_SIM_CLOCK_RESOLVE__ && harnessQuiescent()) return;
+      await yieldClock(16);
+    }
+  };
+
   const mergeSimState = (raw, canonical) => {
     if (!canonical || typeof canonical !== "object") return raw;
     return { ...(raw || {}), ...canonical };
@@ -181,6 +209,12 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
       rngDraws: window.__GB_SIM_RNG_DRAW_COUNT__ || 0,
       cosmeticRngDraws: window.__GB_SIM_COSMETIC_DRAW_COUNT__ || 0,
       lastGameDrawSite: window.__GB_SIM_LAST_GAME_DRAW_SITE__ || null,
+      // Decision-input capture (WP2, 2026-12-11): the exact candidate set the policy saw.
+      // Two runs of the same seed must present the same candidates here before any
+      // divergence downstream can be called a rules effect.
+      candidateCount: snap.btn.length,
+      candidates: snap.btn.map((b) => `${b.lk}|${b.t}`),
+      btnKeys: snap.btn.map((b) => b.lk),
     };
     stepTrace.push(traceEntry);
   };
@@ -461,8 +495,10 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
 
   let lastPhaseForClock = null;
   for (let step = 0; step < maxSteps; step++) {
-    await awaitHarnessQuiescence();
+    await settleForDecision();
     const snap = takeSnapshot();
+    const decisionHash = hashCanonical(snap.canonical);
+    let dispatchedThisStep = false;
     const st = mergeSimState(snap.st, snap.canonical);
     const btn = snap.btn;
     const ph = (st && st.phase) || snap.canonical?.phase || "?";
@@ -713,7 +749,19 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
       const b = document.querySelector('[data-pt="' + pick + '"]');
       if (b) b.click();
     }
-    if (pick != null) tagStep(`click:${btn[pick]?.lk || pick}:${btn[pick]?.t || ""}`);
+    if (pick != null) {
+      // Stale-snapshot rejection: if the authoritative state moved while the policy was
+      // evaluating, this decision is discarded instead of dispatched against old input.
+      const currentHash = hashCanonical(canonicalState());
+      if (currentHash !== decisionHash) {
+        tagStep("stale_snapshot_rejected");
+        pick = null;
+      }
+    }
+    if (pick != null && !dispatchedThisStep) {
+      dispatchedThisStep = true;
+      tagStep(`click:${btn[pick]?.lk || pick}:${btn[pick]?.t || ""}`);
+    }
     else tagStep(ph === "PLAY" ? "e2e:play_fallback" : "noop");
     if (seededBuilder) await spin(16);
     else await pause(strategy === "rapid" ? 25 : strategy === "greedy" ? 45 : 32);
