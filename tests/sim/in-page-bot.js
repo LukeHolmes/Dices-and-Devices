@@ -81,14 +81,20 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
    * Settle rule: the canonical state hash AND phase must be unchanged across consecutive
    * clock ticks, with no pending clock callback, before a decision may be taken. No fixed sleep.
    */
+  const profile = (window.__GB_SIM_PROFILE__ = window.__GB_SIM_PROFILE__ || {
+    settleIters: 0, settleCaps: 0, settleCalls: 0, staleRejections: 0, steps: 0,
+  });
+
   const settleForDecision = async () => {
     if (!awaitClock) {
       await spinUntil(harnessQuiescent, 240);
       return;
     }
+    profile.settleCalls += 1;
     let prev = null;
     let stable = 0;
     for (let i = 0; i < 60; i += 1) {
+      profile.settleIters += 1;
       const c = canonicalState();
       const sig = `${hashCanonical(c)}|${c?.phase ?? ""}|${c?.score ?? ""}|${c?.hands ?? ""}`;
       if (sig === prev) stable += 1;
@@ -96,6 +102,7 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
       if (stable >= 2 && !window.__GB_SIM_CLOCK_RESOLVE__ && harnessQuiescent()) return;
       await yieldClock(16);
     }
+    profile.settleCaps += 1;
   };
 
   const mergeSimState = (raw, canonical) => {
@@ -499,6 +506,7 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
     const snap = takeSnapshot();
     const decisionHash = hashCanonical(snap.canonical);
     let dispatchedThisStep = false;
+    profile.steps += 1;
     const st = mergeSimState(snap.st, snap.canonical);
     const btn = snap.btn;
     const ph = (st && st.phase) || snap.canonical?.phase || "?";
@@ -754,6 +762,7 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
       // evaluating, this decision is discarded instead of dispatched against old input.
       const currentHash = hashCanonical(canonicalState());
       if (currentHash !== decisionHash) {
+        profile.staleRejections += 1;
         tagStep("stale_snapshot_rejected");
         pick = null;
       }
