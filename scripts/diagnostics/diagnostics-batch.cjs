@@ -528,7 +528,9 @@ async function main() {
         attempt_id: attemptId,
         outcome: r.outcome,
         steps: r.steps,
+        wall_ms: r.wallMs || null,
         reason: r.reason || null,
+        profile: r.profile || null,
         trace: r.stepTrace || [],
         drawCount: (r.gameDrawLog || []).length,
       }, null, 2) + "\n", "utf8");
