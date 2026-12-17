@@ -127,8 +127,9 @@ for (const vp of BLOCKING_SHOP_VPS) {
       await page.waitForSelector('[data-layout-key="shop-items-panel"]', { timeout: 20_000 });
 
       const pageCount = await page.evaluate(() => {
-        const span = document.querySelector(".shop-item-pagination span");
-        const m = (span?.textContent || "").match(/STOCK\s+\d+\/(\d+)/);
+        const span = [...document.querySelectorAll(".shop-item-pagination span")]
+          .find((el) => /STOCK\s+\d+\/\d+/i.test(el.textContent || ""));
+        const m = (span?.textContent || "").match(/STOCK\s+\d+\/(\d+)/i);
         return m ? Number(m[1]) : 1;
       });
       const checkVisibleStockPage = () => page.evaluate(() => {
