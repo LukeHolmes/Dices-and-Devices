@@ -6810,15 +6810,18 @@
             text-shadow: 0 1px 2px #000;
         }
     }
-    #root-gutterbones .boss-warrant-wrap { anchor-name: --gb-boss-warrant; }
-    #root-gutterbones .boss-warrant-detail-popover {
-        position: fixed !important;
-        position-anchor: --gb-boss-warrant;
-        top: calc(anchor(bottom) + 0.25rem) !important;
-        bottom: auto !important;
-        right: auto !important;
-        left: clamp(0.5rem, anchor(left), calc(100vw - 18rem - 0.5rem)) !important;
-        z-index: 1200 !important;
+    /* WP6: anchor-positioning rules apply only where supported; older browsers keep the previous absolute placement. The :has() stacking lifts below stay unconditional. */
+    @supports (anchor-name: --gb-boss-warrant) {
+        #root-gutterbones .boss-warrant-wrap { anchor-name: --gb-boss-warrant; }
+        #root-gutterbones .boss-warrant-detail-popover {
+            position: fixed !important;
+            position-anchor: --gb-boss-warrant;
+            top: calc(anchor(bottom) + 0.25rem) !important;
+            bottom: auto !important;
+            right: auto !important;
+            left: clamp(0.5rem, anchor(left), calc(100vw - 18rem - 0.5rem)) !important;
+            z-index: 1200 !important;
+        }
     }
     /* (b) continued: .street-ledger-hud has backdrop-filter, so it is the containing block and a stacking context for the fixed popover; the play area painted over the popover's last line at 390. Lift the HUD only while the popover is open. */
     #root-gutterbones .street-ledger-hud:has(.boss-warrant-detail-popover) {
@@ -6829,15 +6832,17 @@
         z-index: 40 !important;
         overflow: visible !important; /* phones: rail had overflow:hidden (max-height 3.5rem) which clipped the tooltip */
     }
-    /* WPB (10 Dec): keep the rail tooltip inside the viewport on phones. Socket = anchor; the tooltip is placed with anchor positioning and its left edge is clamped to [0.5rem, 100vw - tip width - 0.5rem]. Tip border box = min(14rem, 70vw) (Tailwind preflight border-box). anchor-scope keeps each socket's own name. */
-    #root-gutterbones .hardware-rail-socket { anchor-name: --gb-rail-socket; anchor-scope: --gb-rail-socket; }
-    #root-gutterbones .hardware-rail-tip {
-        position: fixed !important;
-        position-anchor: --gb-rail-socket;
-        transform: none !important;
-        top: calc(anchor(bottom) + 0.25rem) !important;
-        left: clamp(0.5rem, calc(anchor(center) - min(7rem, 35vw)), calc(100vw - min(14rem, 70vw) - 0.5rem)) !important;
-        right: auto !important;
+    @supports (anchor-name: --gb-rail-socket) {
+        /* WPB (10 Dec): keep the rail tooltip inside the viewport on phones. Socket = anchor; the tooltip is placed with anchor positioning and its left edge is clamped to [0.5rem, 100vw - tip width - 0.5rem]. Tip border box = min(14rem, 70vw) (Tailwind preflight border-box). anchor-scope keeps each socket's own name. */
+        #root-gutterbones .hardware-rail-socket { anchor-name: --gb-rail-socket; anchor-scope: --gb-rail-socket; }
+        #root-gutterbones .hardware-rail-tip {
+            position: fixed !important;
+            position-anchor: --gb-rail-socket;
+            transform: none !important;
+            top: calc(anchor(bottom) + 0.25rem) !important;
+            left: clamp(0.5rem, calc(anchor(center) - min(7rem, 35vw)), calc(100vw - min(14rem, 70vw) - 0.5rem)) !important;
+            right: auto !important;
+        }
     }
     #root-gutterbones[data-look-and-feel="1"] .felt-smoke-wisp {
         display: none !important;
@@ -8081,6 +8086,31 @@
       font-size: max(10px, 0.62rem) !important;
     }
   }
+
+    /* WP6: tablet (768-1023px) compact ledger. The Option C tablet ledger column is narrow (clamp(9.25rem, 22vw, 15.5rem)); with the A03 spine padding the rows are ~113px wide, and the state + value columns left the category name ~21px, so names broke letter by letter. On tablets only, each row stacks: category name on its own line at full row width, state/value (or ?/LOCK) beneath. Column width, dice size and phone/desktop layouts unchanged. */
+    @media (min-width: 768px) and (max-width: 1023px) {
+      #root-gutterbones[data-batch52-art="1"] .matchbook-ledger--compact .payout-sheet-rows .score-row--compact {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) auto !important;
+        grid-template-areas: "name name" "state val" !important;
+        row-gap: 1px;
+      }
+      #root-gutterbones[data-batch52-art="1"] .matchbook-ledger--compact .payout-sheet-rows .score-row--compact > .score-row-name-block { grid-area: name; }
+      #root-gutterbones[data-batch52-art="1"] .matchbook-ledger--compact .payout-sheet-rows .score-row--compact > .payout-row-state { grid-area: state; justify-self: start; }
+      #root-gutterbones[data-batch52-art="1"] .matchbook-ledger--compact .payout-sheet-rows .score-row--compact > .score-row-name-block ~ span:last-child { grid-area: val; }
+      #root-gutterbones[data-batch52-art="1"] .matchbook-ledger--compact .payout-sheet-rows .locked-payout-row-compact {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) auto auto !important;
+        grid-template-areas: "name name name" ". info lock" !important;
+        justify-items: start;
+        row-gap: 2px;
+      }
+      #root-gutterbones[data-batch52-art="1"] .matchbook-ledger--compact .payout-sheet-rows .locked-payout-row-compact > .score-row-name-block { grid-area: name; }
+      #root-gutterbones[data-batch52-art="1"] .matchbook-ledger--compact .payout-sheet-rows .locked-payout-row-compact > button[data-layout-key^="payout-locked-info-"] { grid-area: info; }
+      #root-gutterbones[data-batch52-art="1"] .matchbook-ledger--compact .payout-sheet-rows .locked-payout-row-compact > span:not(.score-row-name-block):not([role]) { grid-area: lock; }
+      #root-gutterbones[data-batch52-art="1"] .matchbook-ledger--compact .payout-sheet-rows .score-row--compact .score-row-name,
+      #root-gutterbones[data-batch52-art="1"] .matchbook-ledger--compact .payout-sheet-rows .locked-payout-row-compact .score-row-name { word-break: normal !important; overflow-wrap: normal !important; hyphens: none !important; }
+    }
 </style>
 
 <!-- Shared pure rules. The game and Node tests execute this exact block.
