@@ -8127,8 +8127,13 @@
     @media (min-width: 768px) and (max-width: 1023px) {
       #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-ledger-column"] .stash-dock-compact .stash-program-grid button[data-layout-key^="stash-program-"] {
         flex: 1 1 45% !important;
-        padding: 0.18rem 0.15rem !important;
-        font-size: 10px !important;
+        padding: 1px 0.15rem !important;
+        /* WP6 fix: 10px failed polish step3/4 typography @768x1024. 12px labels; tight line-height keeps the label + cost stack within the 28-32px target (14px would wrap FIX GAME / grow to ~48px in the 2x2 grid). */
+        font-size: max(12px, 0.75rem) !important;
+      }
+      #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-ledger-column"] .stash-dock-compact .stash-program-grid button[data-layout-key^="stash-program-"] span {
+        line-height: 1 !important;
+        white-space: nowrap !important;
       }
     }
     /* Short desktop (e.g. 1280x720): tighten the dock chrome so the taller buttons cost the payout rows no scroll. */
