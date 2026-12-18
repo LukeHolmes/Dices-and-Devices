@@ -6810,15 +6810,18 @@
             text-shadow: 0 1px 2px #000;
         }
     }
-    #root-gutterbones .boss-warrant-wrap { anchor-name: --gb-boss-warrant; }
-    #root-gutterbones .boss-warrant-detail-popover {
-        position: fixed !important;
-        position-anchor: --gb-boss-warrant;
-        top: calc(anchor(bottom) + 0.25rem) !important;
-        bottom: auto !important;
-        right: auto !important;
-        left: clamp(0.5rem, anchor(left), calc(100vw - 18rem - 0.5rem)) !important;
-        z-index: 1200 !important;
+    /* WP6: anchor-positioning rules apply only where supported; older browsers keep the previous absolute placement. The :has() stacking lifts below stay unconditional. */
+    @supports (anchor-name: --gb-boss-warrant) {
+        #root-gutterbones .boss-warrant-wrap { anchor-name: --gb-boss-warrant; }
+        #root-gutterbones .boss-warrant-detail-popover {
+            position: fixed !important;
+            position-anchor: --gb-boss-warrant;
+            top: calc(anchor(bottom) + 0.25rem) !important;
+            bottom: auto !important;
+            right: auto !important;
+            left: clamp(0.5rem, anchor(left), calc(100vw - 18rem - 0.5rem)) !important;
+            z-index: 1200 !important;
+        }
     }
     /* (b) continued: .street-ledger-hud has backdrop-filter, so it is the containing block and a stacking context for the fixed popover; the play area painted over the popover's last line at 390. Lift the HUD only while the popover is open. */
     #root-gutterbones .street-ledger-hud:has(.boss-warrant-detail-popover) {
@@ -6829,15 +6832,17 @@
         z-index: 40 !important;
         overflow: visible !important; /* phones: rail had overflow:hidden (max-height 3.5rem) which clipped the tooltip */
     }
-    /* WPB (10 Dec): keep the rail tooltip inside the viewport on phones. Socket = anchor; the tooltip is placed with anchor positioning and its left edge is clamped to [0.5rem, 100vw - tip width - 0.5rem]. Tip border box = min(14rem, 70vw) (Tailwind preflight border-box). anchor-scope keeps each socket's own name. */
-    #root-gutterbones .hardware-rail-socket { anchor-name: --gb-rail-socket; anchor-scope: --gb-rail-socket; }
-    #root-gutterbones .hardware-rail-tip {
-        position: fixed !important;
-        position-anchor: --gb-rail-socket;
-        transform: none !important;
-        top: calc(anchor(bottom) + 0.25rem) !important;
-        left: clamp(0.5rem, calc(anchor(center) - min(7rem, 35vw)), calc(100vw - min(14rem, 70vw) - 0.5rem)) !important;
-        right: auto !important;
+    @supports (anchor-name: --gb-rail-socket) {
+        /* WPB (10 Dec): keep the rail tooltip inside the viewport on phones. Socket = anchor; the tooltip is placed with anchor positioning and its left edge is clamped to [0.5rem, 100vw - tip width - 0.5rem]. Tip border box = min(14rem, 70vw) (Tailwind preflight border-box). anchor-scope keeps each socket's own name. */
+        #root-gutterbones .hardware-rail-socket { anchor-name: --gb-rail-socket; anchor-scope: --gb-rail-socket; }
+        #root-gutterbones .hardware-rail-tip {
+            position: fixed !important;
+            position-anchor: --gb-rail-socket;
+            transform: none !important;
+            top: calc(anchor(bottom) + 0.25rem) !important;
+            left: clamp(0.5rem, calc(anchor(center) - min(7rem, 35vw)), calc(100vw - min(14rem, 70vw) - 0.5rem)) !important;
+            right: auto !important;
+        }
     }
     #root-gutterbones[data-look-and-feel="1"] .felt-smoke-wisp {
         display: none !important;
@@ -8081,6 +8086,62 @@
       font-size: max(10px, 0.62rem) !important;
     }
   }
+
+    /* WP6: tablet (768-1023px) compact ledger. The Option C tablet ledger column is narrow (clamp(9.25rem, 22vw, 15.5rem)); with the A03 spine padding the rows are ~113px wide, and the state + value columns left the category name ~21px, so names broke letter by letter. On tablets only, each row stacks: category name on its own line at full row width, state/value (or ?/LOCK) beneath. Column width, dice size and phone/desktop layouts unchanged. */
+    @media (min-width: 768px) and (max-width: 1023px) {
+      #root-gutterbones[data-batch52-art="1"] .matchbook-ledger--compact .payout-sheet-rows .score-row--compact {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) auto !important;
+        grid-template-areas: "name name" "state val" !important;
+        row-gap: 1px;
+      }
+      #root-gutterbones[data-batch52-art="1"] .matchbook-ledger--compact .payout-sheet-rows .score-row--compact > .score-row-name-block { grid-area: name; }
+      #root-gutterbones[data-batch52-art="1"] .matchbook-ledger--compact .payout-sheet-rows .score-row--compact > .payout-row-state { grid-area: state; justify-self: start; }
+      #root-gutterbones[data-batch52-art="1"] .matchbook-ledger--compact .payout-sheet-rows .score-row--compact > .score-row-name-block ~ span:last-child { grid-area: val; }
+      #root-gutterbones[data-batch52-art="1"] .matchbook-ledger--compact .payout-sheet-rows .locked-payout-row-compact {
+        display: grid !important;
+        grid-template-columns: minmax(0, 1fr) auto auto !important;
+        grid-template-areas: "name name name" ". info lock" !important;
+        justify-items: start;
+        row-gap: 2px;
+      }
+      #root-gutterbones[data-batch52-art="1"] .matchbook-ledger--compact .payout-sheet-rows .locked-payout-row-compact > .score-row-name-block { grid-area: name; }
+      #root-gutterbones[data-batch52-art="1"] .matchbook-ledger--compact .payout-sheet-rows .locked-payout-row-compact > button[data-layout-key^="payout-locked-info-"] { grid-area: info; }
+      #root-gutterbones[data-batch52-art="1"] .matchbook-ledger--compact .payout-sheet-rows .locked-payout-row-compact > span:not(.score-row-name-block):not([role]) { grid-area: lock; }
+      #root-gutterbones[data-batch52-art="1"] .matchbook-ledger--compact .payout-sheet-rows .score-row--compact .score-row-name,
+      #root-gutterbones[data-batch52-art="1"] .matchbook-ledger--compact .payout-sheet-rows .locked-payout-row-compact .score-row-name { word-break: normal !important; overflow-wrap: normal !important; hyphens: none !important; }
+    }
+
+    /* WP6 (Luke 17 Dec 22:04): payout cash rain sits inside the PLAY .gb-screen at z 1; the street-ledger HUD is lifted to z 2 so bills fall behind it (score overlays are root-level, z 280/560, already above). Rain stays pointer-events:none. */
+    #root-gutterbones .gb-screen > .gb-payout-rain { z-index: 1; }
+    #root-gutterbones [data-layout-key="play-hud"].street-ledger-hud { position: relative; z-index: 2; }
+    /* WP6 (Luke 17 Dec 22:04): stash program buttons (SNIFF, BRIBE, FIX GAME, LAUNDER) get a 30px touch target at >=768px. */
+    @media (min-width: 768px) {
+      #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-ledger-column"] .stash-dock-compact .stash-program-grid button[data-layout-key^="stash-program-"],
+      #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-ledger-column"] .stash-dock-compact .stash-program-grid button.stash-program--spent {
+        min-height: 29px !important;
+        max-height: none !important;
+        padding: 0.2rem 0.25rem !important;
+      }
+    }
+    @media (min-width: 768px) and (max-width: 1023px) {
+      #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-ledger-column"] .stash-dock-compact .stash-program-grid button[data-layout-key^="stash-program-"] {
+        flex: 1 1 45% !important;
+        padding: 1px 0.15rem !important;
+        /* WP6 fix: 10px failed polish step3/4 typography @768x1024. 12px labels; tight line-height keeps the label + cost stack within the 28-32px target (14px would wrap FIX GAME / grow to ~48px in the 2x2 grid). */
+        font-size: max(12px, 0.75rem) !important;
+      }
+      #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-ledger-column"] .stash-dock-compact .stash-program-grid button[data-layout-key^="stash-program-"] span {
+        line-height: 1 !important;
+        white-space: nowrap !important;
+      }
+    }
+    /* Short desktop (e.g. 1280x720): tighten the dock chrome so the taller buttons cost the payout rows no scroll. */
+    @media (min-width: 768px) and (max-height: 800px) {
+      #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-ledger-column"] .stash-dock-compact { padding-top: 0.25rem !important; margin-top: 0.2rem !important; }
+      #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-ledger-column"] .stash-dock-compact > :first-child { margin-bottom: 0.2rem !important; }
+      #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-ledger-column"] .stash-dock-compact .stash-program-grid { gap: 0.25rem !important; }
+    }
 </style>
 
 <!-- Shared pure rules. The game and Node tests execute this exact block.
@@ -23407,7 +23468,6 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                         </div>
                     </div>
                 )}
-                {payoutActive && <CashRain count={payoutCount} reducedMotion={reducedMotion} billArt={payoutFlavour} />}
                 {bustActive && <div className="absolute inset-0 z-[200] bg-red-600/20 animate-pulse pointer-events-none"></div>}
                 {bossIntro && (
                     <BossIntro
@@ -23837,6 +23897,8 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     <div className={`gb-screen z-40 relative p-[var(--gb-pad)] max-w-6xl mx-auto w-full ${cameraKick === 'hard' ? 'camera-kick-hard' : cameraKick === 'soft' ? 'camera-kick-soft' : ''}`}>
                         {pressureLevel && <div className={`pressure-overlay ${pressureLevel}`}></div>}
                         {activeBoss?.id === 'CROOKED_COP' && !reducedMotion && <div className="cop-lights-sweep"></div>}
+                        {/* WP6 (Luke 17 Dec 22:04): payout cash rain lives inside the PLAY screen so it falls over the alley/felt but behind the HUD (lifted in CSS) and the root-level score overlays. Same triggers, count and timing. */}
+                        {payoutActive && <CashRain count={payoutCount} reducedMotion={reducedMotion} billArt={payoutFlavour} layerZ="z-[1] gb-payout-rain" />}
                         <div ref={playHudRef} data-layout-key="play-hud" className="street-ledger-hud shrink-0 flex flex-col mb-1 md:mb-2">
                             {activeBoss && <div className="boss-banner-scan px-4 py-2 border-b border-red-900 bg-red-950/40 font-mono text-xs flex items-center gap-3"><BossPortrait boss={activeBoss} variant="banner" /><div className="flex-1 flex justify-between gap-2 min-w-0"><span className={`${activeBoss.color} font-bold shrink-0`}>{activeBoss.name}</span><span className="text-gray-300 text-right leading-snug gb-hud-compact-hide">{activeBoss.desc}</span></div></div>}
                             <div className="street-ledger-top street-ledger-top--unified">
