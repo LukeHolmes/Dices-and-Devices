@@ -7594,6 +7594,21 @@
     @media (prefers-reduced-motion: reduce) {
         #root-gutterbones .bone-die-btn.bone-die-tumble { animation: none; }
     }
+    /* 3b. Keep the die face toward the player during the throw: the existing dieTumble spins the flat die image through
+       rotateX/rotateY 520/680deg, so at some moments it is edge-on (a thin sliver). Same duration/delay; planar spin only. */
+    @keyframes gbWp8DieSpin {
+      0%   { transform: rotate(-35deg) scale(0.92); opacity: 1; }
+      45%  { transform: rotate(190deg) scale(1.04); opacity: 1; }
+      75%  { transform: rotate(330deg) scale(1); opacity: 1; }
+      100% { transform: rotate(calc(360deg + var(--rest-tilt, 0deg))) scale(1); opacity: 1; }
+    }
+    #root-gutterbones .bone-die-tumble .bone-die-img {
+      animation: gbWp8DieSpin var(--roll-dur, 680ms) cubic-bezier(0.25, 0.6, 0.3, 1) forwards;
+      animation-delay: var(--roll-delay, 0ms);
+    }
+    @media (prefers-reduced-motion: reduce) {
+        #root-gutterbones .bone-die-tumble .bone-die-img { animation: none; }
+    }
     /* 4. Ashtray: contact shadow + ground it on the floor plane in front of the table (1280 it was tucked behind the table edge). */
     #root-gutterbones[data-look-and-feel="1"] .batch52-ashtray-visual::before {
         content: "";
