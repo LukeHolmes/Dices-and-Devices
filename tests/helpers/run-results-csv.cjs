@@ -12,6 +12,7 @@ const CSV_COLUMNS = [
   "baseline_label",
   "branch",
   "rules_commit",
+  "rules_index_sha256",
   "policy_commit",
   "policy_revision",
   "diagnostics_commit",
