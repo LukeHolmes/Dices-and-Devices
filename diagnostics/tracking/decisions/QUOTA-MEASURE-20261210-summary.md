@@ -56,3 +56,9 @@ CSVs: `QUOTA-MEASURE-20261210-{pre,fix}-shop-loop.csv`
 - **Shop-loop:** fix arm records aborts and prevents runaway `target_final` on stressed seeds; pre arm shows elevated `target_final` on the same seeds. Recommend fix for abort-guarded advance path.
 
 Draft PR [#121](https://github.com/LukeHolmes/Dices-and-Devices/pull/121) only.
+
+## Stuck-run follow-up (20 Dec 2026)
+
+- **Verified:** `901/1000` fix-arm shop-loop “stuck” rows in the Dec 10 batch match sim **SHOP `step_tick` spin** after `round_play_start` + rollback (see `diagnostics/tracking/defects/SHOP-LOOP-STUCK-DIAG-20261220-findings.md`). **Not** a human softlock in `64502f5` rollback code.
+- **Harness fix:** `tests/sim/in-page-bot.js` telem boundary waiter + regression `tests/sim/quota-shop-loop-measure-rid1.test.cjs` on branch `cursor/stuck-shop-loop-diag-20261220-0600`.
+- **Open UI:** `DEF-SHOP-TOAST-ARROW-20261220.md` — separate PR after **#127** / **#128** merge.
