@@ -7609,25 +7609,56 @@
     @media (prefers-reduced-motion: reduce) {
         #root-gutterbones .bone-die-tumble .bone-die-img { animation: none; }
     }
-    /* 4. Ashtray: contact shadow + ground it on the floor plane in front of the table (1280 it was tucked behind the table edge). */
+    /* 4. Ashtray (WP8 root-cause fix): anchor in alley-playfield.webp (1672x941, cover / center 52%) coordinate space
+       on the flat wooden crate beside the beer bottle (u=81.6%, bottom v=93.8%, width=96 art px) with --ashtray-visual-scale: 1,
+       grounded contact shadow, aligned ember/smoke, and hidden whenever the crate is cropped out of frame (phones, portrait tablets, 4:3). */
+    @media (min-width: 768px) {
+        #root-gutterbones[data-look-and-feel="1"] .gb-alley-stage {
+            container-type: size;
+            container-name: gb-alley;
+        }
+    }
+    @media (max-width: 767px) {
+        #root-gutterbones[data-look-and-feel="1"] .batch52-ashtray-anchor {
+            display: none !important;
+        }
+    }
+    @container gb-alley (max-aspect-ratio: 130 / 100) {
+        #root-gutterbones[data-look-and-feel="1"] .batch52-ashtray-anchor {
+            display: none !important;
+        }
+    }
+    #root-gutterbones[data-look-and-feel="1"] .batch52-ashtray-anchor {
+        --gb-alley-s: max(calc(100cqw / 1672), calc(100cqh / 941));
+        --ashtray-visual-scale: 1;
+        left: calc(50cqw + 503 * var(--gb-alley-s));
+        top: calc(52cqh + 308 * var(--gb-alley-s));
+        bottom: auto;
+        width: calc(90 * var(--gb-alley-s));
+        max-height: none;
+        z-index: 19;
+    }
+    #root-gutterbones[data-look-and-feel="1"] .batch52-ashtray-visual {
+        isolation: isolate;
+        filter: brightness(0.86) contrast(1.04) drop-shadow(0 2px 3px rgba(0, 0, 0, 0.55));
+    }
     #root-gutterbones[data-look-and-feel="1"] .batch52-ashtray-visual::before {
         content: "";
         position: absolute;
-        left: -6%;
-        right: -6%;
-        bottom: -7%;
-        height: 26%;
+        left: 4%;
+        right: 4%;
+        bottom: -5%;
+        height: 22%;
         border-radius: 50%;
-        background: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.42) 45%, rgba(0, 0, 0, 0) 72%);
+        background: radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0.52) 48%, rgba(0, 0, 0, 0) 76%);
         z-index: -1;
         pointer-events: none;
     }
-    #root-gutterbones[data-look-and-feel="1"] .batch52-ashtray-visual { isolation: isolate; }
-    @media (min-width: 1200px) and (max-width: 1399px) {
-        #root-gutterbones[data-look-and-feel="1"] .batch52-ashtray-anchor { left: max(0.5rem, 0.9%); bottom: 3.9rem; }
-    }
-    @media (min-width: 1400px) {
-        #root-gutterbones[data-look-and-feel="1"] .batch52-ashtray-anchor { bottom: 5.4rem; }
+    #root-gutterbones[data-look-and-feel="1"] .laf-ashtray-ember {
+        left: 50%;
+        top: 35%;
+        width: 22%;
+        max-width: 26px;
     }
     @media (min-width: 768px) {
         #root-gutterbones[data-phase="SHOP"] .shop-section-header__label {
