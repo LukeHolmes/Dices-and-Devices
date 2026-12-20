@@ -6240,14 +6240,8 @@
         width: 100.602%;
         height: 117.593%;
     }
-    #root-gutterbones[data-batch52-art="1"] .shop-route-pagination .shop-atlas-chevron-btn--next::before,
-    #root-gutterbones[data-batch52-art="1"] .shop-item-pagination .shop-atlas-chevron-btn--next::before {
-        inset: auto;
-        left: -6.962%;
-        top: -29.63%;
-        width: 106.962%;
-        height: 137.037%;
-    }
+    /* WP12: offsets above were computed for the clipped ui-control-button-right.webp (169x148). The WP12 re-cut is
+       fitted by the WP12 block placed above the pre-existing unclosed @media (min-width: 768px). */
     #root-gutterbones[data-batch52-art="1"] .shop-atlas-chevron-btn:not(:disabled):hover::before { filter: brightness(1.15); }
     #root-gutterbones[data-batch52-art="1"] .shop-atlas-chevron-btn:not(:disabled):active::before { filter: brightness(0.9); }
     #root-gutterbones[data-batch52-art="1"] .shop-atlas-chevron-btn:focus-visible {
@@ -6265,7 +6259,7 @@
     }
     #root-gutterbones[data-batch52-art="1"] .shop-route-pagination .shop-atlas-chevron-btn--next::before,
     #root-gutterbones[data-batch52-art="1"] .shop-item-pagination .shop-atlas-chevron-btn--next::before {
-        background-image: url("assets/art/batch-5-2/atlas/ui-control-button-right.webp");
+        background-image: url("assets/art/batch-5-2/atlas/ui-control-button-right-recut.webp");
     }
     #root-gutterbones[data-batch52-art="1"] .shop-pagination-glyph {
         position: relative;
@@ -6278,7 +6272,7 @@
         pointer-events: none;
     }
     #root-gutterbones[data-batch52-art="1"] [data-layout-key="shop-intel-button"] {
-        background: url("assets/art/batch-5-2/atlas/ui-badge-round.webp") center / contain no-repeat !important;
+        background: url("assets/art/batch-5-2/atlas/ui-badge-round-recut.webp") center / contain no-repeat !important;
         border: 0 !important;
         color: #1a1208 !important;
         font-weight: 700 !important;
@@ -7932,6 +7926,26 @@
     #root-gutterbones[data-phase="PLAY"]:has(.boss-banner-scan) .felt-edge-ring {
         border-color: color-mix(in srgb, var(--gb-boss-ring) 24%, transparent);
         box-shadow: inset 0 0 28px color-mix(in srgb, var(--gb-boss-ring-glow) 24%, transparent), inset 0 -24px 40px rgba(0, 0, 0, 0.07);
+    }
+
+    /* ===== WP12 (20 Dec 2026): atlas re-cuts A22 ui-badge-round + A25 ui-control-button-right (Luke OK 20 Dec 12:33).
+       New files ui-badge-round-recut.webp (258x250) and ui-control-button-right-recut.webp (178x116), quality-matched WebP q85/m6
+       conversions of the staged crops from reference-original-transparent-HUD-atlas.png; original files kept.
+       A25: painted plate (alpha>16) is x 3..174, y 4..112 of 178x116, so the ::before is sized/offset for that plate to fill the
+       same WP10 60x44 box as A24. Hover/active/focus/disabled states unchanged. A15/A19 re-cuts added as files only (no runtime reference).
+       A22 HUD pill icon: its <img src> constant sits in the text/babel block, which must stay byte-identical, so the swap is done
+       with CSS content: url() on that img (same 0.85rem box, object-fit contain).
+       Presentation only; no game rules, balance, RNG, or timing literals changed. ===== */
+    #root-gutterbones[data-batch52-art="1"] .shop-route-pagination .shop-atlas-chevron-btn--next::before,
+    #root-gutterbones[data-batch52-art="1"] .shop-item-pagination .shop-atlas-chevron-btn--next::before {
+        inset: auto;
+        left: -1.754%;
+        top: -3.704%;
+        width: 104.094%;
+        height: 107.407%;
+    }
+    #root-gutterbones .play-status-segment--pill img.gb-atlas-inline-icon {
+        content: url("assets/art/batch-5-2/atlas/ui-badge-round-recut.webp");
     }
 
     @media (min-width: 768px) {
