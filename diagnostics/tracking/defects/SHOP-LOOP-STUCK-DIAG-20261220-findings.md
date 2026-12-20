@@ -54,11 +54,44 @@ Compare: `STUCK-FIX-LIGHT-20261220-compare-shop-loop.json`
 Compare: `STUCK-FIX-LIGHT-20261220-compare-phase-b-v1.json`  
 Fix arm stuck **1/105**: rid **107** `INCOMPLETE:UNKNOWN` / `exception` (harness run failure, not shop-loop waiter).
 
+## Light re-verify red flags → measurement defects (20 Dec afternoon)
+
+| Symptom | Verified cause | Fix (harness `#129`) |
+|--------|----------------|----------------------|
+| Phase-b parity **73/105** vs Dec-10 **997/1000** | Arm A worktree was recreated from **`origin/main`** (`branch: main` on `11e57e6-pre` baseline), not **`11e57e6`** — pre arm served wrong rules. Light run also used **`SIM_NODE_PACED=0`** (Dec-10 used **1**). | Pin baseline to `ref: 11e57e6…` only; refresh worktree when HEAD drifts; stamp **`rules_index_sha256`** per batch; re-run with paced harness. |
+| Wins **11–15/105** vs Dec-10 **4/1000** | Mixed wrong pre rules + **105-rid** window (not comparable denominator to 1000-rid aggregate). | Re-verify `STUCK-FIX-REVERIFY-20261220-*` with correct worktrees. |
+| `target_final` > 1e6 on **105/105** both arms | Dec-10 fix arm mostly **STUCK** early (`target` ~75–97). Post-waiter runs **finish BUST** after many shop-loop cycles; **`telem.target` at terminal** compounds astronomically. | `target_final` now from quota cycle / abort telem (`scripts/telem-sidecar.cjs`); raw terminal kept as `target_terminal_raw` when ≥1e7. |
+
+### Re-verify complete (`STUCK-FIX-REVERIFY-20261220-*`)
+
+**Settings:** rids `0–54,60–109` (**105**) · `SIM_SEED_GAME=1` · **`SIM_NODE_PACED=1`** · harness `80a870b` · rules index hashes **pre** `7ca163dc…` / **fix** `d6ab78e5…`
+
+**Shop-loop** (`compare-shop-loop.json`):
+
+| | Arm A (`11e57e6`) | Arm B (`64502f5`) |
+|--|--|--|
+| Stuck | 0/105 | 0/105 |
+| `shop_advance_abort` | 0/105 | 95/105 |
+| `target_final` max / median | **296 / 208** | **163 / 119** |
+| `target_final` > 1e6 | **0/105** | **0/105** |
+| Parity @ abort=0 | 10/10 identical | |
+| Parity @ abort>0 | 1/95 identical | |
+
+**Phase-b** (`compare-phase-b-v1.json`):
+
+| | Arm A | Arm B |
+|--|--|--|
+| Wins / Bust / Stuck | 1 / 103 / **1** | 1 / 104 / 0 |
+| Parity @ abort=0 | **104/105** identical (**1** diff: rid **45** pre `INCOMPLETE:UNKNOWN` vs fix `BUST`) | |
+| `target_final` max / median | 678 / 455 | 678 / 455 |
+
+Log: `/opt/cursor/artifacts/stuck-fix-reverify-20261220.log`
+
 ## Open UI (separate PR)
 
-`DEF-SHOP-TOAST-ARROW-20261220.md` — **#127** and **#128** still **open** on `main` (`f03c522`); toast PR deferred until they land.
+Mechanic toast / stock paging: draft **[#131](https://github.com/LukeHolmes/Dices-and-Devices/pull/131)** off `main` @ `b206ddc` (`DEF-SHOP-TOAST-ARROW-20261220.md`). Post **#127** + **#128**.
 
 ## Notes
 
-- First pre-arm batch pass used `useHarnessRoot` **ROOT** by mistake; pre rows **re-run** from `.worktrees/11e57e6-pre` (duplicate CSV rows truncated to last 105).
-- CSV `rules_commit` stamp can show harness HEAD when `--root` overrides worktree; use `evidence_path` + compare `rules_commit` on arm B for rules pairing.
+- First light pre batch used harness **ROOT** (`useHarnessRoot`); duplicate CSV truncated to last 105 — superseded by re-verify.
+- Prove rules per arm: batch plan + CSV column **`rules_index_sha256`** (hash of served `index.html`).
