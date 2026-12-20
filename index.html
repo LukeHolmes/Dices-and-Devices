@@ -5867,17 +5867,11 @@
         box-shadow: none !important;
         color: #1a1208 !important;
     }
+    /* WPB D-C-26 (A03): the canvas paper replaces the older ::before ledger art; rows, rules and text styling are unchanged.
+       WP10: the phone score sheet uses the same approved D002 canvas paper (a03-matchbook-d002-source.webp via LedgerPaperCanvas); the stale
+       matchbook-blank-ledger-cropped.webp reference is dropped so no surface can fall back to the pre-D002 ledger. */
     #root-gutterbones[data-batch52-art="1"] .matchbook-ledger::before,
-    #root-gutterbones[data-batch52-art="1"] .mobile-score-sheet::before {
-        content: "";
-        position: absolute;
-        inset: 6px 7px 8px 7px;
-        background: url("assets/art/batch-5-2/ui/matchbook-blank-ledger-cropped.webp") center top / 100% 100% no-repeat;
-        pointer-events: none;
-        z-index: 0;
-    }
-    /* WPB D-C-26 (A03): the canvas paper replaces the older ::before ledger art; rows, rules and text styling are unchanged. */
-    #root-gutterbones[data-batch52-art="1"] .matchbook-ledger::before { content: none !important; }
+    #root-gutterbones[data-batch52-art="1"] .mobile-score-sheet::before { content: none !important; }
     #root-gutterbones[data-batch52-art="1"] .matchbook-ledger > canvas.matchbook-a03-art {
         position: absolute;
         left: 0;
@@ -6223,7 +6217,48 @@
         z-index: 0;
         background: center / 100% 100% no-repeat;
         pointer-events: none;
+        transition: filter 120ms ease-out;
     }
+    /* WP10: A24/A25 as one matched pair. The two atlas cuts carry different transparent margins (A24 167x127, plate 166x108 at 0,11;
+       A25 169x148, plate 158x108 at 11,32), so a plain 100% stretch drew the right plate offset and clipped. Each ::before is sized so the
+       painted plate exactly fills the same 60x44 button box. Artwork files are untouched. */
+    #root-gutterbones[data-batch52-art="1"] .shop-route-pagination .shop-atlas-chevron-btn,
+    #root-gutterbones[data-batch52-art="1"] .shop-item-pagination .shop-atlas-chevron-btn {
+        width: 60px !important;
+        min-width: 60px !important;
+        height: 44px !important;
+        min-height: 44px !important;
+        padding: 0 !important;
+        flex: 0 0 auto;
+        cursor: pointer;
+    }
+    #root-gutterbones[data-batch52-art="1"] .shop-route-pagination .shop-atlas-chevron-btn--prev::before,
+    #root-gutterbones[data-batch52-art="1"] .shop-item-pagination .shop-atlas-chevron-btn--prev::before {
+        inset: auto;
+        left: 0;
+        top: -10.185%;
+        width: 100.602%;
+        height: 117.593%;
+    }
+    #root-gutterbones[data-batch52-art="1"] .shop-route-pagination .shop-atlas-chevron-btn--next::before,
+    #root-gutterbones[data-batch52-art="1"] .shop-item-pagination .shop-atlas-chevron-btn--next::before {
+        inset: auto;
+        left: -6.962%;
+        top: -29.63%;
+        width: 106.962%;
+        height: 137.037%;
+    }
+    #root-gutterbones[data-batch52-art="1"] .shop-atlas-chevron-btn:not(:disabled):hover::before { filter: brightness(1.15); }
+    #root-gutterbones[data-batch52-art="1"] .shop-atlas-chevron-btn:not(:disabled):active::before { filter: brightness(0.9); }
+    #root-gutterbones[data-batch52-art="1"] .shop-atlas-chevron-btn:focus-visible {
+        outline: 2px solid #e8c547 !important;
+        outline-offset: 2px;
+    }
+    #root-gutterbones[data-batch52-art="1"] .shop-atlas-chevron-btn:disabled {
+        opacity: 0.55 !important;
+        cursor: not-allowed;
+    }
+    #root-gutterbones[data-batch52-art="1"] .shop-atlas-chevron-btn:disabled::before { filter: grayscale(0.7) brightness(0.75); }
     #root-gutterbones[data-batch52-art="1"] .shop-route-pagination .shop-atlas-chevron-btn--prev::before,
     #root-gutterbones[data-batch52-art="1"] .shop-item-pagination .shop-atlas-chevron-btn--prev::before {
         background-image: url("assets/art/batch-5-2/atlas/ui-control-button-left.webp");
