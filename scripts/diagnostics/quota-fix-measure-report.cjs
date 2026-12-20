@@ -185,7 +185,9 @@ function main() {
     target_after_aborts: cycleTargetAnalysis(preTelem, fixTelem, fixAborts),
   };
   const slug = policy.includes("shop-loop") || PRE.includes("shop-loop") ? "shop-loop" : "phase-b-v1";
-  const out = path.join(RUNS, `QUOTA-MEASURE-20261210-compare-${slug}.json`);
+  const defaultOut = `QUOTA-MEASURE-20261210-compare-${slug}.json`;
+  const outName = arg("--out", defaultOut);
+  const out = path.isAbsolute(outName) ? outName : path.join(RUNS, outName);
   fs.writeFileSync(out, `${JSON.stringify(report, null, 2)}\n`);
   console.log(JSON.stringify(report, null, 2));
 }

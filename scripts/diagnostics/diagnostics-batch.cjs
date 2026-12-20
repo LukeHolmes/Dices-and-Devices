@@ -136,6 +136,7 @@ function parseArgs(argv) {
     worktreeAuto: true,
     strategy: "builder",
     simPolicyRevision: FIXED_POLICY_REVISION,
+    simNodePaced: "1",
   };
   for (const arg of argv) {
     if (arg.startsWith("--baseline=")) out.baseline = arg.slice(11);
@@ -155,6 +156,7 @@ function parseArgs(argv) {
     else if (arg === "--no-worktree") out.worktreeAuto = false;
     else if (arg.startsWith("--strategy=")) out.strategy = arg.slice(11) || "builder";
     else if (arg.startsWith("--sim-policy-revision=")) out.simPolicyRevision = arg.slice(22);
+    else if (arg.startsWith("--sim-node-paced=")) out.simNodePaced = arg.slice(17);
     else if (arg === "--help" || arg === "-h") out.help = true;
   }
   return out;
@@ -449,7 +451,7 @@ async function main() {
     harnessCommit: harnessSha,
     harness_worktree_dirty: hStamp.harness_worktree_dirty,
     harness_worktree_fingerprint: hStamp.harness_worktree_fingerprint,
-    policyRevision: FIXED_POLICY_REVISION,
+    policyRevision: args.simPolicyRevision || FIXED_POLICY_REVISION,
     policyCommit: policySha,
     rulesRoot,
     rids,
@@ -464,7 +466,7 @@ async function main() {
       SIM_STREET_RAT_PROFILE: "1",
       SIM_POLICY_REVISION: args.simPolicyRevision || FIXED_POLICY_REVISION,
       SIM_LINK_OBSERVER: "1",
-      SIM_NODE_PACED: "1",
+      SIM_NODE_PACED: args.simNodePaced || "1",
       SIM_BOOT_SETTLE_MS: process.env.SIM_BOOT_SETTLE_MS || "4000",
       ...(baselineMeta.scoringVariant ? { SIM_SCORING_VARIANT: baselineMeta.scoringVariant } : {}),
       ...(args.ruleExperimentArm ? { SIM_RULE_EXPERIMENTS: args.ruleExperimentArm } : {}),
