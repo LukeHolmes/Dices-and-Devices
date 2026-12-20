@@ -7843,6 +7843,62 @@
         animation: none !important;
     }
 
+    /* ===== WP11 (20 Dec 2026): Typography consistency (Font Set A) + 1920 paint/composite performance.
+       CSS only; no game rules, balance, RNG, or timing literals changed. Placed above the pre-existing unclosed @media (min-width: 768px). ===== */
+    /* 1. Typography consistency: replace remaining legacy system-font declarations (Impact / Courier New / ui-monospace) with Font Set A. */
+    #root-gutterbones .fly-score,
+    #root-gutterbones .stamp-overlay,
+    #root-gutterbones .pow-burst,
+    #root-gutterbones .paid-stamp {
+        font-family: "Anton", Impact, "Arial Black", sans-serif;
+        font-weight: 400;
+    }
+    #root-gutterbones .synergy-chain-banner,
+    #root-gutterbones .preview-badge,
+    #root-gutterbones .risk-badge,
+    #root-gutterbones .bone-carve-badge span,
+    #root-gutterbones .price-tag,
+    #root-gutterbones[data-batch52-art="1"] .play-rolls-pips::before {
+        font-family: "Courier Prime", "Courier New", monospace;
+    }
+
+    /* 2. 1920x1080 paint/composite performance: eliminate full-viewport mix-blend-mode + opacity<1 + animated backdrop-filter readbacks
+       while preserving the ambient grain, corner light leak, felt edge ring, boss colour grades, and all gameplay feedback animations. */
+    #root-gutterbones[data-ui-redesign="1"] .street-ledger-hud {
+        backdrop-filter: none !important;
+        background: rgba(24, 24, 27, 0.92);
+    }
+    #root-gutterbones .ambient-grain {
+        animation: none;
+        mix-blend-mode: normal;
+        opacity: 1;
+        inset: 0;
+        /* Existing grain gradients from the base rule (same geometry); the old soft-light .16 opacity is baked into colour alpha. No new texture. */
+        background-image: radial-gradient(circle at 20% 20%, rgba(255,255,255,.056) 0, rgba(255,255,255,.056) 1px, transparent 1.6px), radial-gradient(circle at 60% 40%, rgba(255,255,255,.032) 0, rgba(255,255,255,.032) 1px, transparent 1.6px), radial-gradient(circle at 80% 70%, rgba(0,0,0,.072) 0, rgba(0,0,0,.072) 1.3px, transparent 1.9px);
+        background-size: 4px 4px, 6px 6px, 7px 7px;
+    }
+    #root-gutterbones .ambient-leak {
+        animation: none;
+        mix-blend-mode: normal;
+        opacity: 1;
+        inset: 0;
+        background: radial-gradient(circle at 88% 10%, rgba(255, 163, 60, 0.085) 0%, rgba(255, 163, 60, 0.034) 25%, rgba(255, 163, 60, 0) 52%);
+    }
+    #root-gutterbones[data-phase="PLAY"]:has(.boss-banner-scan) .ambient-leak {
+        background: radial-gradient(circle at 88% 10%, color-mix(in srgb, var(--gb-boss-leak) 24%, transparent) 0%, transparent 56%);
+    }
+    #root-gutterbones .felt-edge-ring {
+        animation: none;
+        opacity: 1;
+        z-index: 1;
+        border-color: rgba(255, 184, 125, 0.035);
+        box-shadow: inset 0 0 22px rgba(255, 63, 111, 0.036), inset 0 -24px 40px rgba(0, 0, 0, 0.05);
+    }
+    #root-gutterbones[data-phase="PLAY"]:has(.boss-banner-scan) .felt-edge-ring {
+        border-color: color-mix(in srgb, var(--gb-boss-ring) 24%, transparent);
+        box-shadow: inset 0 0 28px color-mix(in srgb, var(--gb-boss-ring-glow) 24%, transparent), inset 0 -24px 40px rgba(0, 0, 0, 0.07);
+    }
+
     @media (min-width: 768px) {
         #root-gutterbones[data-phase="SHOP"] .shop-section-header__label {
             font-size: 13px !important;
