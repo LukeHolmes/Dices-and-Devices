@@ -1,0 +1,845 @@
+{
+  "pre_batch": "STUCK-FIX-REVERIFY-20261220-pre-shop",
+  "fix_batch": "STUCK-FIX-REVERIFY-20261220-fix-shop",
+  "policy_revision": "2026-12-10-quota-shop-loop-v1",
+  "arm_a": {
+    "runs": 105,
+    "wins": 0,
+    "busts": 105,
+    "stuck": 0,
+    "harness_commit": "80a870b5ab72a6aec6ef67cc50413c85007c2b49",
+    "harness_worktree_dirty": "1",
+    "rules_commit": "11e57e6988a6dea22f62d5dd95611b242eb0e28a",
+    "runs_with_shop_advance_abort": 0,
+    "rules_index": {
+      "rules_commit": "11e57e6988a6dea22f62d5dd95611b242eb0e28a",
+      "rules_index_sha256": "7ca163dc46071c771d8a70fb058a4a0dc4a4217ece2dd76ec5f6927a87ae69f8"
+    },
+    "target_final_stats": {
+      "denominator": 105,
+      "max": 296,
+      "median": 208,
+      "count_gt_1e6": 0
+    }
+  },
+  "arm_b": {
+    "runs": 105,
+    "wins": 0,
+    "busts": 105,
+    "stuck": 0,
+    "harness_commit": "80a870b5ab72a6aec6ef67cc50413c85007c2b49",
+    "harness_worktree_dirty": "1",
+    "rules_commit": "64502f537e1925a099918dc6b341ae462600e4d7",
+    "runs_with_shop_advance_abort": 95,
+    "rules_index": {
+      "rules_commit": "64502f537e1925a099918dc6b341ae462600e4d7",
+      "rules_index_sha256": "d6ab78e5917af15333fc0d682a8ae50a41fd3563fe64e62e9037fc3df73ff1d8"
+    },
+    "target_final_stats": {
+      "denominator": 105,
+      "max": 163,
+      "median": 119,
+      "count_gt_1e6": 0
+    }
+  },
+  "harness_matched_clean_commit": true,
+  "pre_harness_commit": "80a870b5ab72a6aec6ef67cc50413c85007c2b49",
+  "fix_harness_commit": "80a870b5ab72a6aec6ef67cc50413c85007c2b49",
+  "abort_histogram_fix_arm": {
+    "runs_with_abort": 95,
+    "denominator": 105,
+    "counts_by_abort_total": {
+      "0": 10,
+      "1": 1,
+      "2": 1,
+      "3": 3,
+      "4": 80,
+      "5": 10
+    }
+  },
+  "parity_fix_vs_pre": {
+    "abort_count_0": {
+      "identical": 10,
+      "differing": 0,
+      "denominator": 10
+    },
+    "abort_count_gt_0": {
+      "identical": 1,
+      "differing": 94,
+      "denominator": 95
+    },
+    "zero_diff_samples": []
+  },
+  "target_after_aborts": {
+    "runs_with_abort_on_fix_arm": 95,
+    "denominator_abort_runs": 95,
+    "pre_hit_to_reentry_ratio_1_05_to_1_35": {
+      "count": 0,
+      "denominator": 365,
+      "note": "expect ~1.16x per shop-loop cycle on arm A when cycle telem present"
+    },
+    "fix_target_at_abort_samples": [
+      {
+        "rid": 2,
+        "targets": [
+          null,
+          null
+        ],
+        "target_final_fix": 119
+      },
+      {
+        "rid": 1,
+        "targets": [
+          null,
+          null
+        ],
+        "target_final_fix": 119
+      },
+      {
+        "rid": 0,
+        "targets": [
+          null,
+          null
+        ],
+        "target_final_fix": 119
+      },
+      {
+        "rid": 3,
+        "targets": [
+          null,
+          null
+        ],
+        "target_final_fix": 119
+      },
+      {
+        "rid": 4,
+        "targets": [
+          null,
+          null
+        ],
+        "target_final_fix": 119
+      },
+      {
+        "rid": 5,
+        "targets": [
+          null,
+          null
+        ],
+        "target_final_fix": 119
+      },
+      {
+        "rid": 6,
+        "targets": [
+          null,
+          null
+        ],
+        "target_final_fix": 119
+      },
+      {
+        "rid": 8,
+        "targets": [
+          null,
+          null
+        ],
+        "target_final_fix": 119
+      },
+      {
+        "rid": 7,
+        "targets": [
+          null,
+          null
+        ],
+        "target_final_fix": 119
+      },
+      {
+        "rid": 10,
+        "targets": [
+          null
+        ],
+        "target_final_fix": 163
+      },
+      {
+        "rid": 9,
+        "targets": [
+          null,
+          null
+        ],
+        "target_final_fix": 119
+      },
+      {
+        "rid": 11,
+        "targets": [
+          null,
+          null,
+          null
+        ],
+        "target_final_fix": 97
+      },
+      {
+        "rid": 12,
+        "targets": [
+          null,
+          null
+        ],
+        "target_final_fix": 119
+      },
+      {
+        "rid": 13,
+        "targets": [
+          null,
+          null
+        ],
+        "target_final_fix": 119
+      },
+      {
+        "rid": 15,
+        "targets": [
+          null
+        ],
+        "target_final_fix": 163
+      }
+    ],
+    "target_gt_1e6_pre": {
+      "count": 0,
+      "denominator": 95
+    },
+    "target_gt_1e6_fix": {
+      "count": 0,
+      "denominator": 95
+    },
+    "samples": [
+      {
+        "rid": 2,
+        "shop_advance_abort_count_fix": 4,
+        "target_final_pre": 141,
+        "target_final_fix": 119,
+        "pre_cycle_samples": [
+          {
+            "target_after_hit_streets": 97,
+            "round": 2,
+            "target_after_shop_reentry": 97,
+            "round_reentry": 2
+          },
+          {
+            "target_after_hit_streets": 119,
+            "round": 3,
+            "target_after_shop_reentry": 119,
+            "round_reentry": 3
+          },
+          {
+            "target_after_hit_streets": 141,
+            "round": 4,
+            "target_after_shop_reentry": 141,
+            "round_reentry": 4
+          }
+        ],
+        "fix_cycle_samples": [
+          {
+            "target_after_hit_streets": 97,
+            "round": 2,
+            "target_after_shop_reentry": 97,
+            "round_reentry": 2
+          },
+          {
+            "shop_advance_abort": true,
+            "target_at_abort_event": null
+          },
+          {
+            "target_after_hit_streets": 119,
+            "round": 2,
+            "target_after_shop_reentry": 119,
+            "round_reentry": 2
+          },
+          {
+            "shop_advance_abort": true,
+            "target_at_abort_event": null
+          },
+          {
+            "target_after_hit_streets": 119,
+            "round": 2,
+            "target_after_shop_reentry": 119,
+            "round_reentry": 2
+          }
+        ]
+      },
+      {
+        "rid": 1,
+        "shop_advance_abort_count_fix": 4,
+        "target_final_pre": 208,
+        "target_final_fix": 119,
+        "pre_cycle_samples": [
+          {
+            "target_after_hit_streets": 97,
+            "round": 2,
+            "target_after_shop_reentry": 97,
+            "round_reentry": 2
+          },
+          {
+            "target_after_hit_streets": 119,
+            "round": 3,
+            "target_after_shop_reentry": 119,
+            "round_reentry": 3
+          },
+          {
+            "target_after_hit_streets": 141,
+            "round": 4,
+            "target_after_shop_reentry": 141,
+            "round_reentry": 4
+          },
+          {
+            "target_after_hit_streets": 208,
+            "round": 5,
+            "target_after_shop_reentry": 208,
+            "round_reentry": 5
+          }
+        ],
+        "fix_cycle_samples": [
+          {
+            "target_after_hit_streets": 97,
+            "round": 2,
+            "target_after_shop_reentry": 97,
+            "round_reentry": 2
+          },
+          {
+            "shop_advance_abort": true,
+            "target_at_abort_event": null
+          },
+          {
+            "target_after_hit_streets": 119,
+            "round": 2,
+            "target_after_shop_reentry": 119,
+            "round_reentry": 2
+          },
+          {
+            "shop_advance_abort": true,
+            "target_at_abort_event": null
+          },
+          {
+            "target_after_hit_streets": 119,
+            "round": 2,
+            "target_after_shop_reentry": 119,
+            "round_reentry": 2
+          }
+        ]
+      },
+      {
+        "rid": 0,
+        "shop_advance_abort_count_fix": 4,
+        "target_final_pre": 296,
+        "target_final_fix": 119,
+        "pre_cycle_samples": [
+          {
+            "target_after_hit_streets": 97,
+            "round": 2,
+            "target_after_shop_reentry": 97,
+            "round_reentry": 2
+          },
+          {
+            "target_after_hit_streets": 119,
+            "round": 3,
+            "target_after_shop_reentry": 119,
+            "round_reentry": 3
+          },
+          {
+            "target_after_hit_streets": 141,
+            "round": 4,
+            "target_after_shop_reentry": 141,
+            "round_reentry": 4
+          },
+          {
+            "target_after_hit_streets": 208,
+            "round": 5,
+            "target_after_shop_reentry": 208,
+            "round_reentry": 5
+          },
+          {
+            "target_after_hit_streets": 296,
+            "round": 6,
+            "target_after_shop_reentry": 296,
+            "round_reentry": 6
+          }
+        ],
+        "fix_cycle_samples": [
+          {
+            "target_after_hit_streets": 97,
+            "round": 2,
+            "target_after_shop_reentry": 97,
+            "round_reentry": 2
+          },
+          {
+            "shop_advance_abort": true,
+            "target_at_abort_event": null
+          },
+          {
+            "target_after_hit_streets": 119,
+            "round": 2,
+            "target_after_shop_reentry": 119,
+            "round_reentry": 2
+          },
+          {
+            "shop_advance_abort": true,
+            "target_at_abort_event": null
+          },
+          {
+            "target_after_hit_streets": 119,
+            "round": 2,
+            "target_after_shop_reentry": 119,
+            "round_reentry": 2
+          }
+        ]
+      },
+      {
+        "rid": 3,
+        "shop_advance_abort_count_fix": 4,
+        "target_final_pre": 208,
+        "target_final_fix": 119,
+        "pre_cycle_samples": [
+          {
+            "target_after_hit_streets": 97,
+            "round": 2,
+            "target_after_shop_reentry": 97,
+            "round_reentry": 2
+          },
+          {
+            "target_after_hit_streets": 119,
+            "round": 3,
+            "target_after_shop_reentry": 119,
+            "round_reentry": 3
+          },
+          {
+            "target_after_hit_streets": 141,
+            "round": 4,
+            "target_after_shop_reentry": 141,
+            "round_reentry": 4
+          },
+          {
+            "target_after_hit_streets": 208,
+            "round": 5,
+            "target_after_shop_reentry": 208,
+            "round_reentry": 5
+          }
+        ],
+        "fix_cycle_samples": [
+          {
+            "target_after_hit_streets": 97,
+            "round": 2,
+            "target_after_shop_reentry": 97,
+            "round_reentry": 2
+          },
+          {
+            "shop_advance_abort": true,
+            "target_at_abort_event": null
+          },
+          {
+            "target_after_hit_streets": 119,
+            "round": 2,
+            "target_after_shop_reentry": 119,
+            "round_reentry": 2
+          },
+          {
+            "shop_advance_abort": true,
+            "target_at_abort_event": null
+          },
+          {
+            "target_after_hit_streets": 119,
+            "round": 2,
+            "target_after_shop_reentry": 119,
+            "round_reentry": 2
+          }
+        ]
+      },
+      {
+        "rid": 4,
+        "shop_advance_abort_count_fix": 4,
+        "target_final_pre": 208,
+        "target_final_fix": 119,
+        "pre_cycle_samples": [
+          {
+            "target_after_hit_streets": 97,
+            "round": 2,
+            "target_after_shop_reentry": 97,
+            "round_reentry": 2
+          },
+          {
+            "target_after_hit_streets": 119,
+            "round": 3,
+            "target_after_shop_reentry": 119,
+            "round_reentry": 3
+          },
+          {
+            "target_after_hit_streets": 141,
+            "round": 4,
+            "target_after_shop_reentry": 141,
+            "round_reentry": 4
+          },
+          {
+            "target_after_hit_streets": 208,
+            "round": 5,
+            "target_after_shop_reentry": 208,
+            "round_reentry": 5
+          }
+        ],
+        "fix_cycle_samples": [
+          {
+            "target_after_hit_streets": 97,
+            "round": 2,
+            "target_after_shop_reentry": 97,
+            "round_reentry": 2
+          },
+          {
+            "shop_advance_abort": true,
+            "target_at_abort_event": null
+          },
+          {
+            "target_after_hit_streets": 119,
+            "round": 2,
+            "target_after_shop_reentry": 119,
+            "round_reentry": 2
+          },
+          {
+            "shop_advance_abort": true,
+            "target_at_abort_event": null
+          },
+          {
+            "target_after_hit_streets": 119,
+            "round": 2,
+            "target_after_shop_reentry": 119,
+            "round_reentry": 2
+          }
+        ]
+      },
+      {
+        "rid": 5,
+        "shop_advance_abort_count_fix": 4,
+        "target_final_pre": 296,
+        "target_final_fix": 119,
+        "pre_cycle_samples": [
+          {
+            "target_after_hit_streets": 97,
+            "round": 2,
+            "target_after_shop_reentry": 97,
+            "round_reentry": 2
+          },
+          {
+            "target_after_hit_streets": 119,
+            "round": 3,
+            "target_after_shop_reentry": 119,
+            "round_reentry": 3
+          },
+          {
+            "target_after_hit_streets": 141,
+            "round": 4,
+            "target_after_shop_reentry": 141,
+            "round_reentry": 4
+          },
+          {
+            "target_after_hit_streets": 208,
+            "round": 5,
+            "target_after_shop_reentry": 208,
+            "round_reentry": 5
+          },
+          {
+            "target_after_hit_streets": 296,
+            "round": 6,
+            "target_after_shop_reentry": 296,
+            "round_reentry": 6
+          }
+        ],
+        "fix_cycle_samples": [
+          {
+            "target_after_hit_streets": 97,
+            "round": 2,
+            "target_after_shop_reentry": 97,
+            "round_reentry": 2
+          },
+          {
+            "shop_advance_abort": true,
+            "target_at_abort_event": null
+          },
+          {
+            "target_after_hit_streets": 119,
+            "round": 2,
+            "target_after_shop_reentry": 119,
+            "round_reentry": 2
+          },
+          {
+            "shop_advance_abort": true,
+            "target_at_abort_event": null
+          },
+          {
+            "target_after_hit_streets": 119,
+            "round": 2,
+            "target_after_shop_reentry": 119,
+            "round_reentry": 2
+          }
+        ]
+      },
+      {
+        "rid": 6,
+        "shop_advance_abort_count_fix": 4,
+        "target_final_pre": 296,
+        "target_final_fix": 119,
+        "pre_cycle_samples": [
+          {
+            "target_after_hit_streets": 97,
+            "round": 2,
+            "target_after_shop_reentry": 97,
+            "round_reentry": 2
+          },
+          {
+            "target_after_hit_streets": 119,
+            "round": 3,
+            "target_after_shop_reentry": 119,
+            "round_reentry": 3
+          },
+          {
+            "target_after_hit_streets": 141,
+            "round": 4,
+            "target_after_shop_reentry": 141,
+            "round_reentry": 4
+          },
+          {
+            "target_after_hit_streets": 208,
+            "round": 5,
+            "target_after_shop_reentry": 208,
+            "round_reentry": 5
+          },
+          {
+            "target_after_hit_streets": 296,
+            "round": 6,
+            "target_after_shop_reentry": 296,
+            "round_reentry": 6
+          }
+        ],
+        "fix_cycle_samples": [
+          {
+            "target_after_hit_streets": 97,
+            "round": 2,
+            "target_after_shop_reentry": 97,
+            "round_reentry": 2
+          },
+          {
+            "shop_advance_abort": true,
+            "target_at_abort_event": null
+          },
+          {
+            "target_after_hit_streets": 119,
+            "round": 2,
+            "target_after_shop_reentry": 119,
+            "round_reentry": 2
+          },
+          {
+            "shop_advance_abort": true,
+            "target_at_abort_event": null
+          },
+          {
+            "target_after_hit_streets": 119,
+            "round": 2,
+            "target_after_shop_reentry": 119,
+            "round_reentry": 2
+          }
+        ]
+      },
+      {
+        "rid": 8,
+        "shop_advance_abort_count_fix": 4,
+        "target_final_pre": 296,
+        "target_final_fix": 119,
+        "pre_cycle_samples": [
+          {
+            "target_after_hit_streets": 97,
+            "round": 2,
+            "target_after_shop_reentry": 97,
+            "round_reentry": 2
+          },
+          {
+            "target_after_hit_streets": 119,
+            "round": 3,
+            "target_after_shop_reentry": 119,
+            "round_reentry": 3
+          },
+          {
+            "target_after_hit_streets": 141,
+            "round": 4,
+            "target_after_shop_reentry": 141,
+            "round_reentry": 4
+          },
+          {
+            "target_after_hit_streets": 208,
+            "round": 5,
+            "target_after_shop_reentry": 208,
+            "round_reentry": 5
+          },
+          {
+            "target_after_hit_streets": 296,
+            "round": 6,
+            "target_after_shop_reentry": 296,
+            "round_reentry": 6
+          }
+        ],
+        "fix_cycle_samples": [
+          {
+            "target_after_hit_streets": 97,
+            "round": 2,
+            "target_after_shop_reentry": 97,
+            "round_reentry": 2
+          },
+          {
+            "shop_advance_abort": true,
+            "target_at_abort_event": null
+          },
+          {
+            "target_after_hit_streets": 119,
+            "round": 2,
+            "target_after_shop_reentry": 119,
+            "round_reentry": 2
+          },
+          {
+            "shop_advance_abort": true,
+            "target_at_abort_event": null
+          },
+          {
+            "target_after_hit_streets": 119,
+            "round": 2,
+            "target_after_shop_reentry": 119,
+            "round_reentry": 2
+          }
+        ]
+      },
+      {
+        "rid": 7,
+        "shop_advance_abort_count_fix": 4,
+        "target_final_pre": 296,
+        "target_final_fix": 119,
+        "pre_cycle_samples": [
+          {
+            "target_after_hit_streets": 97,
+            "round": 2,
+            "target_after_shop_reentry": 97,
+            "round_reentry": 2
+          },
+          {
+            "target_after_hit_streets": 119,
+            "round": 3,
+            "target_after_shop_reentry": 119,
+            "round_reentry": 3
+          },
+          {
+            "target_after_hit_streets": 141,
+            "round": 4,
+            "target_after_shop_reentry": 141,
+            "round_reentry": 4
+          },
+          {
+            "target_after_hit_streets": 208,
+            "round": 5,
+            "target_after_shop_reentry": 208,
+            "round_reentry": 5
+          },
+          {
+            "target_after_hit_streets": 296,
+            "round": 6,
+            "target_after_shop_reentry": 296,
+            "round_reentry": 6
+          }
+        ],
+        "fix_cycle_samples": [
+          {
+            "target_after_hit_streets": 97,
+            "round": 2,
+            "target_after_shop_reentry": 97,
+            "round_reentry": 2
+          },
+          {
+            "shop_advance_abort": true,
+            "target_at_abort_event": null
+          },
+          {
+            "target_after_hit_streets": 119,
+            "round": 2,
+            "target_after_shop_reentry": 119,
+            "round_reentry": 2
+          },
+          {
+            "shop_advance_abort": true,
+            "target_at_abort_event": null
+          },
+          {
+            "target_after_hit_streets": 119,
+            "round": 2,
+            "target_after_shop_reentry": 119,
+            "round_reentry": 2
+          }
+        ]
+      },
+      {
+        "rid": 10,
+        "shop_advance_abort_count_fix": 2,
+        "target_final_pre": 296,
+        "target_final_fix": 163,
+        "pre_cycle_samples": [
+          {
+            "target_after_hit_streets": 97,
+            "round": 2,
+            "target_after_shop_reentry": 97,
+            "round_reentry": 2
+          },
+          {
+            "target_after_hit_streets": 119,
+            "round": 3,
+            "target_after_shop_reentry": 119,
+            "round_reentry": 3
+          },
+          {
+            "target_after_hit_streets": 141,
+            "round": 4,
+            "target_after_shop_reentry": 141,
+            "round_reentry": 4
+          },
+          {
+            "target_after_hit_streets": 208,
+            "round": 5,
+            "target_after_shop_reentry": 208,
+            "round_reentry": 5
+          },
+          {
+            "target_after_hit_streets": 296,
+            "round": 6,
+            "target_after_shop_reentry": 296,
+            "round_reentry": 6
+          }
+        ],
+        "fix_cycle_samples": [
+          {
+            "target_after_hit_streets": 97,
+            "round": 2,
+            "target_after_shop_reentry": 97,
+            "round_reentry": 2
+          },
+          {
+            "target_after_hit_streets": 119,
+            "round": 2,
+            "target_after_shop_reentry": 119,
+            "round_reentry": 2
+          },
+          {
+            "target_after_hit_streets": 141,
+            "round": 2,
+            "target_after_shop_reentry": 141,
+            "round_reentry": 2
+          },
+          {
+            "shop_advance_abort": true,
+            "target_at_abort_event": null
+          },
+          {
+            "target_after_hit_streets": 163,
+            "round": 2,
+            "target_after_shop_reentry": 163,
+            "round_reentry": 2
+          }
+        ]
+      }
+    ]
+  }
+}
