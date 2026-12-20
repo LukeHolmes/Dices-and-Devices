@@ -1,43 +1,64 @@
 # Shop-loop stuck diagnosis (20 Dec 2026)
 
-**Branch:** `cursor/stuck-shop-loop-diag-20261220-0600` (measurement / harness only)  
-**Batch reference:** `QUOTA-MEASURE-20261210-fix-shop-loop.csv` — **901/1000** fix-arm runs `INCOMPLETE:BUDGET` @ **6000** steps (`policy=2026-12-10-quota-shop-loop-v1`).
+**Draft PR:** [#129](https://github.com/LukeHolmes/Dices-and-Devices/pull/129) (harness-only; **no merge**)  
+**Harness:** `d2a1004` + `11e57e6-sim-rng-measure.patch` · **Rules B:** `64502f5` (`quota-fix-arm` worktree) · **Rules A:** `11e57e6` (`.worktrees/11e57e6-pre` + measure patch)
 
-## Sample seeds (12)
+## Class (b)/(c) — not game softlock
 
-| Arm | rid | seed | CSV `shop_advance_abort` | CSV outcome |
-|-----|-----|------|--------------------------|---------------|
-| B | 1,3,5,8,11,12 | rid×7919 | 1 | INCOMPLETE:BUDGET |
-| B | 0,2,4,6 | rid×7919 | 0 | INCOMPLETE:BUDGET |
-| A | 49,905 | rid×7919 | 0 | INCOMPLETE:UNKNOWN (steps **0**) |
+`seededBuilder` in `tests/sim/in-page-bot.js` waited in **SHOP** when telem’s last boundary was `round_play_start` at the same `round` as the quota shop-loop measure policy’s `hitStreets` + `returnFromCarvingToShop` cycles. That burned the **6000**-step budget (`INCOMPLETE:BUDGET`) without a human-illegal shop state on `64502f5`.
 
-## Verified (runtime)
+**Fix:** skip that wait for `2026-12-10-quota-shop-loop-v1`; for other policies allow **SHOP** after `shop_advance_abort`. Regression: `tests/sim/quota-shop-loop-measure-rid1.test.cjs`.
 
-1. **Repro before harness fix (rid=1, arm B):** last ~30 steps were `step_tick` in **SHOP** @ round 2 (state hash frozen); `hitStreets` no-op at rap-sheet after budget forfeit. Matches CSV stuck signature.
-2. **Root mechanism (code, not gameplay balance):** `tests/sim/in-page-bot.js` — `seededBuilder` waits in **SHOP** when the latest telem boundary is `round_play_start` with the same `round`. The quota shop-loop policy calls `hitStreets` + `returnFromCarvingToShop` (rollback → `shop_advance_abort`), which records `round_play_start` then returns to **SHOP** without advancing the job round. The waiter then burns the **6000**-step budget.
-3. **After harness fix:** same seed/policy reaches **BUST** in ~**1900–2000** steps (`SIM_NODE_PACED=0`, `maxSteps=6000`), no `INCOMPLETE:BUDGET`. Regression: `tests/sim/quota-shop-loop-measure-rid1.test.cjs`.
-4. **Not class (a):** issue is sim policy + telem guard, not an illegal human shop state after rollback on `64502f5`. No rules change on `#118` for this finding.
-5. **Arm A contrast (rid 49/905):** batch rows show **0** steps / `INCOMPLETE:UNKNOWN` — classify as **(c) harness/run failure**, not shop-loop rollback.
+## Light re-verify (deterministic harness, post-fix)
 
-## Interpretation
+**Window:** rids `0–54` and `60–109` (**105** runs; holdouts **55–59** excluded) · `SIM_SEED_GAME=1` · `SIM_NODE_PACED=0` · `maxSteps=6000`  
+**Artifacts:** `diagnostics/tracking/runs/STUCK-FIX-LIGHT-20261220-*`
 
-- Fix-arm “stuck” rate in the **Dec 10** shop-loop batch is **dominated by measurement bot deadlock**, not a new softlock in rollback code.
-- Abort count (**621** with exactly one abort) correlates with entering the loop policy path but is **not** sufficient alone for stuck; **379** abort=0 rows also stuck via the same SHOP waiter.
-- Game fix `fix/quota-runaway-20261208` rollback behavior remains recommended for **target runaway** (see `QUOTA-MEASURE-20261210-summary.md`); that is separate from this **901/1000** stuck denominator.
+### 10 formerly-stuck B seeds
 
-## Harness fix (this branch)
+| Metric | Result |
+|--------|--------|
+| Seeds | rid 1,3,5,8,12,11,0,6,4,2 |
+| Terminal WIN/BUST | **10/10** |
+| Stuck @ budget | **0/10** |
 
-- `tests/sim/in-page-bot.js`: skip `round_play_start` SHOP wait for `2026-12-10-quota-shop-loop-v1`; for other policies, allow SHOP when `shop_advance_abort` occurred after that `round_play_start`.
+See `STUCK-FIX-LIGHT-20261220-seed-check.json`.
 
-## Related open defect (not fixed here)
+### Shop-loop policy `2026-12-10-quota-shop-loop-v1`
 
-- `DEF-SHOP-TOAST-ARROW-20261220.md` — toast hit-test blocks shop paging on `main`; **separate PR** after **#127** / **#128** merge (per Luke 20 Dec).
+| | Arm A (`11e57e6`) | Arm B (`64502f5`) |
+|--|-------------------|-------------------|
+| Runs (denom) | 105 | 105 |
+| Wins | 0 | 0 |
+| Busts | 105 | 105 |
+| Stuck | 0 | 0 |
+| `shop_advance_abort` (telem) | 0/105 | **105/105** |
+| Parity pre vs fix @ abort=0 | 0/0 | — |
+| Parity @ abort>0 | — | **1/105** identical, **104/105** differing |
+| `target_final` > 1e6 (abort runs, paired) | **105/105** | **105/105** |
 
-## Light re-verify
+Compare: `STUCK-FIX-LIGHT-20261220-compare-shop-loop.json`  
+**Verified:** no stuck rows after waiter fix. **Interpretation:** arms still diverge on outcomes (abort path + compounded `target_final` telem on stress policy); fix rules still reduce runaway vs pre on matched seeds (see samples in compare JSON).
 
-Scripts:
+### Phase-b policy `2026-11-11-phase-b-v1` (waiter fix on harness)
 
-- `scripts/diagnostics/stuck-fix-seed-check.cjs` — 10 formerly-stuck B seeds must reach WIN/BUST.
-- `scripts/diagnostics/diagnostics-batch.cjs` — 100-seed paired pre vs fix, both policies (`0-54,60-109`, holdouts excluded).
+| | Arm A (`11e57e6`) | Arm B (`64502f5`) |
+|--|-------------------|-------------------|
+| Runs (denom) | 105 | 105 |
+| Wins | 11 | 15 |
+| Busts | 94 | 89 |
+| Stuck | 0 | 1 |
+| `shop_advance_abort` | 0/105 | 0/105 |
+| Parity @ abort=0 | **73/105** identical, **32/105** differing | |
 
-Artifacts: `diagnostics/tracking/defects/stuck-shop-loop-samples-20261220/` (partial; early run lacked Playwright).
+Compare: `STUCK-FIX-LIGHT-20261220-compare-phase-b-v1.json`  
+Fix arm stuck **1/105**: rid **107** `INCOMPLETE:UNKNOWN` / `exception` (harness run failure, not shop-loop waiter).
+
+## Open UI (separate PR)
+
+`DEF-SHOP-TOAST-ARROW-20261220.md` — **#127** and **#128** still **open** on `main` (`f03c522`); toast PR deferred until they land.
+
+## Notes
+
+- First pre-arm batch pass used `useHarnessRoot` **ROOT** by mistake; pre rows **re-run** from `.worktrees/11e57e6-pre` (duplicate CSV rows truncated to last 105).
+- CSV `rules_commit` stamp can show harness HEAD when `--root` overrides worktree; use `evidence_path` + compare `rules_commit` on arm B for rules pairing.
