@@ -51,7 +51,7 @@ const BASELINES = {
   },
   "11e57e6-pre": {
     label: "11e57e6-pre-fix",
-    branch: "main",
+    branch: "",
     rulesCommit: "11e57e6988a6dea22f62d5dd95611b242eb0e28a",
     ref: "11e57e6988a6dea22f62d5dd95611b242eb0e28a",
     harnessPatchFile: "diagnostics/tracking/baselines/11e57e6-sim-rng-measure.patch",
