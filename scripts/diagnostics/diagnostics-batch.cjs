@@ -9,6 +9,7 @@
  */
 
 const { spawnSync } = require("node:child_process");
+const { createHash } = require("node:crypto");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -73,7 +74,6 @@ const BASELINES = {
     branch: "main",
     rulesCommit: "11e57e6988a6dea22f62d5dd95611b242eb0e28a",
     ref: "11e57e6988a6dea22f62d5dd95611b242eb0e28a",
-    useHarnessRoot: true,
     harnessPatchFile: "diagnostics/tracking/baselines/11e57e6-sim-rng-measure.patch",
     patchNote: "measurement-only: wire runRandomRef to __GB_SIM_GAME_RANDOM__ when harness sets SIM_SEED_GAME",
   },
@@ -280,7 +280,17 @@ function ensureRulesRoot(baseline, explicitRoot, worktreeAuto) {
   const stampPath = path.join(wtDir, ".harness-baseline-stamp");
   const wantHtml = path.join(wtDir, "index.html");
   const wantStamp = `${meta.ref}|${meta.patchFile || ""}|${meta.measurePatchFile || ""}|${meta.harnessPatchFile || ""}`;
-  if (!fs.existsSync(wantHtml) || !fs.existsSync(stampPath) || fs.readFileSync(stampPath, "utf8").trim() !== wantStamp) {
+  const headAtWt = fs.existsSync(wantHtml)
+    ? (git(["-C", wtDir, "rev-parse", "HEAD"]).stdout || "").trim()
+    : "";
+  const refSha = (git(["rev-parse", meta.ref]).stdout || meta.ref || "").trim();
+  const headMismatch = refSha && headAtWt && !headAtWt.startsWith(refSha.slice(0, 7)) && headAtWt !== refSha;
+  if (
+    !fs.existsSync(wantHtml)
+    || !fs.existsSync(stampPath)
+    || fs.readFileSync(stampPath, "utf8").trim() !== wantStamp
+    || headMismatch
+  ) {
     if (fs.existsSync(wtDir)) {
       git(["worktree", "remove", "-f", wtDir]);
     } else {
@@ -497,6 +507,7 @@ function rowsFromResults({
   harnessStampMeta,
   policySha,
   attemptId,
+  rulesIndexSha,
 }) {
   const diagnosticsSha = harnessSha;
   // PROV-05: the rules measurement patch is content-addressed, not assumed.
@@ -519,6 +530,7 @@ function rowsFromResults({
       baseline_label: baselineMeta.label,
       branch: baselineMeta.branch || (baselineMeta.useHarnessRoot ? "measure/pr-m1-harness-main" : ""),
       rules_commit: baselineMeta.rulesCommit,
+      rules_index_sha256: rulesIndexSha,
       policy_commit: policySha,
       policy_revision: args.simPolicyRevision || FIXED_POLICY_REVISION,
       diagnostics_commit: diagnosticsSha,
@@ -637,11 +649,16 @@ async function main() {
   const policySha = policyCommit();
   // PROV-04 / WP6: one attempt id per batch execution, shared by every row and the output sidecar.
   const attemptId = makeAttemptId({ nonce: batchId });
+  const rulesIndexPath = path.join(rulesRoot, "index.html");
+  const rulesIndexSha = fs.existsSync(rulesIndexPath)
+    ? createHash("sha256").update(fs.readFileSync(rulesIndexPath)).digest("hex")
+    : "";
 
   const plan = {
     batchId,
     baseline: args.baseline,
     rulesCommit: baselineMeta.rulesCommit,
+    rulesIndexSha256: rulesIndexSha,
     harnessCommit: harnessSha,
     harness_worktree_dirty: hStamp.harness_worktree_dirty,
     harness_worktree_fingerprint: hStamp.harness_worktree_fingerprint,
@@ -702,6 +719,7 @@ async function main() {
   Object.assign(process.env, prevEnv);
 
   const csvPath = path.join(RUNS_DIR, `${batchId}.csv`);
+  const telemPath = path.join(RUNS_DIR, `${batchId}.telem-v2.jsonl`);
   // WP6: refuse to write into an existing batch identity unless an explicit resume is validated.
   assertNewBatchOutput(csvPath, {
     batchId,
@@ -718,7 +736,10 @@ async function main() {
     harnessStampMeta: hStamp,
     policySha,
     attemptId,
+    rulesIndexSha,
   });
+  if (fs.existsSync(csvPath)) fs.unlinkSync(csvPath);
+  if (fs.existsSync(telemPath)) fs.unlinkSync(telemPath);
   appendRunRows(csvPath, rows);
 
   // Optional per-run trace dump for causal-divergence analysis (WP1). Off unless asked for.
@@ -741,8 +762,6 @@ async function main() {
       }, null, 2) + "\n", "utf8");
     }
   }
-
-  const telemPath = path.join(RUNS_DIR, `${batchId}.telem-v2.jsonl`);
   const capDefault = baselineMeta.scoringVariant === "F2_REVERT" ? 2.5 : 3;
   const telemLines = allResults.map((r) =>
     JSON.stringify(

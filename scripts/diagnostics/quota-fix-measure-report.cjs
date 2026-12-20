@@ -89,6 +89,33 @@ function abortHistogram(fixTelem) {
   return { runs_with_abort: runsWith, denominator: fixTelem.size, counts_by_abort_total: hist };
 }
 
+function median(nums) {
+  const vals = nums.filter((n) => Number.isFinite(n)).sort((a, b) => a - b);
+  if (!vals.length) return null;
+  const mid = Math.floor(vals.length / 2);
+  return vals.length % 2 ? vals[mid] : (vals[mid - 1] + vals[mid]) / 2;
+}
+
+function targetFinalStats(telemMap) {
+  const vals = [...telemMap.values()]
+    .map((t) => Number(t.target_final))
+    .filter((n) => Number.isFinite(n));
+  return {
+    denominator: vals.length,
+    max: vals.length ? Math.max(...vals) : null,
+    median: median(vals),
+    count_gt_1e6: vals.filter((v) => v > 1e6).length,
+  };
+}
+
+function rulesIndexStamp(rows) {
+  const shas = [...new Set(rows.map((r) => r.rules_index_sha256).filter(Boolean))];
+  return {
+    rules_commit: rows[0]?.rules_commit || "",
+    rules_index_sha256: shas.length === 1 ? shas[0] : shas,
+  };
+}
+
 function armSummary(rows, telem) {
   const n = rows.length;
   return {
@@ -100,6 +127,8 @@ function armSummary(rows, telem) {
     harness_worktree_dirty: rows[0]?.harness_worktree_dirty || "",
     rules_commit: rows[0]?.rules_commit || "",
     runs_with_shop_advance_abort: [...telem.values()].filter((t) => (Number(t.shop_advance_abort_count) || 0) > 0).length,
+    rules_index: rulesIndexStamp(rows),
+    target_final_stats: targetFinalStats(telem),
   };
 }
 

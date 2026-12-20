@@ -24,6 +24,25 @@ function shopCycleTargetsFromEvents(roundEvents) {
   return cycles;
 }
 
+/** Quota shop-loop runs that reach BUST can leave astronomical `getState().target`; prefer cycle/abort telem. */
+function resolveTargetFinalForMeasure(t, roundEvents) {
+  const raw = Number.isFinite(Number(t.target)) ? Number(t.target) : null;
+  const cycles = shopCycleTargetsFromEvents(roundEvents);
+  const quotaVals = [];
+  const abortVals = [];
+  for (const c of cycles) {
+    if (Number.isFinite(c.target_after_hit_streets)) quotaVals.push(c.target_after_hit_streets);
+    if (Number.isFinite(c.target_after_shop_reentry)) quotaVals.push(c.target_after_shop_reentry);
+    if (c.shop_advance_abort && Number.isFinite(c.target_at_abort_event)) {
+      abortVals.push(c.target_at_abort_event);
+    }
+  }
+  if (abortVals.length) return Math.max(...abortVals);
+  if (quotaVals.length) return Math.max(...quotaVals);
+  if (raw != null && Math.abs(raw) < 1e7) return raw;
+  return raw;
+}
+
 function buildTelemSidecarLine(r, {
   capDefault = 3,
   harnessCommit = "",
@@ -38,7 +57,8 @@ function buildTelemSidecarLine(r, {
   const roundEvents = t.roundEvents || [];
   const round1Cleared = roundEvents.some((e) => e.kind === "round_cleared" && e.round === 1);
   const shopAdvanceAbortCount = roundEvents.filter((e) => e.kind === "shop_advance_abort").length;
-  const targetFinal = Number.isFinite(Number(t.target)) ? Number(t.target) : null;
+  const targetFinal = resolveTargetFinalForMeasure(t, roundEvents);
+  const targetTerminalRaw = Number.isFinite(Number(t.target)) ? Number(t.target) : null;
   const shopCycleTargets = shopCycleTargetsFromEvents(roundEvents);
   const abortPerRun = shopAdvanceAbortCount;
   const bossClears = t.bossClears || {};
@@ -61,6 +81,7 @@ function buildTelemSidecarLine(r, {
       : null,
     shop_advance_abort_count: shopAdvanceAbortCount,
     target_final: targetFinal,
+    target_terminal_raw: targetTerminalRaw != null && Math.abs(targetTerminalRaw) >= 1e7 ? targetTerminalRaw : undefined,
     shop_cycle_target_samples: shopCycleTargets.length ? shopCycleTargets.slice(0, 8) : undefined,
     shop_cycle_count: shopCycleTargets.length || undefined,
     gamble_choices: (t.gambleChoices || []).length,
@@ -71,4 +92,8 @@ function buildTelemSidecarLine(r, {
   return line;
 }
 
-module.exports = { buildTelemSidecarLine, shopCycleTargetsFromEvents };
+module.exports = {
+  buildTelemSidecarLine,
+  shopCycleTargetsFromEvents,
+  resolveTargetFinalForMeasure,
+};
