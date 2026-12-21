@@ -7948,6 +7948,23 @@
         content: url("assets/art/batch-5-2/atlas/ui-badge-round-recut.webp");
     }
 
+    /* WP13 victory ticket (AI production art, approved by Luke 21 Dec 2026): painted sunset over the petrol station replaces the CSS sunrise inside the victory card picture.
+       CSS-only; the JSX is untouched. The art sits on a ::before layer above the CSS sun and below the GREYHOUND stamp. If the image fails to load, ::before stays transparent and the CSS gradient + sun show through. */
+    #root-gutterbones[data-phase="VICTORY"] [data-layout-key="victory-card"] div:has(> .sunrise) { isolation: isolate; }
+    #root-gutterbones[data-phase="VICTORY"] [data-layout-key="victory-card"] div:has(> .sunrise)::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background-image: url("assets/art/scenes/victory-ticket-dawn-832.png");
+        background-image: image-set(url("assets/art/scenes/victory-ticket-dawn-832.webp") type("image/webp"), url("assets/art/scenes/victory-ticket-dawn-832.png") type("image/png"));
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+    }
+    #root-gutterbones[data-phase="VICTORY"] [data-layout-key="victory-card"] div:has(> .sunrise) > div:not(.sunrise) { z-index: 2; }
+
     @media (min-width: 768px) {
         #root-gutterbones[data-phase="SHOP"] .shop-section-header__label {
             font-size: 13px !important;
@@ -10051,7 +10068,7 @@ const GutterbonesStory = (() => {
     const ARC_IDS = Object.freeze(Object.keys(ARCS));
     const PANEL_ART_AVAILABLE = new Set(['witness']);
 
-    const panelFile = (arcId, key) => `assets/panels/${arcId}/${key === 'prologue' ? 'prologue' : key}.png`;
+    const panelFile = (arcId, key) => `assets/panels/${arcId}/${key === 'prologue' ? 'prologue' : key}.webp`;
 
     const getArc = (arcId) => ARCS[arcId] || ARCS[DEFAULT_ARC_ID];
 
