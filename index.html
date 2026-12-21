@@ -1441,6 +1441,14 @@
         right: auto;
         transform: none;
         width: min(46vw, 22rem);
+        pointer-events: none;
+    }
+    /* SHOP: toast rows must not steal hits from stock chevrons; dismiss control stays tappable */
+    #root-gutterbones[data-phase="SHOP"] .toast-stack-root > * {
+        pointer-events: none;
+    }
+    #root-gutterbones[data-phase="SHOP"] .toast-stack-root [data-layout-key="toast-dismiss"] {
+        pointer-events: auto;
     }
     #root-gutterbones [data-layout-key="next-threat-badge-detail"] {
         max-height: min(40vh, 8.5rem);
