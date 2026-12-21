@@ -1,6 +1,7 @@
 "use strict";
 /**
  * DEF-SHOP-TOAST-ARROW-20261220 — mechanic toast must not steal hits from shop stock paging.
+ * CSS-only fix: SHOP-phase toast stack / row pointer-events (see index.html style block).
  */
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
@@ -91,7 +92,7 @@ async function stockLabel(page) {
 
 async function elementFromPointOnPrev(page) {
   return page.evaluate(() => {
-    const btn = document.querySelector('[data-layout-key="shop-stock-prev"]');
+    const btn = document.querySelector('button[aria-label="Previous stock page"]');
     if (!btn) return { ok: false, reason: "no_prev_button" };
     const r = btn.getBoundingClientRect();
     const x = r.left + r.width / 2;
@@ -129,29 +130,8 @@ for (const vp of VIEWPORTS) {
 
       await page.evaluate(() => window.__GB_LAYOUT_AUDIT__.openMechanicToast());
       await page.waitForSelector('[data-layout-key="mechanic-toast"]', { timeout: 5000 });
-      await page.evaluate(() => {
-        const row = document.querySelector('[data-layout-key="mechanic-toast"]');
-        if (row) {
-          row.classList.remove("pointer-events-none");
-          row.classList.add("pointer-events-auto");
-        }
-        const stack = document.querySelector('[data-phase="SHOP"] .toast-stack-root');
-        if (stack) stack.style.pointerEvents = "auto";
-      });
       await page.screenshot({
-        path: path.join(ARTIFACT_DIR, `shop-toast-arrow-before-${vp.label}.png`),
-      });
-      await page.evaluate(() => {
-        const row = document.querySelector('[data-layout-key="mechanic-toast"]');
-        if (row) {
-          row.classList.add("pointer-events-none");
-          row.classList.remove("pointer-events-auto");
-        }
-        const stack = document.querySelector('[data-phase="SHOP"] .toast-stack-root');
-        if (stack) stack.style.pointerEvents = "";
-      });
-      await page.screenshot({
-        path: path.join(ARTIFACT_DIR, `shop-toast-arrow-after-${vp.label}.png`),
+        path: path.join(ARTIFACT_DIR, `shop-toast-arrow-${vp.label}.png`),
       });
 
       const hit = await elementFromPointOnPrev(page);

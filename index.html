@@ -1443,6 +1443,10 @@
         width: min(46vw, 22rem);
         pointer-events: none;
     }
+    /* SHOP: toast rows must not steal hits from stock chevrons; dismiss control stays tappable */
+    #root-gutterbones[data-phase="SHOP"] .toast-stack-root > * {
+        pointer-events: none;
+    }
     #root-gutterbones[data-phase="SHOP"] .toast-stack-root [data-layout-key="toast-dismiss"] {
         pointer-events: auto;
     }
@@ -14383,7 +14387,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     key={item.id}
                     data-layout-key={item.layoutKey || 'toast-stack-item'}
                     role={item.dismissible ? 'status' : undefined}
-                    className={`bg-black/90 border-2 border-[#0df] rounded-lg px-5 py-3 shadow-2xl flex items-start gap-3 ${item.dismissible && item.kind !== 'mechanic' ? 'pointer-events-auto' : 'pointer-events-none'}`}
+                    className={`bg-black/90 border-2 border-[#0df] rounded-lg px-5 py-3 shadow-2xl flex items-start gap-3 ${item.dismissible ? 'pointer-events-auto' : 'pointer-events-none'}`}
                     style={{ animation: 'badgePop .3s ease-out forwards', marginTop: idx * 2 }}
                 >
                     {item.kind === 'unlock' && <span className="text-[#0df] text-sm font-mono font-bold shrink-0">NEW</span>}
@@ -25033,9 +25037,9 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                         <>
                                             {pageCount > 1 && (
                                                 <div className="shop-item-pagination flex items-center justify-between gap-2 mb-2 font-mono text-xs" data-layout-key="shop-item-pagination">
-                                                    <button type="button" data-layout-key="shop-stock-prev" aria-label="Previous stock page" disabled={safePage <= 0} onClick={() => setShopItemPage((p) => Math.max(0, p - 1))} className="shop-atlas-chevron-btn shop-atlas-chevron-btn--prev border border-gray-600 text-gray-200 px-3 py-2 min-h-[44px] min-w-[44px] disabled:opacity-40"><span className="shop-pagination-glyph" aria-hidden="true">←</span></button>
+                                                    <button type="button" aria-label="Previous stock page" disabled={safePage <= 0} onClick={() => setShopItemPage((p) => Math.max(0, p - 1))} className="shop-atlas-chevron-btn shop-atlas-chevron-btn--prev border border-gray-600 text-gray-200 px-3 py-2 min-h-[44px] min-w-[44px] disabled:opacity-40"><span className="shop-pagination-glyph" aria-hidden="true">←</span></button>
                                                     <span className="text-gray-400 tracking-wider">STOCK {safePage + 1}/{pageCount}</span>
-                                                    <button type="button" data-layout-key="shop-stock-next" aria-label="Next stock page" disabled={safePage >= pageCount - 1} onClick={() => setShopItemPage((p) => Math.min(pageCount - 1, p + 1))} className="shop-atlas-chevron-btn shop-atlas-chevron-btn--next border border-gray-600 text-gray-200 px-3 py-2 min-h-[44px] min-w-[44px] disabled:opacity-40"><span className="shop-pagination-glyph" aria-hidden="true">→</span></button>
+                                                    <button type="button" aria-label="Next stock page" disabled={safePage >= pageCount - 1} onClick={() => setShopItemPage((p) => Math.min(pageCount - 1, p + 1))} className="shop-atlas-chevron-btn shop-atlas-chevron-btn--next border border-gray-600 text-gray-200 px-3 py-2 min-h-[44px] min-w-[44px] disabled:opacity-40"><span className="shop-pagination-glyph" aria-hidden="true">→</span></button>
                                                 </div>
                                             )}
                                 <div ref={shopItemsBodyRef} data-layout-key="shop-items-panel" className="shop-items-panel gb-panel-scroll grid grid-cols-1 sm:grid-cols-2 gap-2 md:gap-4 content-start min-h-0">{visibleShopItems.map(item => {
