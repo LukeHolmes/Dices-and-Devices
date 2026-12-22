@@ -38,9 +38,22 @@ function runBatch(label, extraArgs) {
     console.error(res.stderr);
     throw new Error(`batch ${label} failed exit ${res.status}`);
   }
-  const lastJson = (res.stdout || "").split("\n").filter((l) => l.trim().startsWith("{")).pop() || "{}";
-  const parsed = JSON.parse(lastJson);
-  const summary = parsed.summary || parsed;
+  let summary = {};
+  const lines = (res.stdout || "").split("\n").filter((l) => l.trim());
+  for (let i = lines.length - 1; i >= 0; i -= 1) {
+    try {
+      const parsed = JSON.parse(lines[i]);
+      if (parsed.summary) {
+        summary = parsed.summary;
+        break;
+      }
+    } catch (_) {
+      /* multi-line plan JSON — keep scanning */
+    }
+  }
+  if (!summary.batchId) {
+    throw new Error(`batch ${label}: no summary JSON in stdout (last lines: ${lines.slice(-3).join(" | ")})`);
+  }
   return {
     batchId,
     summary,

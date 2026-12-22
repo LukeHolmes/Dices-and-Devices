@@ -14,24 +14,32 @@ const BATCH = path.join(ROOT, "scripts/diagnostics/diagnostics-batch.cjs");
 const OUT = path.join(ROOT, "diagnostics/tracking/step7/wp6");
 const RUNS = path.join(ROOT, "diagnostics/tracking/runs");
 
-function lastTraceStatePerRound(trace) {
+function traceAggregatesPerRound(trace) {
   const byRound = new Map();
   for (const step of trace || []) {
     const r = Number(step.round);
     if (!Number.isFinite(r)) continue;
-    byRound.set(r, {
-      target: step.target,
-      score: step.score,
-      gold: step.gold,
-      hands: step.hands,
-      phase: step.phase,
-    });
+    const cur = byRound.get(r) || {
+      target: null,
+      scoreMax: null,
+      gold: null,
+      hands: null,
+      phase: null,
+    };
+    if (step.target != null) cur.target = step.target;
+    if (step.score != null) {
+      cur.scoreMax = cur.scoreMax == null ? step.score : Math.max(cur.scoreMax, step.score);
+    }
+    if (step.gold != null) cur.gold = step.gold;
+    if (step.hands != null) cur.hands = step.hands;
+    if (step.phase != null) cur.phase = step.phase;
+    byRound.set(r, cur);
   }
   return byRound;
 }
 
 function crosscheckRun(tracePayload, telemRows) {
-  const live = lastTraceStatePerRound(tracePayload.trace);
+  const live = traceAggregatesPerRound(tracePayload.trace);
   const mismatches = [];
   for (const row of telemRows) {
     const snap = live.get(row.round);
@@ -41,7 +49,7 @@ function crosscheckRun(tracePayload, telemRows) {
     }
     const checks = [
       ["effective_quota_target", snap.target, row.effective_quota_target],
-      ["achieved_score", snap.score, row.achieved_score],
+      ["achieved_score", snap.scoreMax, row.achieved_score],
       ["cash_end", snap.gold, row.cash_end],
     ];
     for (const [name, expected, actual] of checks) {
