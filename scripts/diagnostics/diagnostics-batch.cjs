@@ -35,6 +35,7 @@ const {
   normalizeRunOutcome,
 } = require(path.join(ROOT, "tests/helpers/run-results-csv.cjs"));
 const { buildTelemSidecarLine } = require(path.join(ROOT, "scripts/telem-sidecar.cjs"));
+const { buildPerRoundRows } = require(path.join(ROOT, "scripts/telem-per-round-v3.cjs"));
 
 const BASELINES = {
   "c36f3b4-pre": {
@@ -60,6 +61,14 @@ const BASELINES = {
     useHarnessRoot: true,
     harnessPatchFile: "diagnostics/tracking/baselines/11e57e6-sim-rng-measure.patch",
     patchNote: "measurement-only: wire runRandomRef to __GB_SIM_GAME_RANDOM__ when harness sets SIM_SEED_GAME",
+  },
+  "main-measure": {
+    label: "main-measure",
+    branch: "main",
+    rulesCommit: "",
+    ref: "HEAD",
+    useHarnessRoot: true,
+    patchNote: "current main rules + harness shim (post #119); rulesCommit filled at runtime",
   },
   "quota-fix-arm": {
     label: "quota-fix-arm",
@@ -440,6 +449,11 @@ async function main() {
     console.error(`Unknown baseline ${args.baseline}`);
     process.exit(1);
   }
+  if (args.baseline === "main-measure") {
+    const head = (git(["rev-parse", "HEAD"]).stdout || "").trim();
+    baselineMeta.rulesCommit = head;
+    baselineMeta.ref = head;
+  }
   if (args.baseline === "quota-fix-arm" && args.root) {
     const rev = git(["-C", args.root, "rev-parse", "HEAD"]);
     if (rev.status === 0) baselineMeta.rulesCommit = (rev.stdout || "").trim();
@@ -550,6 +564,14 @@ async function main() {
   );
   if (telemLines.length) {
     fs.appendFileSync(telemPath, `${telemLines.join("\n")}\n`, "utf8");
+  }
+
+  const telemV3Path = path.join(RUNS_DIR, `${batchId}.telem-v3-rounds.jsonl`);
+  const telemV3Lines = allResults.flatMap((r) =>
+  buildPerRoundRows(r).map((row) => JSON.stringify(row)),
+  );
+  if (telemV3Lines.length) {
+    fs.writeFileSync(telemV3Path, `${telemV3Lines.join("\n")}\n`, "utf8");
   }
 
   const summary = {

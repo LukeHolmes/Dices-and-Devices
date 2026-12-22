@@ -85,17 +85,19 @@ async function pumpVirtualClock(page, botPromise, { maxSteps }) {
   });
   const budget = Math.max(8000, maxSteps * 128);
   for (let tick = 0; tick < budget && !settled; tick += 1) {
-    const snap = await page.evaluate(() => ({
-      pending: window.__GB_SIM_PENDING_CLOCK_MS__ || 0,
-      armed: Boolean(window.__GB_SIM_CLOCK_RESOLVE__),
-    }));
+    // Single evaluation: read pending ms, observe armed callback, reset pending (Step 7 / WP3).
+    const snap = await page.evaluate(() => {
+      const pending = window.__GB_SIM_PENDING_CLOCK_MS__ || 0;
+      const armed = Boolean(window.__GB_SIM_CLOCK_RESOLVE__);
+      window.__GB_SIM_PENDING_CLOCK_MS__ = 0;
+      const prof = window.__GB_SIM_PROFILE__;
+      if (prof) prof.pumpEvaluations = (prof.pumpEvaluations || 0) + 1;
+      return { pending, armed };
+    });
     if (!snap.armed) {
       await new Promise((r) => setTimeout(r, 1));
       continue;
     }
-    await page.evaluate(() => {
-      window.__GB_SIM_PENDING_CLOCK_MS__ = 0;
-    });
     if (snap.pending <= 0) {
       await drainClockCallbacks(page);
       continue;

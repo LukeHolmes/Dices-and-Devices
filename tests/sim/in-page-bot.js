@@ -82,7 +82,7 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
    * clock ticks, with no pending clock callback, before a decision may be taken. No fixed sleep.
    */
   const profile = (window.__GB_SIM_PROFILE__ = window.__GB_SIM_PROFILE__ || {
-    settleIters: 0, settleCaps: 0, settleCalls: 0, staleRejections: 0, steps: 0,
+    settleIters: 0, settleCaps: 0, settleCalls: 0, staleRejections: 0, steps: 0, pumpEvaluations: 0,
   });
 
   const settleForDecision = async () => {
