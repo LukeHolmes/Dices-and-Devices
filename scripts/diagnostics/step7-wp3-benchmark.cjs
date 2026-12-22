@@ -92,8 +92,19 @@ function runArm(label, { legacy }) {
     console.error(res.stderr);
     throw new Error(`${label} batch failed exit ${res.status}`);
   }
-  const summaryLine = (res.stdout || "").split("\n").filter((l) => l.includes('"summary"')).pop();
-  const summary = summaryLine ? JSON.parse(summaryLine) : {};
+  let summary = {};
+  const lines = (res.stdout || "").split("\n").filter((l) => l.trim());
+  for (let i = lines.length - 1; i >= 0; i -= 1) {
+    try {
+      const parsed = JSON.parse(lines[i]);
+      if (parsed.summary) {
+        summary = parsed;
+        break;
+      }
+    } catch (_) {
+      /* skip */
+    }
+  }
   const csvPath = path.join(RUNS, `${batchId}.csv`);
   const rows = parseCsv(fs.readFileSync(csvPath, "utf8"));
   const perRid = rows.map((row) => {
