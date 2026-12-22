@@ -31,6 +31,13 @@ const { compareRuns } = require("../../tests/sim/measurement-provenance.cjs");
 
 const SEED_MULTIPLIER = 7919;
 const HOLDOUT_RIDS = new Set([55, 56, 57, 58, 59]);
+const PAIR_CONFIGURATION = [
+  "rules_commit", "policy_commit", "harness_commit", "measure_patch_sha256",
+  "scenario", "profile", "strategy", "persona_id", "gamble_policy", "viewport",
+  "budget_max_steps", "policy_revision", "rule_experiment_arm",
+];
+const REQUIRED_HASHES = ["measure_patch_sha256", "replay_digest", "actions_sha256", "rng_sha256", "checkpoints_sha256"];
+const pairKey = (r) => `${Number(r.rid)}|${Number(r.replicate_index || 0)}`;
 const MANDATORY = [
   "run_id", "batch_id", "rules_commit", "policy_commit", "harness_commit",
   "scenario", "rid", "seed", "budget_max_steps", "viewport", "outcome",
@@ -63,9 +70,14 @@ function parseCsv(text) {
     else if (ch === "\n") { row.push(field); rows.push(row); row = []; field = ""; }
     else if (ch !== "\r") field += ch;
   }
+  if (quoted) throw new Error("Unterminated quoted CSV field");
   if (field.length || row.length) { row.push(field); rows.push(row); }
   const header = rows.shift() || [];
-  return rows.filter((r) => r.length > 1).map((r) => Object.fromEntries(header.map((h, i) => [h, r[i] ?? ""])));
+  if (!header.length || header.some((h) => !h) || new Set(header).size !== header.length) throw new Error("Invalid or duplicate CSV header");
+  return rows.map((r, i) => {
+    if (r.length !== header.length) throw new Error(`CSV row ${i + 2}: expected ${header.length} fields, got ${r.length}`);
+    return Object.fromEntries(header.map((h, j) => [h, r[j]]));
+  });
 }
 
 function parseRidSpec(spec) {
@@ -83,7 +95,7 @@ function parseRidSpec(spec) {
 
 function expectedSeed(rid) {
   const n = Number(rid);
-  if (!Number.isFinite(n) || n < 0) return null;
+  if (!Number.isSafeInteger(n) || n < 0) return null;
   return (n * SEED_MULTIPLIER) >>> 0;
 }
 
@@ -102,6 +114,23 @@ function checkDataset({ rows, file }, { rids, replicate, allowLegacy, explanatio
   const findings = [];
   const warn = (id, detail, count) => findings.push({ id, ok: false, severity: "warn", detail, count });
   const fail = (id, detail, count) => findings.push({ id, ok: false, severity: "fail", detail, count });
+
+  // A successful replay requires an actual completed game, not identical failures.
+  if (!rows.length) fail("empty_dataset", "no executions to validate", 0);
+  if (!allowLegacy) {
+    const invalid = rows.filter((r) => !["WIN", "BUST"].includes(r.outcome)
+      || !Number.isInteger(Number(r.steps)) || Number(r.steps) <= 0
+      || String(r.stuck_flag) !== "0" || String(r.llm_calls) !== "0"
+      || String(r.measurement_valid) === "0"
+      || /boot_failed|softlock|budget_exhausted|round_regression/i.test(String(r.terminal_reason || "")));
+    if (invalid.length) fail("invalid_certification_run", `${invalid.length} runs did not complete validly`, invalid.length);
+    const missing = rows.filter((r) => !String(r.attempt_id || "").trim()
+      || REQUIRED_HASHES.some((k) => !/^[0-9a-f]{64}$/i.test(String(r[k] || "")))
+      || ["profile", "strategy", "replicate_index", "max_round", "final_score", "final_gold"].some((k) => String(r[k] ?? "").trim() === ""));
+    if (missing.length) fail("missing_certification_evidence", `${missing.length} runs lack required identity, fingerprint or result metadata`, missing.length);
+  }
+  const pairKeys = rows.map(pairKey);
+  if (new Set(pairKeys).size !== pairKeys.length) fail("duplicate_pair_key", "multiple rows share a (rid, replicate_index)", pairKeys.length - new Set(pairKeys).size);
 
   // --- mandatory metadata -------------------------------------------------
   const missing = [];
@@ -154,7 +183,7 @@ function checkDataset({ rows, file }, { rids, replicate, allowLegacy, explanatio
     const rid = Number(row.rid);
     const seed = Number(row.seed);
     const inSet = HOLDOUT_RIDS.has(rid) || HOLDOUT_RIDS.has(seed);
-    const declared = String(row.holdout_flag || "") === "1";
+    const declared = /^(1|Y|true)$/i.test(String(row.holdout_flag || ""));
     const approved = String(row.holdout_approval_id || "").trim() !== "";
     return (inSet || declared) && !approved;
   });
@@ -177,16 +206,30 @@ function checkDataset({ rows, file }, { rids, replicate, allowLegacy, explanatio
     const absent = rids.filter((r) => !present.has(r));
     if (absent.length) fail("missing_expected_runs", `${absent.length} expected rids absent: ${absent.slice(0, 12).join(",")}`, absent.length);
     const unexpected = [...present].filter((r) => !rids.includes(r));
-    if (unexpected.length) warn("unexpected_runs", `${unexpected.length} rids outside the declared window: ${unexpected.slice(0, 12).join(",")}`, unexpected.length);
+    if (unexpected.length) (allowLegacy ? warn : fail)("unexpected_runs", `${unexpected.length} rids outside the declared window: ${unexpected.slice(0, 12).join(",")}`, unexpected.length);
   }
   return findings;
 }
 
 function checkPair(a, b, explanations) {
   const findings = [];
-  const key = (r) => `${r.rid}|${r.replicate_index ?? 0}`;
+  const key = pairKey;
   const A = new Map(a.rows.map((r) => [key(r), r]));
   const B = new Map(b.rows.map((r) => [key(r), r]));
+  if (A.size !== a.rows.length || B.size !== b.rows.length) {
+    findings.push({ id: "duplicate_pair_key", ok: false, severity: "fail", count: a.rows.length - A.size + b.rows.length - B.size, detail: "pair join would discard duplicate rows" });
+  }
+  const configDiffs = [];
+  for (const [k, ra] of A) {
+    const rb = B.get(k);
+    if (!rb) continue;
+    const fields = PAIR_CONFIGURATION.filter((f) => String(ra[f] ?? "") !== String(rb[f] ?? ""));
+    if (fields.length) configDiffs.push({ key: k, fields });
+  }
+  if (configDiffs.length) findings.push({
+    id: "mismatched_pair_configuration", ok: false, severity: "fail", count: configDiffs.length,
+    detail: `paired executions differ in configuration (e.g. ${configDiffs[0].key}: ${configDiffs[0].fields.join(",")})`,
+  });
   const onlyA = [...A.keys()].filter((k) => !B.has(k));
   const onlyB = [...B.keys()].filter((k) => !A.has(k));
   if (onlyA.length) findings.push({ id: "missing_expected_runs", ok: false, severity: "fail", count: onlyA.length, detail: `second arm missing ${onlyA.slice(0, 8).join(",")}` });
@@ -246,6 +289,16 @@ function main() {
     const [fa, fb] = String(args.pair).split(",").map((s) => s.trim());
     const a = loadDataset(fa);
     const b = loadDataset(fb);
+    const batchesA = new Set(a.rows.map((r) => r.batch_id));
+    const attemptsA = new Set(a.rows.map((r) => r.attempt_id).filter(Boolean));
+    const reused = b.rows.filter((r) => batchesA.has(r.batch_id) || attemptsA.has(r.attempt_id));
+    if (fs.realpathSync(fa) === fs.realpathSync(fb) || reused.length) {
+      addFindings(`${fa} vs ${fb}`, [{ id: "reused_execution", ok: false, severity: "fail",
+        count: reused.length, detail: "pair arms must be independent executions with distinct batch and attempt IDs" }]);
+    }
+    if (replicate != null && [...a.rows, ...b.rows].some((r) => Number(r.replicate_index) !== replicate)) {
+      addFindings(`${fa} vs ${fb}`, [{id: "unexpected_replicate", ok: false, severity: "fail", count: 1, detail: "pair contains rows outside declared replicate"}]);
+    }
     report.inputs[fa] = { rows: a.rows.length };
     report.inputs[fb] = { rows: b.rows.length };
     addFindings(fa, checkDataset(a, opts));
@@ -256,6 +309,12 @@ function main() {
   }
 
   if (report.checks.some((c) => c.severity === "fail")) report.verdict = "fail";
+  // Historical/explained comparisons may be useful but are not a determinism certificate.
+  report.pair_certified = report.verdict === "pass" && !args.allowLegacy && !!args.pair
+    && !!rids?.length && replicate != null
+    && report.checks.length === 0 && report.pairs.length === 1
+    && report.pairs[0].summary.compared === rids.length
+    && report.pairs[0].summary.diverged === 0;
   const json = JSON.stringify(report, null, 2);
   if (args.json) fs.writeFileSync(args.json, `${json}\n`, "utf8");
   console.log(json);
@@ -265,3 +324,4 @@ function main() {
 if (require.main === module) main();
 
 module.exports = { checkDataset, checkPair, parseCsv, expectedSeed, parseRidSpec };
+
