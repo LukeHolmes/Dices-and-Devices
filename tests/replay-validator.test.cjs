@@ -66,7 +66,7 @@ function baseRow(over = {}) {
     legal_coverage_pct: "",
     organic_link_count: "",
     chain_depth_peak: "",
-    replay_digest: "aaaaaaaa",
+    replay_digest: "a".repeat(64),
     actions_sha256: "f".repeat(64),
     rng_sha256: "e".repeat(64),
     checkpoints_sha256: "d".repeat(64),
@@ -194,7 +194,7 @@ test("rejects an unexplained replay difference and accepts an explained one", ()
   const b = writeCsv(dir, "b.csv", [
     baseRow({ rid: 0 }),
     // same seed/rid, different score: a real divergence
-    baseRow({ rid: 4, final_score: "999", replay_digest: "bbbbbbbb" }),
+    baseRow({ rid: 4, final_score: "999", replay_digest: "b".repeat(64) }),
   ]);
   const unexplained = checkPair(load(a), load(b), new Map());
   assert.ok(ids(unexplained.findings).includes("unexplained_replay_difference"));
@@ -222,4 +222,65 @@ test("validator never mutates its input", () => {
   checkDataset(load(f), opts());
   const after = fs.readFileSync(f);
   assert.equal(before.equals(after), true);
+});
+
+
+test("certification rejects otherwise identical runs from different configurations", () => {
+  const fields = {rules_commit: "b".repeat(40), policy_commit: "c".repeat(40),
+    harness_commit: HARNESS_DIRTY, measure_patch_sha256: "a".repeat(64),
+    scenario: "other", profile: "other", strategy: "random",
+    viewport: "1920x1080", budget_max_steps: "7000"};
+  for (const [field, value] of Object.entries(fields)) {
+    const a = {rows: [baseRow()]};
+    const b = {rows: [baseRow({[field]: value})]};
+    assert.ok(ids(checkPair(a, b, new Map()).findings).includes("mismatched_pair_configuration"), field);
+  }
+});
+
+test("certification rejects matching boot failures and empty replay fingerprints", () => {
+  for (const overrides of [
+    { outcome: "INCOMPLETE:ERROR", terminal_reason: "boot_failed", steps: "0" },
+    { outcome: "BUST", terminal_reason: "boot_failed", steps: "0" },
+    { measurement_valid: "0" }, { stuck_flag: "1" }, { llm_calls: "1" },
+  ]) {
+    assert.ok(ids(checkDataset({rows: [baseRow(overrides)]}, opts())).includes("invalid_certification_run"));
+  }
+  for (const field of ["measure_patch_sha256", "actions_sha256", "rng_sha256", "checkpoints_sha256", "replay_digest", "attempt_id"]) {
+    assert.ok(ids(checkDataset({rows: [baseRow({[field]: ""})]}, opts())).includes("missing_certification_evidence"), field);
+  }
+});
+
+test("certification refuses empty datasets, duplicate pair keys and unexpected rids", () => {
+  assert.ok(ids(checkDataset({rows: []}, opts())).includes("empty_dataset"));
+  const repeated = [baseRow(), baseRow({run_id:"OTHER-4-r0", attempt_id:"other"})];
+  assert.ok(ids(checkDataset({rows: repeated}, opts())).includes("duplicate_pair_key"));
+  const a = {rows: repeated}, b = {rows: [baseRow()]};
+  assert.ok(ids(checkPair(a,b,new Map()).findings).includes("duplicate_pair_key"));
+  assert.ok(checkDataset({rows: [baseRow()]}, opts({rids:[0]})).some(x=>x.id==="unexpected_runs" && x.severity==="fail"));
+});
+
+test("CSV reader refuses shifted columns and unterminated quotes", () => {
+  const { parseCsv } = require("../scripts/diagnostics/replay-validate.cjs");
+  for (const data of ['a,b\n1,2,3\n','a,b\n1\n','a,b\n1,"2\n','a,a\n1,2\n']) {
+    assert.throws(()=>parseCsv(data));
+  }
+  assert.deepEqual(parseCsv('a,b\n1,"quoted, value"\n'), [{a:"1",b:"quoted, value"}]);
+});
+
+test("CLI certifies only distinct complete paired executions, never an identical file", () => {
+  const {spawnSync} = require("node:child_process");
+  const dir = tmpDir();
+  const a = writeCsv(dir,"first.csv",[baseRow()]);
+  const b = writeCsv(dir,"second.csv",[baseRow({batch_id:"BATCH2",run_id:"BATCH2-4-r0",attempt_id:"second"})]);
+  const validator = path.resolve(__dirname,"../scripts/diagnostics/replay-validate.cjs");
+  const run = (second, extra=[]) => {
+    const result = spawnSync(process.execPath,[validator,`--pair=${a},${second}`,"--rids=4","--replicate=0",...extra],{encoding:"utf8"});
+    return {status:result.status,report:JSON.parse(result.stdout)};
+  };
+  assert.equal(run(b).report.pair_certified,true);
+  assert.equal(run(a).report.pair_certified,false);
+  assert.equal(run(a).status,1);
+  assert.equal(run(b,["--allow-legacy"]).report.pair_certified,false);
+  const extra = writeCsv(dir,"extra.csv",[baseRow({batch_id:"BATCH2",run_id:"BATCH2-4-r1",attempt_id:"second",replicate_index:"1"})]);
+  assert.equal(run(extra).report.pair_certified,false);
 });
