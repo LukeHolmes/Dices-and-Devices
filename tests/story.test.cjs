@@ -14,10 +14,10 @@ function loadStory() {
 test("Witness arc panels map rounds and endings", () => {
   const st = loadStory();
   assert.equal(st.DEFAULT_ARC_ID, "witness");
-  assert.ok(st.getProloguePanel("witness").src.includes("prologue.png"));
+  assert.ok(st.getProloguePanel("witness").src.includes("prologue.webp"));
   assert.equal(st.getRoundTransitionPanel("witness", 1), null);
   assert.ok(st.getRoundTransitionPanel("witness", 3).caption.includes("headline"));
-  assert.ok(st.getBustPanel("witness").src.endsWith("bust.png"));
+  assert.ok(st.getBustPanel("witness").src.endsWith("bust.webp"));
   assert.ok(st.getVictoryPanel("witness").caption.includes("problem"));
 });
 
@@ -49,7 +49,7 @@ test("Setup arc uses setup panel paths", () => {
   assert.ok(p.caption.includes("filed"));
 });
 
-test("Witness arc still loads panel PNGs", () => {
+test("Witness arc still loads panel WebPs", () => {
   const st = loadStory();
-  assert.ok(st.getProloguePanel("witness").src.includes("prologue.png"));
+  assert.ok(st.getProloguePanel("witness").src.includes("prologue.webp"));
 });

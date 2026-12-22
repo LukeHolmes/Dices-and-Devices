@@ -227,7 +227,16 @@ test("e2e — double-click roll only spends one pill on reroll", async () => {
     await page.waitForFunction(() => !window.__GB_E2E__.isRollDisabled(), { timeout: 12_000 });
     await page.click('[data-tutorial="roll-btn"]');
     await page.waitForFunction(() => window.__GB_E2E__.getHasRolled() === true, { timeout: 8000 });
-    await page.waitForFunction(() => !window.__GB_E2E__.isRollDisabled(), { timeout: 8000 });
+    // D-J1-11 (test-only): once the hand is score-ready the roll button is unmounted, so
+    // !isRollDisabled() (btn && btn.disabled) is vacuously false-wait and the reroll fired
+    // ~90 ms after the opening roll, inside rollBones' 120 ms same-clock debounce
+    // (rejected_debounce). Wait for the roll to settle (locks clear) AND for >120 ms to pass
+    // since the opening roll, so the single reroll is a genuine accepted reroll.
+    await page.waitForFunction(() => {
+      const l = window.__GB_E2E__.getPlayLocks();
+      return l.hasRolled && !l.rolling && !l.rollLocked && !l.payoutInputLock;
+    }, { timeout: 8000 });
+    await page.waitForTimeout(250);
     const pillsBefore = await page.evaluate(() => window.__GB_E2E__.getDiscards());
     await page.evaluate(() => window.__GB_E2E__.rollOnce());
     await page.waitForFunction(() => !window.__GB_E2E__.isRollDisabled(), { timeout: 8000 });

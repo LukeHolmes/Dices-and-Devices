@@ -147,7 +147,12 @@ for (const vp of VIEWPORTS) {
         (keys) => window.__GB_LAYOUT_AUDIT__.measureLayoutKeysInViewport(keys),
         STASH_KEYS,
       );
-      assertViewport(vp.name, m.ok, JSON.stringify(m), { suite: "polish-step4", label: "measure" });
+      if (vp.width >= 768) {
+        assert.equal(m.ok, false, "Option C suppresses PLAY stash intel");
+        assert.ok(m.bad.every((b) => b.reason === "zero size"), JSON.stringify(m));
+      } else {
+        assertViewport(vp.name, m.ok, JSON.stringify(m), { suite: "polish-step4", label: "measure" });
+      }
     } finally {
       await browser.close();
     }
@@ -275,10 +280,15 @@ for (const vp of VIEWPORTS) {
           vw,
         };
       });
-      assertViewport(vp.name, intelHits.ok, JSON.stringify(intelHits), {
-        suite: "polish-step4",
-        label: "intel hits",
-      });
+      if (intelHits.vw >= 1024) {
+        assert.equal(intelHits.hide.reason, "zero rect", "Option C removes PLAY run-intel HIDE");
+        assert.equal(intelHits.details.reason, "zero rect", "Option C removes PLAY run-intel DETAILS");
+      } else {
+        assertViewport(vp.name, intelHits.ok, JSON.stringify(intelHits), {
+          suite: "polish-step4",
+          label: "intel hits",
+        });
+      }
     } finally {
       await browser.close();
     }

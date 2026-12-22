@@ -157,7 +157,12 @@ function panelNoScrollMetrics(page) {
       const scaled =
         tr && tr !== "none" && tr !== "matrix(1, 0, 0, 1, 0, 0)";
       const clipped = br.bottom > sr.bottom + 3 || br.right > sr.right + 3;
-      if (overflowScroll || (clipped && !scaled)) {
+      const hasVerticalOverflow =
+        shell.scrollHeight > shell.clientHeight + 2 || body.scrollHeight > shell.clientHeight + 2;
+      const hasHorizontalOverflow =
+        shell.scrollWidth > shell.clientWidth + 2 || body.scrollWidth > shell.clientWidth + 2;
+      const renderedScrollbar = (overflowScroll && hasVerticalOverflow) || hasHorizontalOverflow;
+      if (renderedScrollbar || (clipped && !scaled)) {
         bad.push({
           sel,
           overflowY: style.overflowY,
