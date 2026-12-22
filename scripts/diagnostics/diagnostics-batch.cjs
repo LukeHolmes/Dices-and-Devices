@@ -294,6 +294,8 @@ async function runRidWindow({
       const job = jobs[cursor++];
       if (!job) break;
       const started = Date.now();
+      const ru0 = process.resourceUsage();
+      const mem0 = process.memoryUsage();
       const context = await browser.newContext();
       const page = await context.newPage();
       page.__baseUrl = baseUrl;
@@ -307,7 +309,19 @@ async function runRidWindow({
           maxSteps,
           booted,
         });
-        results.push({ ...r, replicateIndex: job.replicateIndex, wallMs: Date.now() - started });
+        const ru1 = process.resourceUsage();
+        const mem1 = process.memoryUsage();
+        results.push({
+          ...r,
+          replicateIndex: job.replicateIndex,
+          wallMs: Date.now() - started,
+          hostMetrics: {
+            cpuUserUs: ru1.userCPUTime - ru0.userCPUTime,
+            cpuSystemUs: ru1.systemCPUTime - ru0.systemCPUTime,
+            rssDeltaKb: Math.round((mem1.rss - mem0.rss) / 1024),
+            rssPeakKb: Math.round(mem1.rss / 1024),
+          },
+        });
       } catch (e) {
         results.push({
           rid: job.rid,
@@ -329,7 +343,7 @@ async function runRidWindow({
   await Promise.all(Array.from({ length: workers }, () => worker()));
   await browser.close();
   await new Promise((r) => server.close(r));
-  return results;
+  return { results, parallelConfigured: parallel, actualWorkers: workers, jobCount: jobs.length };
 }
 
 function rowsFromResults({
@@ -499,7 +513,7 @@ async function main() {
   const prevEnv = { ...process.env };
   Object.assign(process.env, plan.simEnv);
 
-  const allResults = await runRidWindow({
+  const windowRun = await runRidWindow({
     rids,
     replicate: args.replicate,
     maxSteps: args.maxSteps,
@@ -509,6 +523,7 @@ async function main() {
     ruleExperimentArm: args.ruleExperimentArm,
     strategyName: args.strategy,
   });
+  const allResults = windowRun.results;
 
   Object.assign(process.env, prevEnv);
 
@@ -545,6 +560,7 @@ async function main() {
         wall_ms: r.wallMs || null,
         reason: r.reason || null,
         profile: r.profile || null,
+        hostMetrics: r.hostMetrics || null,
         trace: r.stepTrace || [],
         drawCount: (r.gameDrawLog || []).length,
       }, null, 2) + "\n", "utf8");
@@ -582,6 +598,10 @@ async function main() {
     busts: allResults.filter((r) => r.outcome === "BUST").length,
     stuck: allResults.filter((r) => r.stuck && r.outcome !== "WIN" && r.outcome !== "BUST").length,
     denominator: allResults.length,
+    parallelConfigured: windowRun.parallelConfigured,
+    actualWorkers: windowRun.actualWorkers,
+    jobCount: windowRun.jobCount,
+    simPumpLegacy: process.env.SIM_PUMP_LEGACY === "1" || process.env.SIM_PUMP_LEGACY === "true",
   };
   console.log(JSON.stringify({ summary }, null, 2));
 }

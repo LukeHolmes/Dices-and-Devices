@@ -38,8 +38,19 @@ function runBatch(label, extraArgs) {
     console.error(res.stderr);
     throw new Error(`batch ${label} failed exit ${res.status}`);
   }
-  const summary = JSON.parse((res.stdout || "").split("\n").filter((l) => l.startsWith("{")).pop() || "{}");
-  return { batchId, summary, csvPath: path.join(RUNS, `${batchId}.csv`) };
+  const lastJson = (res.stdout || "").split("\n").filter((l) => l.trim().startsWith("{")).pop() || "{}";
+  const parsed = JSON.parse(lastJson);
+  const summary = parsed.summary || parsed;
+  return {
+    batchId,
+    summary,
+    csvPath: path.join(RUNS, `${batchId}.csv`),
+    workers: {
+      configured: summary.parallelConfigured,
+      actual: summary.actualWorkers,
+      jobs: summary.jobCount,
+    },
+  };
 }
 
 function parseCsv(text) {

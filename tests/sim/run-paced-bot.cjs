@@ -18,6 +18,8 @@ async function ensurePlaywrightClock(context) {
 
 async function drainClockCallbacks(page) {
   await page.evaluate(() => {
+    const prof = window.__GB_SIM_PROFILE__;
+    if (prof) prof.clockDrains = (prof.clockDrains || 0) + 1;
     const done = window.__GB_SIM_CLOCK_RESOLVE__;
     if (done) {
       window.__GB_SIM_CLOCK_RESOLVE__ = null;
@@ -77,6 +79,10 @@ async function reloadWithClock(page, options = {}) {
   return res;
 }
 
+function pumpLegacyMode() {
+  return process.env.SIM_PUMP_LEGACY === "1" || process.env.SIM_PUMP_LEGACY === "true";
+}
+
 async function pumpVirtualClock(page, botPromise, { maxSteps }) {
   const ctx = page.context();
   let settled = false;
@@ -84,19 +90,31 @@ async function pumpVirtualClock(page, botPromise, { maxSteps }) {
     settled = true;
   });
   const budget = Math.max(8000, maxSteps * 128);
+  const legacy = pumpLegacyMode();
   for (let tick = 0; tick < budget && !settled; tick += 1) {
-    // Single evaluation: read pending ms, observe armed callback, reset pending (Step 7 / WP3).
-    const snap = await page.evaluate(() => {
-      const pending = window.__GB_SIM_PENDING_CLOCK_MS__ || 0;
-      const armed = Boolean(window.__GB_SIM_CLOCK_RESOLVE__);
-      window.__GB_SIM_PENDING_CLOCK_MS__ = 0;
-      const prof = window.__GB_SIM_PROFILE__;
-      if (prof) prof.pumpEvaluations = (prof.pumpEvaluations || 0) + 1;
-      return { pending, armed };
-    });
+    const snap = legacy
+      ? await page.evaluate(() => ({
+        pending: window.__GB_SIM_PENDING_CLOCK_MS__ || 0,
+        armed: Boolean(window.__GB_SIM_CLOCK_RESOLVE__),
+      }))
+      : await page.evaluate(() => {
+        const pending = window.__GB_SIM_PENDING_CLOCK_MS__ || 0;
+        const armed = Boolean(window.__GB_SIM_CLOCK_RESOLVE__);
+        window.__GB_SIM_PENDING_CLOCK_MS__ = 0;
+        const prof = window.__GB_SIM_PROFILE__;
+        if (prof) prof.pumpEvaluations = (prof.pumpEvaluations || 0) + 1;
+        return { pending, armed };
+      });
     if (!snap.armed) {
       await new Promise((r) => setTimeout(r, 1));
       continue;
+    }
+    if (legacy) {
+      await page.evaluate(() => {
+        window.__GB_SIM_PENDING_CLOCK_MS__ = 0;
+        const prof = window.__GB_SIM_PROFILE__;
+        if (prof) prof.pumpEvaluations = (prof.pumpEvaluations || 0) + 1;
+      });
     }
     if (snap.pending <= 0) {
       await drainClockCallbacks(page);
@@ -104,6 +122,10 @@ async function pumpVirtualClock(page, botPromise, { maxSteps }) {
     }
     const advance = Math.max(SIM_VIRTUAL_STEP_MS, snap.pending);
     await ctx.clock.runFor(advance);
+    await page.evaluate(() => {
+      const prof = window.__GB_SIM_PROFILE__;
+      if (prof) prof.clockAdvances = (prof.clockAdvances || 0) + 1;
+    });
     await drainClockCallbacks(page);
   }
   return await botPromise;
