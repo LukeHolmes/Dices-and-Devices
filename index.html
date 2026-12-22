@@ -7974,6 +7974,99 @@
     #root-gutterbones[data-phase="VICTORY"] [data-layout-key="victory-card"] div:has(> .sunrise) > div:not(.sunrise) { z-index: 2; }
     /* WP13 ticket fix (Luke 21 Dec 2026 17:44): the GREYHOUND stamp sat across the painted bus. Move the stamp up to the top of the picture (sky band) so the bus is clear. Position only; the stampSlam animation and its rotation are unchanged. */
     #root-gutterbones[data-phase="VICTORY"] [data-layout-key="victory-card"] div:has(> .sunrise) > div:not(.sunrise) { top: 14px; margin-top: 0; }
+    /* ===== WP14 CSS fixes (Luke approved 22 Dec 2026 12:55 UTC-3). CSS only; no timing changes. ===== */
+    /* WP14-1 VD-29/VD-13: shop "BACK ALLEY SHOP" popover. Phone/tablet: full-width compact strip pinned to the top edge, above the stock pager/offers. */
+    @media (max-width: 1023px) {
+        #root-gutterbones[data-phase="SHOP"] .toast-stack-root {
+            top: max(4.9rem, calc(env(safe-area-inset-top, 0px) + 4.9rem)) !important;
+            left: max(0.35rem, env(safe-area-inset-left, 0px)) !important;
+            right: max(0.35rem, env(safe-area-inset-right, 0px)) !important;
+            width: auto !important;
+        }
+        #root-gutterbones[data-phase="SHOP"] .toast-stack-root [data-layout-key="mechanic-toast"] {
+            padding: 0.3rem 0.55rem !important;
+            align-items: center !important;
+            gap: 0.5rem !important;
+        }
+        #root-gutterbones[data-phase="SHOP"] .toast-stack-root [data-layout-key="mechanic-toast"] > div:first-child {
+            display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.6rem;
+        }
+        #root-gutterbones[data-phase="SHOP"] .toast-stack-root [data-layout-key="mechanic-toast"] .text-xs { margin-bottom: 0 !important; }
+        #root-gutterbones[data-phase="SHOP"] .toast-stack-root [data-layout-key="mechanic-toast"] .text-sm { font-size: 0.72rem !important; line-height: 1.25 !important; }
+    }
+    /* WP14-1 VD-29: tablet shop (768-1023px). The offer shell was shorter than the offer panel (min-height 20rem), clipping the second row. Let shell/workbench size to the panel. */
+    @media (min-width: 768px) and (max-width: 1023px) {
+        #root-gutterbones[data-phase="SHOP"] .shop-workbench,
+        #root-gutterbones[data-phase="SHOP"] .shop-items-shell,
+        #root-gutterbones[data-phase="SHOP"] .shop-mercenary-shelf {
+            flex: 0 0 auto !important;
+            height: auto !important;
+            min-height: min-content !important;
+            max-height: none !important;
+            overflow: visible !important;
+        }
+        /* keep the offer panel at its designed 20rem viewport so later rows scroll inside it instead of spilling over the routes panel */
+        #root-gutterbones[data-phase="SHOP"] [data-layout-key="shop-items-panel"] {
+            flex: 0 0 auto !important;
+            height: min(20rem, 52vh) !important;
+            max-height: min(20rem, 52vh) !important;
+        }
+    }
+    /* WP14-1 VD-13: after leaving the shop the popover sat over the play HUD. In PLAY, park it below the HUD band. Position only. */
+    #root-gutterbones[data-phase="PLAY"] .toast-stack-root {
+        top: max(10.25rem, calc(env(safe-area-inset-top, 0px) + 10rem)) !important;
+    }
+    /* WP14-1 phone: slimmer toast so it clears the stock pager (toast 86-145, pager 148-192). */
+    @media (max-width: 767px) {
+        #root-gutterbones[data-phase="SHOP"] .toast-stack-root [data-layout-key="mechanic-toast"] { padding-top: 0.15rem !important; padding-bottom: 0.15rem !important; }
+        #root-gutterbones[data-phase="SHOP"] .toast-stack-root [data-layout-key="mechanic-toast"] .text-sm { line-height: 1.15 !important; }
+    }
+    /* WP14-1 tablet 768-1023: compact the offer cards so two rows fit inside the 20rem offer panel above the routes panel. */
+    @media (min-width: 768px) and (max-width: 1023px) {
+        #root-gutterbones[data-phase="SHOP"] .shop-item-card .shop-item-card__inner { padding: 0.3rem 0.6rem 0.35rem !important; }
+        #root-gutterbones[data-phase="SHOP"] .shop-item-card .shop-item-card__inner > .flex { margin-bottom: 0.2rem !important; }
+        #root-gutterbones[data-phase="SHOP"] .shop-item-card [data-layout-key="shop-buy-button"] { padding-top: 0.3rem !important; padding-bottom: 0.3rem !important; min-height: 2.25rem !important; }
+        #root-gutterbones[data-phase="SHOP"] [data-layout-key="shop-items-panel"] { row-gap: 0.35rem !important; }
+    }
+
+    /* WP14-2 VD-31/VD-04: ledger foot. Stash buttons touched the torn paper edge. Extra bottom padding 768-1599px only; 1920 untouched. */
+    @media (min-width: 768px) and (max-width: 1599px) {
+        #root-gutterbones[data-ui-redesign="1"][data-batch52-art] [data-layout-key="play-ledger-column"].matchbook-ledger,
+        #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-ledger-column"].matchbook-ledger {
+            padding-bottom: 1.35rem !important;
+        }
+    }
+    /* WP14-3 VD-28: end-of-run buttons in the existing brass shop-button colours (#c78b16 / #5c4305). */
+    #root-gutterbones [data-layout-key="rap-play-again"],
+    #root-gutterbones[data-phase="VICTORY"] [data-layout-key="victory-card"] button {
+        background-color: #c78b16 !important;
+        color: #140d02 !important;
+        border: 2px solid #5c4305 !important;
+        box-shadow: 0 4px 0 #5c4305, 0 6px 12px rgba(0, 0, 0, 0.35) !important;
+        letter-spacing: 0.12em;
+    }
+    #root-gutterbones [data-layout-key="rap-play-again"]:hover,
+    #root-gutterbones[data-phase="VICTORY"] [data-layout-key="victory-card"] button:hover {
+        background-color: #e0a020 !important;
+        color: #140d02 !important;
+    }
+    /* WP14-4 VD-26: carving bench. Drop the white "THE MOD" title box and the maroon slab so the approved bench art shows; faces stay on the bench. */
+    #root-gutterbones[data-phase="CARVING"] .carving-shelf {
+        background: transparent !important;
+        border-color: transparent !important;
+        box-shadow: none !important;
+        color: #efe6cf !important;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+    }
+    #root-gutterbones[data-phase="CARVING"] .carving-shelf h2 {
+        border-bottom-color: #c9a227 !important;
+        color: #f1d98a !important;
+    }
+    #root-gutterbones[data-phase="CARVING"] .carving-bone-strip {
+        background: transparent !important;
+        border-color: transparent !important;
+        box-shadow: none !important;
+    }
 
     @media (min-width: 768px) {
         #root-gutterbones[data-phase="SHOP"] .shop-section-header__label {
@@ -24566,7 +24659,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                 </PayoutSheetRows>
                                 <div className="stash-dock-compact stash-programs-pinned hidden md:flex flex-col shrink-0">
                                     <div className="flex items-center justify-between gap-2 border-b border-zinc-700/60 pb-1 mb-2">
-                                        <span className="font-mono text-[10px] tracking-[0.2em] text-zinc-600">STASH {stash}/100</span>
+                                        <span className="font-mono text-[10px] tracking-[0.2em] text-zinc-600">STASH {Math.round(stash)}/100</span>
                                         {activeBoss?.id === 'INFORMANT' && <span className="text-[10px] text-yellow-600">FROZEN</span>}
                                     </div>
                                     <div className="stash-program-grid">{PROGRAMS.map((p) => {
