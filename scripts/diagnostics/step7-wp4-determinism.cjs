@@ -16,14 +16,14 @@ const RUNS = path.join(ROOT, "diagnostics/tracking/runs");
 const { extractBatchSummary } = require("./parse-batch-stdout.cjs");
 
 function runBatch(label, extraArgs) {
-  const stamp = process.env.WP4_BATCH_STAMP || new Date().toISOString().replace(/[:.]/g, "").slice(0, 15);
+  const stamp = process.env.WP4_BATCH_STAMP
+    || new Date().toISOString().replace(/[:.]/g, "").replace(/-/g, "").slice(0, 15);
   process.env.WP4_BATCH_STAMP = stamp;
   const batchId = `STEP7-WP4-${label}-${stamp}`;
   const args = [
     BATCH,
     "--baseline=main-measure",
-    "--batch-id",
-    batchId,
+    `--batch-id=${batchId}`,
     "--experiment-id=EXP-STEP7-WP4",
     "--strategy=builder",
     "--max-steps=12000",
@@ -45,10 +45,15 @@ function runBatch(label, extraArgs) {
   if (!summary?.batchId) {
     throw new Error(`batch ${label}: no summary JSON in stdout`);
   }
+  const resolvedBatchId = summary.batchId;
+  const csvPath = path.join(RUNS, `${resolvedBatchId}.csv`);
+  if (!fs.existsSync(csvPath)) {
+    throw new Error(`batch ${label}: expected CSV at ${csvPath}`);
+  }
   return {
-    batchId,
+    batchId: resolvedBatchId,
     summary,
-    csvPath: path.join(RUNS, `${batchId}.csv`),
+    csvPath,
     workers: {
       configured: summary.parallelConfigured,
       actual: summary.actualWorkers,
@@ -103,6 +108,40 @@ function fingerprint(row) {
     row.checkpoints_sha256,
     row.replay_digest,
   ].join("|");
+}
+
+function withinBatchReplicateParity(csvPath, { label }) {
+  const rows = parseCsv(fs.readFileSync(csvPath, "utf8"));
+  const byRid = new Map();
+  for (const row of rows) {
+    const rid = Number(row.rid);
+    if (!byRid.has(rid)) byRid.set(rid, []);
+    byRid.get(rid).push(row);
+  }
+  const mismatches = [];
+  for (const [rid, group] of byRid) {
+    const fps = group.map((r) => fingerprint(r));
+    const uniq = new Set(fps);
+    if (uniq.size > 1) {
+      mismatches.push({
+        rid,
+        replicates: group.length,
+        uniqueFingerprints: uniq.size,
+        samples: group.map((r) => ({
+          replicate_index: r.replicate_index,
+          steps: r.steps,
+          actions_sha256: r.actions_sha256,
+          replay_digest: r.replay_digest,
+        })),
+      });
+    }
+  }
+  return {
+    label,
+    denominator: byRid.size,
+    mismatches,
+    pass: mismatches.length === 0,
+  };
 }
 
 function compareCsv(aPath, bPath, { label }) {
@@ -163,6 +202,9 @@ function main() {
   ]);
 
   const comparisons = [
+    withinBatchReplicateParity(serialTargeted.csvPath, {
+      label: "serial_targeted_within_rid_replicate_parity",
+    }),
     compareCsv(serialTargeted.csvPath, parallelTargeted.csvPath, {
       label: "serial_vs_parallel_targeted_3_4_6_x5",
     }),

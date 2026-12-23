@@ -1,45 +1,49 @@
-# Step 7 engineering results (partial)
+# Step 7 engineering results
 
 **Branch:** `cursor/step7-balance-engineering-e19f`  
-**Updated:** 2026-12-22 UTC  
-**index.html:** unchanged vs `main` (`01a0c0a0…`)
+**Updated:** 2026-12-23 UTC  
+**index.html:** unchanged vs `main`
 
-## WP3 — simulator performance
+## Verified
 
-- **Combined pending read+reset optimization:** **REJECTED / reverted as default.** A/B on 8 rids (`0,1,2,5,6,10,4,3`) showed **0/8 fingerprint parity** (`diagnostics/tracking/step7/wp3/wp3-pump-benchmark.json`).
-- **Root causes:** (1) early implementation reset pending clock ms when callback not armed; (2) extra post-`runFor` `page.evaluate` for profiling altered pacing.
-- **Current default:** legacy two-evaluate pump (pre–Step 7). Opt-in combined path: `SIM_PUMP_COMBINED=1` for controlled A/B only.
-- **Before/after wall times** (legacy vs failed combined arm, sample): rid **3** ~88 s vs ~125 s; rid **4** ~76 s vs ~65 s; combined arm **slower** on several rids while diverging — no keep.
-- **Evidence:** `diagnostics/tracking/runs/STEP7-WP3-before-legacy-pump.csv`, `STEP7-WP3-after-combined-pump.csv`, traces under `diagnostics/tracking/step7/wp3/traces/`.
+| WP | Result | Evidence |
+|----|--------|----------|
+| **WP6** | **PASS** — telem-v3 vs per-round max `stepTrace.score` (rids 3/4/6) | `step7/wp6/wp6-telem-crosscheck.json` |
+| **WP7** | **PASS (partial)** — boss-adjusted quota on natural sweep; debt/shop/gamble gaps without #123 fixtures | `step7/wp7/wp7-quota-coverage.json` |
+| **WP3** | **VERIFIED reject** — combined pump 0/8 fingerprint parity; legacy default restored | `step7/wp3/wp3-pump-benchmark.json` |
+| **test:fast carve-targets** | **2/2 pass** standalone (`tests/sim-wp3-carve-targets.test.cjs`) | `/opt/cursor/artifacts/test-carve-targets-alone.log` |
+| **test:fast on `main` @ `04ab519`** | **238/240**; same two CARVING tests fail | `test-fast-main-04ab519-evidence.log` |
+| **DEF-M-SERIAL-REPLICATE-VARIANCE** | **VERIFIED** — rid 0 ×5 serial → **5/5** unique fingerprints | `defects/DEF-M-SERIAL-REPLICATE-VARIANCE-20261223.md` |
+| **WP4 matrix** | **FAIL** — see below | `step7/wp4/wp4-determinism-report.json`, `runs/STEP7-WP4-*` |
 
-## WP4 — targeted determinism
+## WP4 determinism (completed this run)
 
-- **Runner:** `scripts/diagnostics/step7-wp4-determinism.cjs` (stdout summary parser fixed via `parse-batch-stdout.cjs`).
-- **Status:** full 4-batch matrix **in progress** — serial `3,4,6×5` started 2026-12-23 (see `terminals` / `runs/STEP7-WP4-*`).
-- **Risk:** ad-hoc rid **0** replicates (`STEP7-DET-*`) showed **step/digest mismatch** between replicates on same branch — investigate before WP5 certification sign-off.
+Four batches committed under `diagnostics/tracking/runs/STEP7-WP4-*`:
 
-## WP5 — certification window
+| Arm | Batch id | configured workers | actual workers | jobs |
+|-----|----------|-------------------|----------------|------|
+| Serial targeted 3/4/6×5 | `STEP7-WP4-serial-targeted-20261223T0110Z` | 1 | 1 | 15 |
+| Parallel targeted 3/4/6×5 | `STEP7-WP4-parallel-targeted-20261223T0206Z` | 3 | 3 | 15 |
+| Serial r0–7 | `STEP7-WP4-serial-eight-20261223T0206Z` | 1 | 1 | 8 |
+| Parallel r0–7 (8-worker) | `STEP7-WP4-parallel-eight-20261223T0206Z` | 8 | 8 | 8 |
 
-- **Status:** **NOT RUN** (gated on WP4 pass + strict validator on full arms).
+**Comparisons (brief fingerprint fields):** outcome, max_round, final_score, final_gold, steps, actions_sha256, rng_sha256, checkpoints_sha256, replay_digest.
 
-## WP6 — telemetry (BAL-045)
+| Comparison | Pass | Mismatches |
+|------------|------|------------|
+| Serial within-rid replicate parity (3/4/6) | **FAIL** | 3 rids × 5/5 unique fps each |
+| Serial vs parallel targeted (15 keys) | **FAIL** | 15/15 |
+| Serial vs parallel eight-worker (8 keys) | **FAIL** | 8/8 |
 
-- **telem-v3 vs stepTrace:** **PASS** on rids 3/4/6 when comparing `achieved_score` to per-round **max** `stepTrace.score` (`diagnostics/tracking/step7/wp6/wp6-telem-crosscheck.json`).
-- **Runs:** `diagnostics/tracking/runs/STEP7-WP6-TELEM-CROSSCHECK.*`
+**Disposition:** WP5 and WP8 1k **not run** (gates failed + DEF-M-SERIAL-REPLICATE-VARIANCE).
 
-## WP7 — quota runtime coverage (BAL-044)
+## Hypothesis / not certified
 
-- **Natural-policy sweep** rids `3,4,6,46,12,20,30,40`: **boss_adjusted_quota** met (JUNKIE, BOUNCER, THE_RAID, CROOKED_COP).
-- **Gaps (expected without PR #123 fixtures):** debt_modified_quota, shop_route_activity, shop_advance_abort, gamble_paths (`diagnostics/tracking/step7/wp7/wp7-quota-coverage.json`).
+- Combined clock pump (`SIM_PUMP_COMBINED`) — rejected; not default.
+- Full 95-seed certification (WP5) — blocked.
+- 10-run / 1k baseline (WP8) — blocked.
 
-## WP8 — baseline readiness
+## Engineering notes
 
-- **10-run smoke / 1k:** **NOT RUN** (await WP4 + validator gates). Script: `scripts/diagnostics/step7-wp8-baseline.cjs`.
-
-## Tests
-
-| Suite | Result |
-|-------|--------|
-| `main` @ `04ab519` `test:fast` | **238/240 pass**, failures: `sim-wp3-carve-exit`, `sim-wp3-carve-targets` (log: `/opt/cursor/artifacts/test-fast-main-04ab519-evidence.log`) |
-| Step 7 branch `test:fast` | **238 pass**, **1 cancelled** (`sim-wp3-carve-targets`); carve-exit **pass** this run (`test-fast-step7-9b57cf8.log`) |
-| `replay-validator` + `measurement-provenance` | **29/29** pass |
+- `step7-wp4-determinism.cjs` now uses `--batch-id=` form and resolves CSV path from summary `batchId`.
+- Parallel/serial-eight batches initially wrote auto `batch-main-measure-*` ids; copied to `STEP7-WP4-*` for register (source batch ids noted in CSV rows).
