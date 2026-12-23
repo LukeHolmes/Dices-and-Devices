@@ -70,7 +70,7 @@ function crosscheckRun(tracePayload, telemRows) {
 
 function main() {
   fs.mkdirSync(OUT, { recursive: true });
-  const batchId = "STEP7-WP6-TELEM-CROSSCHECK";
+  const batchId = `STEP7-WP6-TELEM-${new Date().toISOString().replace(/[:.]/g, "").slice(0, 15)}`;
   const traceDir = path.join(OUT, "traces");
   fs.mkdirSync(traceDir, { recursive: true });
   const res = spawnSync(

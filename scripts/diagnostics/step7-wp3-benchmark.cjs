@@ -12,6 +12,7 @@ const ROOT = path.join(__dirname, "../..");
 const BATCH = path.join(ROOT, "scripts/diagnostics/diagnostics-batch.cjs");
 const RUNS = path.join(ROOT, "diagnostics/tracking/runs");
 const OUT = path.join(ROOT, "diagnostics/tracking/step7/wp3");
+const { extractBatchSummary } = require("./parse-batch-stdout.cjs");
 
 const DEFAULT_RIDS = "0,1,2,5,6,10,4,3";
 
@@ -69,7 +70,7 @@ function runArm(label, { legacy }) {
     SIM_NODE_PACED: "1",
     SIM_STREET_RAT_PROFILE: "1",
     SIM_TRACE_OUT: traceDir,
-    SIM_PUMP_LEGACY: legacy ? "1" : "0",
+        SIM_PUMP_COMBINED: legacy ? "0" : "1",
   };
   const t0 = Date.now();
   const res = spawnSync(
@@ -92,19 +93,7 @@ function runArm(label, { legacy }) {
     console.error(res.stderr);
     throw new Error(`${label} batch failed exit ${res.status}`);
   }
-  let summary = {};
-  const lines = (res.stdout || "").split("\n").filter((l) => l.trim());
-  for (let i = lines.length - 1; i >= 0; i -= 1) {
-    try {
-      const parsed = JSON.parse(lines[i]);
-      if (parsed.summary) {
-        summary = parsed;
-        break;
-      }
-    } catch (_) {
-      /* skip */
-    }
-  }
+  const summary = { summary: extractBatchSummary(res.stdout) || {} };
   const csvPath = path.join(RUNS, `${batchId}.csv`);
   const rows = parseCsv(fs.readFileSync(csvPath, "utf8"));
   const perRid = rows.map((row) => {
@@ -133,8 +122,10 @@ function runArm(label, { legacy }) {
 
 function main() {
   fs.mkdirSync(OUT, { recursive: true });
-  const before = runArm("before-legacy-pump", { legacy: true });
-  const after = runArm("after-combined-pump", { legacy: false });
+  const stamp = new Date().toISOString().replace(/[:.]/g, "").slice(0, 15);
+  process.env.WP3_BATCH_STAMP = stamp;
+  const before = runArm(`before-legacy-pump-${stamp}`, { legacy: true });
+  const after = runArm(`after-combined-pump-${stamp}`, { legacy: false });
   const byRid = new Map(after.perRid.map((r) => [r.rid, r]));
   const comparisons = [];
   for (const b of before.perRid) {

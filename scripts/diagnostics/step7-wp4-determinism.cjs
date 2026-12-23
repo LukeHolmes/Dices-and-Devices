@@ -13,9 +13,12 @@ const crypto = require("node:crypto");
 const ROOT = path.join(__dirname, "../..");
 const BATCH = path.join(ROOT, "scripts/diagnostics/diagnostics-batch.cjs");
 const RUNS = path.join(ROOT, "diagnostics/tracking/runs");
+const { extractBatchSummary } = require("./parse-batch-stdout.cjs");
 
 function runBatch(label, extraArgs) {
-  const batchId = `STEP7-WP4-${label}`;
+  const stamp = process.env.WP4_BATCH_STAMP || new Date().toISOString().replace(/[:.]/g, "").slice(0, 15);
+  process.env.WP4_BATCH_STAMP = stamp;
+  const batchId = `STEP7-WP4-${label}-${stamp}`;
   const args = [
     BATCH,
     "--baseline=main-measure",
@@ -38,21 +41,9 @@ function runBatch(label, extraArgs) {
     console.error(res.stderr);
     throw new Error(`batch ${label} failed exit ${res.status}`);
   }
-  let summary = {};
-  const lines = (res.stdout || "").split("\n").filter((l) => l.trim());
-  for (let i = lines.length - 1; i >= 0; i -= 1) {
-    try {
-      const parsed = JSON.parse(lines[i]);
-      if (parsed.summary) {
-        summary = parsed.summary;
-        break;
-      }
-    } catch (_) {
-      /* multi-line plan JSON — keep scanning */
-    }
-  }
-  if (!summary.batchId) {
-    throw new Error(`batch ${label}: no summary JSON in stdout (last lines: ${lines.slice(-3).join(" | ")})`);
+  const summary = extractBatchSummary(res.stdout);
+  if (!summary?.batchId) {
+    throw new Error(`batch ${label}: no summary JSON in stdout`);
   }
   return {
     batchId,

@@ -601,7 +601,7 @@ async function main() {
     parallelConfigured: windowRun.parallelConfigured,
     actualWorkers: windowRun.actualWorkers,
     jobCount: windowRun.jobCount,
-    simPumpLegacy: process.env.SIM_PUMP_LEGACY === "1" || process.env.SIM_PUMP_LEGACY === "true",
+    simPumpCombined: process.env.SIM_PUMP_COMBINED === "1" || process.env.SIM_PUMP_COMBINED === "true",
   };
   console.log(JSON.stringify({ summary }, null, 2));
 }

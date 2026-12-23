@@ -21,7 +21,8 @@
 - Cherry-picked PR #122 measurement stack + #134 replay hardening onto main (no `index.html` diff).
 - Tests: replay-validator **17/17**, measurement-provenance **12/12**, telem-v3 **1/1**, test:fast **238/240**.
 - WP4 determinism batch started (Playwright install + tmux runner).
-- WP3 hypothesis: single `page.evaluate` for clock pending read+reset.
+- WP3: combined pump **reverted** as default after 0/8 fingerprint parity; legacy pump restored (`SIM_PUMP_COMBINED` opt-in only). See `diagnostics/tracking/step7/STEP7-WP-RESULTS.md`.
+- WP6 telem-v3 cross-check **pass** (rids 3/4/6). WP7 boss coverage **pass**; debt/shop/gamble gaps documented (#123). WP4 matrix **in progress**. WP5/WP8 **gated**.
 
 ## Not claimed
 

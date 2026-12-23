@@ -451,9 +451,12 @@ async function runOneGame(
   const gameDrawLog = useClock
     ? await page.evaluate(() => (window.__GB_SIM_GAME_DRAW_LOG__ || []).slice())
     : [];
-  const profile = useClock
+  let profile = useClock
     ? await page.evaluate(() => window.__GB_SIM_PROFILE__ || null)
     : null;
+  if (profile && page.__gbClockAdvances) {
+    profile = { ...profile, clockAdvances: page.__gbClockAdvances };
+  }
   const telem = await page.evaluate(() => {
     const st = window.__GB_E2E__?.getState?.() || {};
     const hands = (window.__GB_SIM_TELEM__ && window.__GB_SIM_TELEM__.hands) || [];
