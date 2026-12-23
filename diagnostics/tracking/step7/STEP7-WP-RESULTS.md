@@ -1,7 +1,7 @@
 # Step 7 engineering results
 
 **Branch:** `cursor/step7-balance-engineering-e19f`  
-**Updated:** 2026-12-23 UTC  
+**Updated:** 2026-12-23 (bisect pass) UTC  
 **index.html:** unchanged vs `main`
 
 ## Verified
@@ -13,7 +13,8 @@
 | **WP3** | **VERIFIED reject** — combined pump 0/8 fingerprint parity; legacy default restored | `step7/wp3/wp3-pump-benchmark.json` |
 | **test:fast carve-targets** | **2/2 pass** standalone (`tests/sim-wp3-carve-targets.test.cjs`) | `/opt/cursor/artifacts/test-carve-targets-alone.log` |
 | **test:fast on `main` @ `04ab519`** | **238/240**; same two CARVING tests fail | `test-fast-main-04ab519-evidence.log` |
-| **DEF-M-SERIAL-REPLICATE-VARIANCE** | **VERIFIED** — rid 0 ×5 serial → **5/5** unique fingerprints | `defects/DEF-M-SERIAL-REPLICATE-VARIANCE-20261223.md` |
+| **DEF-M-SERIAL-REPLICATE-VARIANCE** | **OPEN** — rid 0 ×5 → **5/5** unique; **`main` `04ab519` also 5/5** (not Step-7-only) | `defects/DEF-M-SERIAL-REPLICATE-VARIANCE-20261223.md`, `runs/BISECT-MAIN-04ab519-RID0-X5.csv` |
+| **Bisect harness mitigations** | **Applied; parity still 5/5** on cloud VM | `runs/BISECT-FIX-RID0-X5.csv`, log `/opt/cursor/artifacts/bisect-fix-rid0-x5.log` |
 | **WP4 matrix** | **FAIL** — see below | `step7/wp4/wp4-determinism-report.json`, `runs/STEP7-WP4-*` |
 
 ## WP4 determinism (completed this run)
@@ -47,3 +48,4 @@ Four batches committed under `diagnostics/tracking/runs/STEP7-WP4-*`:
 
 - `step7-wp4-determinism.cjs` now uses `--batch-id=` form and resolves CSV path from summary `batchId`.
 - Parallel/serial-eight batches initially wrote auto `batch-main-measure-*` ids; copied to `STEP7-WP4-*` for register (source batch ids noted in CSV rows).
+- Replicate determinism: run `node scripts/fetch-cdn-fixture.cjs` on clean agents before batches; compare traces with `scripts/diagnostics/trace-divergence.cjs`.

@@ -16,6 +16,10 @@ const path = require("node:path");
 const os = require("node:os");
 
 const ROOT = path.join(__dirname, "../..");
+const CDN_FIXTURE_DIR = path.join(ROOT, "diagnostics/tracking/cdn/fixture");
+if (!process.env.SIM_CDN_FIXTURE_DIR && fs.existsSync(path.join(CDN_FIXTURE_DIR, "react.js"))) {
+  process.env.SIM_CDN_FIXTURE_DIR = CDN_FIXTURE_DIR;
+}
 const { runOneGame, pickViewports, startServer } = require(path.join(ROOT, "tests/sim/run.cjs"));
 
 function arg(name, dflt) {

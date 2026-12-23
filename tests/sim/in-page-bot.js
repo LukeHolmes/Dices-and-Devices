@@ -100,13 +100,13 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
     profile.settleCalls += 1;
     let prev = null;
     let stable = 0;
-    for (let i = 0; i < 60; i += 1) {
+    for (let i = 0; i < 120; i += 1) {
       profile.settleIters += 1;
       const c = canonicalState();
       const sig = `${hashCanonical(c)}|${c?.phase ?? ""}|${c?.score ?? ""}|${c?.hands ?? ""}`;
       if (sig === prev) stable += 1;
       else { stable = 0; prev = sig; }
-      if (stable >= 2 && !window.__GB_SIM_CLOCK_RESOLVE__ && harnessQuiescent()) return;
+      if (stable >= 4 && !window.__GB_SIM_CLOCK_RESOLVE__ && harnessQuiescent()) return;
       await yieldClock(16);
     }
     profile.settleCaps += 1;

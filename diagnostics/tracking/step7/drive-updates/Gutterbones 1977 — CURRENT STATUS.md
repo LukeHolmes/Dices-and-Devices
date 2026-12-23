@@ -15,7 +15,7 @@ Step 7 engineering is executing on branch `cursor/step7-balance-engineering-e19f
 
 **Boot / BAL-016:** `KI-009` / `DEF-SIM-BOOT` described a regression on the Step 2 branch (`normaliseSeed` in page scope). **`main` at `04ab519` inlines seed normalisation** in `prepareSimRunStart` (no Node helper in `page.evaluate`). Treat boot failure as **closed on main**; retain the defect write-up as historical context for PR #122 history.
 
-**Certification disposition:** Window **A VOID** (schema drift; quarantined rows). Window **B FAIL** (**32/95** historical, pre–decision-transaction). **WP4 FAIL** (2026-12-23): within serial targeted, **5/5 unique fingerprints per rid** for 3/4/6; serial vs parallel **15/15** and eight-worker **8/8** mismatched. **DEF-M-SERIAL-REPLICATE-VARIANCE-20261223** verified (rid 0, 5/5, single worker). **WP5 / WP8 not run.**
+**Certification disposition:** Window **A VOID** (schema drift; quarantined rows). Window **B FAIL** (**32/95** historical, pre–decision-transaction). **WP4 FAIL** (2026-12-23). **DEF-M-SERIAL-REPLICATE-VARIANCE** bisect: **`main` `04ab519` also 5/5** unique on cloud VM (not Step-7-only); harness mitigations landed, parity still open. **WP5 / WP8 not run.**
 
 Register snapshot (unchanged counts, 45 tasks): **16 VERIFIED**, **11 NOT STARTED**, **6 BLOCKED**, **5 READY FOR APPROVAL**, **2 FAILED**, **1** each **MERGED**, **SUPERSEDED**, **DEFERRED**, **IMPLEMENTED — UNVERIFIED**, **IN PROGRESS**.
 

@@ -16,6 +16,17 @@ const { pathToFileURL } = require("node:url");
 const { makeRunId, makeAttemptId } = require("../../tests/sim/measurement-provenance.cjs");
 
 const ROOT = path.join(__dirname, "../..");
+const CDN_FIXTURE_DIR = path.join(ROOT, "diagnostics/tracking/cdn/fixture");
+
+function defaultCdnFixtureEnv() {
+  if (process.env.SIM_CDN_FIXTURE_DIR) {
+    return { SIM_CDN_FIXTURE_DIR: process.env.SIM_CDN_FIXTURE_DIR };
+  }
+  if (fs.existsSync(path.join(CDN_FIXTURE_DIR, "react.js"))) {
+    return { SIM_CDN_FIXTURE_DIR: CDN_FIXTURE_DIR };
+  }
+  return {};
+}
 const TRACKING_DIR = path.join(ROOT, "diagnostics/tracking");
 const RUNS_DIR = path.join(TRACKING_DIR, "runs");
 const HOLDOUT_LOG = path.join(TRACKING_DIR, "holdout-consumption-log.csv");
@@ -502,6 +513,7 @@ async function main() {
       SIM_LINK_OBSERVER: "1",
       SIM_NODE_PACED: "1",
       SIM_BOOT_SETTLE_MS: process.env.SIM_BOOT_SETTLE_MS || "4000",
+      ...defaultCdnFixtureEnv(),
       ...(baselineMeta.scoringVariant ? { SIM_SCORING_VARIANT: baselineMeta.scoringVariant } : {}),
       ...(args.ruleExperimentArm ? { SIM_RULE_EXPERIMENTS: args.ruleExperimentArm } : {}),
     },

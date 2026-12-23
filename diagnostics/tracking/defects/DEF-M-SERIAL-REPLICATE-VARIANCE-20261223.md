@@ -4,7 +4,7 @@
 |-------|-------|
 | **Class** | Measurement |
 | **Severity** | Critical |
-| **Status** | VERIFIED (reproduced 2026-12-23) |
+| **Status** | OPEN — bisect 2026-12-23: not a Step 7-only regression on this VM |
 | **Blocks** | WP5 certification, baseline 1k until root cause closed |
 
 ## Summary
@@ -41,7 +41,21 @@ Same `rid`, mapped seed (`0`), policy revision, and serial single-worker executi
 - **WP5:** do **not** certify until this defect is closed or bounded with a named root cause and fix.
 - **WP4:** serial targeted matrix may show within-rid replicate mismatches; treat as related signal, not gameplay.
 
+## Bisect (2026-12-23)
+
+| Check | Result |
+|-------|--------|
+| Clean worktree **`main` @ `04ab519`**, rid 0 ×5 serial 1 worker | **5/5** unique `replay_digest` — `runs/BISECT-MAIN-04ab519-RID0-X5.csv` |
+| Same worktree rid 45 ×3 | **3/3** unique — `runs/BISECT-MAIN-04ab519-RID45-X3.csv` |
+| Step 7 branch after harness hardening, rid 0 ×5 | **5/5** unique — `runs/BISECT-FIX-RID0-X5.csv` |
+| Trace rid 0 ×2 | First `stateHash` mismatch ~step **4–9**; `rng_sha256` diverges with actions |
+
+**Verified on this cloud VM:** not a Step 7-only regression; `04ab519` shows the same replicate failure mode.
+
+**Harness mitigations (measurement-only, partial):** pump microtask yield, seed-0 shim, stronger settle, optional CDN fixture via `scripts/fetch-cdn-fixture.cjs` + auto `SIM_CDN_FIXTURE_DIR` in batch runner.
+
 ## Next engineering actions
 
-1. Bisect harness churn (browser context lifecycle, CDN fixture, clock pump, cosmetic vs game RNG) with rid 0 two-run minimum repro.
-2. Re-run rid 0 ×5 after fix; require **1/1** unique fingerprint (5 identical).
+1. Confirm Dec 22 rid-45 parity on pinned Playwright/Chromium host; diff versions against this VM.
+2. Trace first divergence (`trace-divergence.cjs`); target async phase transition vs CDN bytes.
+3. Re-run rid 0 ×5; require **one** fingerprint across 5 rows before WP4/WP5.

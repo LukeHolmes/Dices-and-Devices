@@ -107,7 +107,10 @@ async function pumpVirtualClock(page, botPromise, { maxSteps }) {
         armed: Boolean(window.__GB_SIM_CLOCK_RESOLVE__),
       }));
     if (!snap.armed) {
-      await new Promise((r) => setTimeout(r, 1));
+      // Yield to the page without wall-clock backoff (DEF-M-SERIAL-REPLICATE-VARIANCE).
+      await page.evaluate(() => new Promise((resolve) => {
+        queueMicrotask(resolve);
+      }));
       continue;
     }
     if (!combined) {
