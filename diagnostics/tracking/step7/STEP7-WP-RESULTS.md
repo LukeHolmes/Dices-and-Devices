@@ -18,7 +18,8 @@
 | **Measure patch v2** | `main-04ab519-sim-rng-measure-v2.patch` sha `f33e1bf6…`; guard test | `tests/measure-rng-patch-guard.test.cjs`, `MEASURE_PATCH_SHA256SUMS.txt` |
 | **Gate v2 parity** | **PASS** cloud `GATE-V2-2026-12-23T1109` — rid **0/45** sep **1/3**; batch **0/3/4/6** **1/5** each | `step7/gate-v2-parity-report.json` |
 | **Timing settle fix** | Bust-wait, `payoutInputLock`/overlay quiescence, abandoned wait steps, trace-index fingerprints | `tests/sim/in-page-bot.js`, `DIVERGENCE-RID0-20261223.md` |
-| **WP4** | **RUNNING** on cloud post-gate | `/opt/cursor/artifacts/step7-wp4-new.log` |
+| **WP4** | **PASS** `STEP7-WP4-*20261223T122454` (all comparisons green) | `step7/wp4/wp4-determinism-report.json` |
+| **WP5 / WP8** | **RUNNING** on cloud (cert → 10-run smoke; **no 1k**) | `/opt/cursor/artifacts/step7-wp5.log` |
 | **Rules bisect tooling** | `rules-replay-parity.cjs` / `rules-replay-bisect.cjs` | `step7/RULES-RNG-BISECT-20261223.md` |
 | **Replicate isolation harness** | **Hardening retained** (subprocess per replicate, browser/job) | `scripts/diagnostics/diagnostics-batch.cjs` |
 | **Bisect harness mitigations** | Partial (pump, seed-0 shim, CDN fixture optional) | `runs/BISECT-FIX-RID0-X5.csv` |

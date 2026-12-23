@@ -10,6 +10,6 @@
 6. **Measure patch v2** — `main-04ab519-sim-rng-measure-v2.patch` + sha in `measure_patch_sha256` + `MEASURE_PATCH_SHA256SUMS.txt`.
 7. **Guard test** — `tests/measure-rng-patch-guard.test.cjs` (in `test:fast`).
 8. **Gate v2** — **PASS** `GATE-V2-2026-12-23T1109` (cloud re-run with stamped batch ids). Divergence write-up: `DIVERGENCE-RID0-20261223.md`.
-9. **WP4** — **in flight** (`step7-wp4-determinism.cjs` on cloud).
-10. **WP5** — after WP4; strict validator; rids **0–54 & 60–99**; **never 55–59**.
-11. **WP8** — 10-run smoke only after WP5; **1k not run** without Luke approval.
+9. **WP4** — **PASS** (2026-12-23T122454 batches).
+10. **WP5** — **in flight** on cloud (`step7-wp5-cert.cjs`); strict validator; rids **0–54 & 60–99**; **never 55–59**.
+11. **WP8** — queued after WP5; 10-run smoke only; **1k not run** without Luke approval.
