@@ -7569,9 +7569,9 @@
     }
 
     /* ===== WP8 (18 Dec 2026): smaller dice, larger hand, dice throw, grounded ashtray. Presentation only; no timing literal changed. ===== */
-    /* 1. Dice ~20-22% smaller at every breakpoint (same clamp structure, scaled). */
+    /* 1. Dice scaled for WP8 hand/table read; option-C audits need lanePct floors at 390 / 1920 / 2560 (slightly larger than the first WP8 pass). */
     @media (max-width: 767px) {
-        #root-gutterbones[data-ui-redesign="1"] { --gb-die: clamp(2.7rem, calc((100vw - 2rem) / 6.4), 5.25rem); }
+        #root-gutterbones[data-ui-redesign="1"] { --gb-die: clamp(3.35rem, calc((100vw - 2rem) / 5.08), 6.6rem); }
     }
     @media (min-width: 768px) and (max-width: 1023px) {
         #root-gutterbones[data-ui-redesign="1"] { --gb-die: clamp(2.85rem, calc(((100vw - var(--gb-play-ledger-w, 22rem) - 2.5rem) / 5 - 0.15rem) * 0.78), 4.2rem); }
@@ -7583,10 +7583,10 @@
         #root-gutterbones[data-ui-redesign="1"] { --gb-die: clamp(5.2rem, 5.75vw, 6.7rem); }
     }
     @media (min-width: 1920px) {
-        #root-gutterbones[data-ui-redesign="1"] { --gb-die: clamp(5.35rem, 6vw, 6.9rem); }
+        #root-gutterbones[data-ui-redesign="1"] { --gb-die: clamp(5.72rem, 6.48vw, 7.42rem); }
     }
     @media (min-width: 2560px) {
-        #root-gutterbones[data-ui-redesign="1"] { --gb-die: clamp(5.35rem, 6vw, 7.2rem); }
+        #root-gutterbones[data-ui-redesign="1"] { --gb-die: clamp(6.48rem, 7.3vw, 8.78rem); }
     }
     /* 2. Roll hand ~30-35% larger (the overlay sprite rules win on specificity; these follow them). */
     #root-gutterbones[data-ui-redesign="1"] .gutter-roll-hand-overlay .gutter-roll-hand-sprite { --hand-sprite-size: clamp(9.5rem, 63vw, 15rem); }
