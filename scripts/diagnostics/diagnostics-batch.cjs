@@ -19,8 +19,12 @@ const ROOT = path.join(__dirname, "../..");
 const CDN_FIXTURE_DIR = path.join(ROOT, "diagnostics/tracking/cdn/fixture");
 
 function defaultCdnFixtureEnv() {
-  if (process.env.SIM_CDN_FIXTURE_DIR) {
-    return { SIM_CDN_FIXTURE_DIR: process.env.SIM_CDN_FIXTURE_DIR };
+  const raw = process.env.SIM_CDN_FIXTURE_DIR;
+  if (raw === "0" || raw === "off" || raw === "false") {
+    return {};
+  }
+  if (raw) {
+    return { SIM_CDN_FIXTURE_DIR: raw };
   }
   if (fs.existsSync(path.join(CDN_FIXTURE_DIR, "react.js"))) {
     return { SIM_CDN_FIXTURE_DIR: CDN_FIXTURE_DIR };
@@ -272,6 +276,77 @@ function buildRidWindows(rids, replicate) {
   return jobs;
 }
 
+function buildSubprocessArgv(args, { rid, subBatchId }) {
+  const argv = [
+    path.join(__dirname, "diagnostics-batch.cjs"),
+    `--baseline=${args.baseline}`,
+    `--rids=${rid}`,
+    "--replicate=1",
+    "--parallel=1",
+    `--max-steps=${args.maxSteps}`,
+    `--viewports=${args.viewports}`,
+    `--batch-id=${subBatchId}`,
+    "--no-worktree",
+    `--strategy=${args.strategy || "builder"}`,
+    `--experiment-id=${args.experimentId}`,
+  ];
+  if (args.root) argv.push(`--root=${path.resolve(args.root)}`);
+  if (args.ruleExperimentArm) argv.push(`--rule-exp=${args.ruleExperimentArm}`);
+  if (args.simPolicyRevision) argv.push(`--sim-policy-revision=${args.simPolicyRevision}`);
+  if (args.holdoutApprovalId) argv.push(`--holdout-approval-id=${args.holdoutApprovalId}`);
+  if (args.jobId) argv.push(`--job-id=${args.jobId}`);
+  return argv;
+}
+
+function parseSubprocessResults(stdout) {
+  const line = (stdout || "").split("\n").find((l) => l.startsWith("SIM_SUBPROCESS_RESULTS:"));
+  if (!line) throw new Error("missing SIM_SUBPROCESS_RESULTS from child diagnostics-batch");
+  return JSON.parse(line.slice("SIM_SUBPROCESS_RESULTS:".length));
+}
+
+async function runRidWindowViaSubprocesses({
+  rids,
+  replicate,
+  args,
+  batchId,
+  plan,
+}) {
+  const jobs = buildRidWindows(rids, replicate);
+  const allResults = [];
+  for (const job of jobs) {
+    const subBatchId = `${batchId}__sub-r${job.rid}-rep${job.replicateIndex}`;
+    const childArgv = buildSubprocessArgv(args, { rid: job.rid, subBatchId });
+    const env = {
+      ...process.env,
+      ...plan.simEnv,
+      SIM_SUBPROCESS_CHILD: "1",
+    };
+    const run = spawnSync(process.execPath, childArgv, {
+      cwd: ROOT,
+      env,
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+    });
+    if (run.status !== 0) {
+      throw new Error(
+        `subprocess replicate failed rid=${job.rid} rep=${job.replicateIndex}: ${(run.stderr || run.stdout || "").slice(0, 2000)}`,
+      );
+    }
+    const childResults = parseSubprocessResults(run.stdout);
+    if (!childResults?.length) {
+      throw new Error(`empty subprocess results for ${subBatchId}`);
+    }
+    allResults.push({ ...childResults[0], replicateIndex: job.replicateIndex });
+  }
+  return {
+    results: allResults,
+    parallelConfigured: 1,
+    actualWorkers: 1,
+    jobCount: jobs.length,
+    subprocessReplicateIsolation: true,
+  };
+}
+
 async function runRidWindow({
   rids,
   replicate,
@@ -288,7 +363,6 @@ async function runRidWindow({
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
   const { chromium } = require("playwright");
   require(path.join(ROOT, "tests/sim/cdn-fixture.cjs")).installCdnFixture(chromium);
-  const browser = await chromium.launch({ headless: true });
 
   const jobs = buildRidWindows(rids, replicate).map((j) => ({
     ...j,
@@ -307,11 +381,23 @@ async function runRidWindow({
       const started = Date.now();
       const ru0 = process.resourceUsage();
       const mem0 = process.memoryUsage();
-      const context = await browser.newContext();
-      const page = await context.newPage();
-      page.__baseUrl = baseUrl;
-      const booted = { value: false };
+      // PROV / DEF-M: one browser per job so HTTP cache and browser-global state cannot
+      // leak between replicates in a single Node process (separate CLI invocations were stable).
+      const browser = await chromium.launch({ headless: true });
+      let context;
       try {
+        context = await browser.newContext({ serviceWorkers: "block" });
+        await context.addInitScript(() => {
+          try {
+            localStorage.clear();
+            sessionStorage.clear();
+          } catch (_) {
+            /* cross-origin */
+          }
+        });
+        const page = await context.newPage();
+        page.__baseUrl = baseUrl;
+        const booted = { value: false };
         const r = await runOneGame(page, {
           rid: job.rid,
           seed: job.seed,
@@ -346,13 +432,13 @@ async function runRidWindow({
           wallMs: Date.now() - started,
         });
       } finally {
-        await context.close();
+        if (context) await context.close().catch(() => {});
+        await browser.close().catch(() => {});
       }
     }
   }
 
   await Promise.all(Array.from({ length: workers }, () => worker()));
-  await browser.close();
   await new Promise((r) => server.close(r));
   return { results, parallelConfigured: parallel, actualWorkers: workers, jobCount: jobs.length };
 }
@@ -525,16 +611,28 @@ async function main() {
   const prevEnv = { ...process.env };
   Object.assign(process.env, plan.simEnv);
 
-  const windowRun = await runRidWindow({
-    rids,
-    replicate: args.replicate,
-    maxSteps: args.maxSteps,
-    parallel: args.parallel,
-    viewports: args.viewports,
-    rulesRoot,
-    ruleExperimentArm: args.ruleExperimentArm,
-    strategyName: args.strategy,
-  });
+  const useSubprocessReplicate = args.replicate > 1
+    && process.env.SIM_SUBPROCESS_CHILD !== "1"
+    && process.env.SIM_SUBPROCESS_REPLICATE !== "0";
+
+  const windowRun = useSubprocessReplicate
+    ? await runRidWindowViaSubprocesses({
+      rids,
+      replicate: args.replicate,
+      args,
+      batchId,
+      plan,
+    })
+    : await runRidWindow({
+      rids,
+      replicate: args.replicate,
+      maxSteps: args.maxSteps,
+      parallel: args.parallel,
+      viewports: args.viewports,
+      rulesRoot,
+      ruleExperimentArm: args.ruleExperimentArm,
+      strategyName: args.strategy,
+    });
   const allResults = windowRun.results;
 
   Object.assign(process.env, prevEnv);
@@ -613,9 +711,13 @@ async function main() {
     parallelConfigured: windowRun.parallelConfigured,
     actualWorkers: windowRun.actualWorkers,
     jobCount: windowRun.jobCount,
+    subprocessReplicateIsolation: Boolean(windowRun.subprocessReplicateIsolation),
     simPumpCombined: process.env.SIM_PUMP_COMBINED === "1" || process.env.SIM_PUMP_COMBINED === "true",
   };
   console.log(JSON.stringify({ summary }, null, 2));
+  if (process.env.SIM_SUBPROCESS_CHILD === "1") {
+    console.log(`SIM_SUBPROCESS_RESULTS:${JSON.stringify(allResults)}`);
+  }
 }
 
 if (require.main === module) {

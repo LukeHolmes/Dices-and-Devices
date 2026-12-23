@@ -1,7 +1,7 @@
 # Step 7 engineering results
 
 **Branch:** `cursor/step7-balance-engineering-e19f`  
-**Updated:** 2026-12-23 (bisect pass) UTC  
+**Updated:** 2026-12-23 (replicate isolation harness) UTC  
 **index.html:** unchanged vs `main`
 
 ## Verified
