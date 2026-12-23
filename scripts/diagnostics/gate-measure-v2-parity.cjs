@@ -100,13 +100,14 @@ function gateBatch(rids, replicate, batchId) {
 }
 
 function main() {
+  const stamp = new Date().toISOString().replace(/[:.]/g, "").slice(0, 15);
   const report = {
     ts: new Date().toISOString(),
     patch: "main-04ab519-sim-rng-measure-v2.patch",
     gates: [
-      gateSeparate(45, 3, "GATE-V2"),
-      gateSeparate(0, 3, "GATE-V2"),
-      gateBatch([0, 3, 4, 6], 5, "GATE-V2-BATCH-RX5"),
+      gateSeparate(45, 3, `GATE-V2-${stamp}`),
+      gateSeparate(0, 3, `GATE-V2-${stamp}`),
+      gateBatch([0, 3, 4, 6], 5, `GATE-V2-BATCH-RX5-${stamp}`),
     ],
   };
   report.pass = report.gates.every((g) => g.pass);

@@ -227,9 +227,12 @@ function normalizeRunOutcome(result, { budgetMaxSteps } = {}) {
 function replayFingerprint(result) {
   const trace = Array.isArray(result?.stepTrace) ? result.stepTrace : [];
   const draws = Array.isArray(result?.gameDrawLog) ? result.gameDrawLog : [];
-  const actions = trace.map((e) => `${e?.step}|${e?.action}|${e?.stateHash}|${e?.gameRngDraws}`);
+  // Use trace row index, not the bot loop counter — coalesced/abandoned waits must not shift parity.
+  const actions = trace.map(
+    (e, i) => `${i}|${e?.action}|${e?.stateHash}|${e?.gameRngDraws}`,
+  );
   const checkpoints = trace.map(
-    (e) => `${e?.step}|${e?.stateHash}|${e?.phase}|${e?.round}|${e?.score}|${e?.gold}|${e?.hands}|${e?.target}`,
+    (e, i) => `${i}|${e?.stateHash}|${e?.phase}|${e?.round}|${e?.score}|${e?.gold}|${e?.hands}|${e?.target}`,
   );
   const sha = (v) => createHash("sha256").update(JSON.stringify(v)).digest("hex");
   return {
@@ -241,10 +244,13 @@ function replayFingerprint(result) {
 
 function digestRunResult(result) {
   const fp = replayFingerprint(result);
+  const tracedSteps = Array.isArray(result?.stepTrace) && result.stepTrace.length
+    ? result.stepTrace.length
+    : result.steps;
   const payload = {
     outcome: result.outcome,
     maxRound: result.maxRound,
-    steps: result.steps,
+    steps: tracedSteps,
     hands: result.telem?.hands,
     roundEvents: result.telem?.roundEvents,
     gold: result.telem?.gold,
