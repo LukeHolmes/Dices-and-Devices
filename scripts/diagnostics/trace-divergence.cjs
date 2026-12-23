@@ -17,7 +17,10 @@ const os = require("node:os");
 
 const ROOT = path.join(__dirname, "../..");
 const CDN_FIXTURE_DIR = path.join(ROOT, "diagnostics/tracking/cdn/fixture");
-if (!process.env.SIM_CDN_FIXTURE_DIR && fs.existsSync(path.join(CDN_FIXTURE_DIR, "react.js"))) {
+const rawCdn = process.env.SIM_CDN_FIXTURE_DIR;
+if (rawCdn === "0" || rawCdn === "off" || rawCdn === "false") {
+  delete process.env.SIM_CDN_FIXTURE_DIR;
+} else if (!rawCdn && fs.existsSync(path.join(CDN_FIXTURE_DIR, "react.js"))) {
   process.env.SIM_CDN_FIXTURE_DIR = CDN_FIXTURE_DIR;
 }
 const { runOneGame, pickViewports, startServer } = require(path.join(ROOT, "tests/sim/run.cjs"));
@@ -47,7 +50,9 @@ async function main() {
   const server = await startServer(0, rulesRoot);
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
   const { chromium } = require("playwright");
-  require(path.join(ROOT, "tests/sim/cdn-fixture.cjs")).installCdnFixture(chromium);
+  if (process.env.SIM_CDN_FIXTURE_DIR) {
+    require(path.join(ROOT, "tests/sim/cdn-fixture.cjs")).installCdnFixture(chromium);
+  }
   const browser = await chromium.launch({ headless: true });
 
   const results = [];

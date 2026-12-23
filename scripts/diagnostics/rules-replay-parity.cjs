@@ -10,7 +10,8 @@ const path = require("node:path");
 
 const ROOT = path.join(__dirname, "../..");
 const BATCH = path.join(__dirname, "diagnostics-batch.cjs");
-const PATCH_REL = "diagnostics/tracking/baselines/11e57e6-sim-rng-measure.patch";
+const PATCH_V2 = "diagnostics/tracking/baselines/main-04ab519-sim-rng-measure-v2.patch";
+const PATCH_LEGACY = "diagnostics/tracking/baselines/11e57e6-sim-rng-measure.patch";
 const RUNS = path.join(ROOT, "diagnostics/tracking/runs");
 const WT_BASE = path.join(ROOT, ".worktrees", "rules-bisect");
 
@@ -80,18 +81,29 @@ function ensureRulesWorktree(fullSha) {
   return wtDir;
 }
 
-function tryApplyMeasurePatch(wtDir) {
-  const patchPath = path.join(ROOT, PATCH_REL);
-  if (!fs.existsSync(patchPath)) return { applied: false, reason: "missing-patch-file" };
+function tryApplyMeasurePatch(wtDir, commit) {
+  const head = (git(["rev-parse", "HEAD"], ROOT).stdout || "").trim();
+  const rulesHead = (git(["rev-parse", "HEAD"], wtDir).stdout || "").trim();
+  const useV2 = rulesHead === head || commit === head;
+  const patchRel = useV2 ? PATCH_V2 : PATCH_LEGACY;
+  const patchPath = path.join(ROOT, patchRel);
+  if (!fs.existsSync(patchPath)) return { applied: false, reason: "missing-patch-file", patch: patchRel };
   const check = spawnSync("git", ["apply", "--check", patchPath], { cwd: wtDir, encoding: "utf8" });
   if (check.status !== 0) {
-    return { applied: false, reason: "patch-does-not-apply", detail: (check.stderr || "").slice(0, 400) };
+    const other = useV2 ? PATCH_LEGACY : PATCH_V2;
+    const otherPath = path.join(ROOT, other);
+    if (fs.existsSync(otherPath)) {
+      const c2 = spawnSync("git", ["apply", "--check", otherPath], { cwd: wtDir, encoding: "utf8" });
+      if (c2.status === 0) {
+        spawnSync("git", ["apply", otherPath], { cwd: wtDir, encoding: "utf8" });
+        return { applied: true, patch: other };
+      }
+    }
+    return { applied: false, reason: "patch-does-not-apply", patch: patchRel, detail: (check.stderr || "").slice(0, 400) };
   }
   const run = spawnSync("git", ["apply", patchPath], { cwd: wtDir, encoding: "utf8" });
-  if (run.status !== 0) {
-    throw new Error(`git apply failed: ${run.stderr || run.stdout}`);
-  }
-  return { applied: true };
+  if (run.status !== 0) throw new Error(`git apply failed: ${run.stderr || run.stdout}`);
+  return { applied: true, patch: patchRel };
 }
 
 function readDigestFromCsv(csvPath) {
@@ -144,7 +156,7 @@ function main() {
   const harnessSha = (git(["rev-parse", "HEAD"]).stdout || "").trim();
   const wtDir = ensureRulesWorktree(fullSha);
   let patch = { applied: false, reason: "skipped" };
-  if (args.applyPatch) patch = tryApplyMeasurePatch(wtDir);
+  if (args.applyPatch) patch = tryApplyMeasurePatch(wtDir, fullSha);
   const rulesHead = (git(["rev-parse", "HEAD"], wtDir).stdout || "").trim();
 
   const results = [];

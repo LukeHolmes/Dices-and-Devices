@@ -83,7 +83,8 @@ const BASELINES = {
     rulesCommit: "",
     ref: "HEAD",
     useHarnessRoot: true,
-    patchNote: "current main rules + harness shim (post #119); rulesCommit filled at runtime",
+    measurePatchFile: "diagnostics/tracking/baselines/main-04ab519-sim-rng-measure-v2.patch",
+    patchNote: "current main rules + harness shim (post #119); PROV v2 measure patch on rules worktree",
   },
   "quota-fix-arm": {
     label: "quota-fix-arm",
@@ -227,16 +228,55 @@ function applyPatchInDir(patchRel, cwd) {
   return false;
 }
 
+const MEASURE_PATCH_V2 = "diagnostics/tracking/baselines/main-04ab519-sim-rng-measure-v2.patch";
+
+function measurePatchFileForMeta(meta) {
+  return meta.measurePatchFile || null;
+}
+
+function measurePatchSha256(meta) {
+  const rel = measurePatchFileForMeta(meta);
+  if (!rel) return "";
+  const { patchFingerprint } = require(path.join(ROOT, "tests/sim/measurement-provenance.cjs"));
+  const p = path.join(ROOT, rel);
+  if (!fs.existsSync(p)) return "";
+  return patchFingerprint(p).sha256;
+}
+
+function ensureMeasurePatchedMainWorktree(meta) {
+  const head = (git(["rev-parse", "HEAD"]).stdout || "").trim();
+  const patchRel = measurePatchFileForMeta(meta) || MEASURE_PATCH_V2;
+  const { rulesStamp } = require(path.join(ROOT, "tests/sim/measurement-provenance.cjs"));
+  const stamp = rulesStamp({ rulesCommit: head, patchPath: path.join(ROOT, patchRel) }).stamp;
+  const wtDir = path.join(ROOT, ".worktrees", "main-measure-v2");
+  const stampPath = path.join(wtDir, ".harness-baseline-stamp");
+  if (fs.existsSync(path.join(wtDir, "index.html")) && fs.existsSync(stampPath)
+    && fs.readFileSync(stampPath, "utf8").trim() === stamp) {
+    return wtDir;
+  }
+  if (fs.existsSync(wtDir)) git(["worktree", "remove", "-f", wtDir]);
+  else git(["worktree", "prune"]);
+  fs.mkdirSync(path.dirname(wtDir), { recursive: true });
+  const add = git(["worktree", "add", "--detach", wtDir, head]);
+  if (add.status !== 0) throw new Error(`worktree add main-measure-v2 failed: ${add.stderr}`);
+  applyPatchInDir(patchRel, wtDir);
+  fs.writeFileSync(stampPath, stamp, "utf8");
+  return wtDir;
+}
+
 function ensureRulesRoot(baseline, explicitRoot, worktreeAuto) {
   if (explicitRoot) return explicitRoot;
   const meta = BASELINES[baseline];
   if (!meta) throw new Error(`Unknown baseline ${baseline}`);
+  if (meta.useHarnessRoot && measurePatchFileForMeta(meta) && worktreeAuto) {
+    return ensureMeasurePatchedMainWorktree(meta);
+  }
   if (meta.useHarnessRoot) return ROOT;
   if (!worktreeAuto) return ROOT;
   const wtDir = path.join(ROOT, ".worktrees", baseline.replace(/[^a-zA-Z0-9_-]/g, "_"));
   const stampPath = path.join(wtDir, ".harness-baseline-stamp");
   const wantHtml = path.join(wtDir, "index.html");
-  const wantStamp = `${meta.ref}|${meta.patchFile || ""}|${meta.harnessPatchFile || ""}`;
+  const wantStamp = `${meta.ref}|${meta.patchFile || ""}|${meta.measurePatchFile || ""}|${meta.harnessPatchFile || ""}`;
   if (!fs.existsSync(wantHtml) || !fs.existsSync(stampPath) || fs.readFileSync(stampPath, "utf8").trim() !== wantStamp) {
     if (fs.existsSync(wtDir)) {
       git(["worktree", "remove", "-f", wtDir]);
@@ -259,6 +299,7 @@ function ensureRulesRoot(baseline, explicitRoot, worktreeAuto) {
       }
     }
     if (meta.patchFile) applyPatchInDir(meta.patchFile, wtDir);
+    if (meta.measurePatchFile) applyPatchInDir(meta.measurePatchFile, wtDir);
     if (meta.harnessPatchFile) applyPatchInDir(meta.harnessPatchFile, wtDir);
     fs.writeFileSync(stampPath, wantStamp, "utf8");
   }
@@ -455,7 +496,7 @@ function rowsFromResults({
 }) {
   const diagnosticsSha = harnessSha;
   // PROV-05: the rules measurement patch is content-addressed, not assumed.
-  const measurePatchSha = process.env.SIM_MEASURE_PATCH_SHA256 || "";
+  const measurePatchSha = args.measurePatchSha || process.env.SIM_MEASURE_PATCH_SHA256 || "";
   return results.map((r) => {
     const norm = normalizeRunOutcome(r, { budgetMaxSteps: args.maxSteps });
     const outcome = norm.outcome || r.outcome || (r.stuck ? "STUCK" : "ERROR");
@@ -569,7 +610,14 @@ async function main() {
     const rev = git(["-C", args.root, "rev-parse", "HEAD"]);
     if (rev.status === 0) baselineMeta.rulesCommit = (rev.stdout || "").trim();
   }
-  const rulesRoot = ensureRulesRoot(args.baseline, args.root, args.worktreeAuto);
+  const rulesRoot = ensureRulesRoot(args.baseline, args.root, args.worktreeAuto !== false);
+  const measurePatchSha = measurePatchSha256(baselineMeta);
+  if (measurePatchSha) {
+    process.env.SIM_MEASURE_PATCH_SHA256 = measurePatchSha;
+  }
+  if (!args.root && rulesRoot !== ROOT) {
+    args.root = rulesRoot;
+  }
   const batchId = args.batchId
     || makeBatchId(`batch-${args.baseline}`, makeAttemptId({ nonce: args.baseline }));
   const harnessSha = harnessCommit();
@@ -599,6 +647,7 @@ async function main() {
       SIM_LINK_OBSERVER: "1",
       SIM_NODE_PACED: "1",
       SIM_BOOT_SETTLE_MS: process.env.SIM_BOOT_SETTLE_MS || "4000",
+      ...(measurePatchSha ? { SIM_MEASURE_PATCH_SHA256: measurePatchSha } : {}),
       ...defaultCdnFixtureEnv(),
       ...(baselineMeta.scoringVariant ? { SIM_SCORING_VARIANT: baselineMeta.scoringVariant } : {}),
       ...(args.ruleExperimentArm ? { SIM_RULE_EXPERIMENTS: args.ruleExperimentArm } : {}),

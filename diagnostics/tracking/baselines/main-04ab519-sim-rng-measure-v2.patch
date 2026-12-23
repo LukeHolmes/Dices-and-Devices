@@ -1,0 +1,192 @@
+--- a/index.html
++++ b/index.html
+@@ -9924,7 +9924,18 @@
+         return next;
+     };
+ 
+-    const modifierShopOffers = (meta, rng = Math.random) => {
++    /** Measurement-only (patch v2): route sim/daily gameplay RNG away from cosmetic Math.random. */
++    const gbSimGameplayRng = () => (
++        typeof window !== 'undefined' && typeof window.__GB_SIM_GAME_RANDOM__ === 'function'
++            ? window.__GB_SIM_GAME_RANDOM__()
++            : Math.random()
++    );
++    const gbSimGameplayRngFn = () => (
++        typeof window !== 'undefined' && typeof window.__GB_SIM_GAME_RANDOM__ === 'function'
++            ? window.__GB_SIM_GAME_RANDOM__
++            : Math.random
++    );
++    const modifierShopOffers = (meta, rng = gbSimGameplayRngFn()) => {
+         const pool = (meta?.unlockedModifierIds || []).filter((id) => RUN_MODIFIERS[id]);
+         if (!pool.length || rng() > 0.22) return [];
+         const id = pool[Math.floor(rng() * pool.length)];
+@@ -10097,7 +10108,7 @@
+         };
+     };
+ 
+-    const pickRandomArcId = (random = Math.random()) => {
++    const pickRandomArcId = (random = gbSimGameplayRng()) => {
+         const r = Math.max(0, Math.min(0.999999, Number(random) || 0));
+         return ARC_IDS[Math.floor(r * ARC_IDS.length)] || DEFAULT_ARC_ID;
+     };
+@@ -10662,7 +10673,7 @@
+         return Math.min(0.95, Math.max(0.05, p));
+     };
+ 
+-    const resolveFlip = ({ tierId = 'FAIR', flowStreak = 0, gold = 0, random = Math.random() }) => {
++    const resolveFlip = ({ tierId = 'FAIR', flowStreak = 0, gold = 0, random = gbSimGameplayRng() }) => {
+         const tier = tierById(tierId);
+         const stake = stakeForTier(gold, tier.id);
+         const pWin = winProbability(tier.id, flowStreak);
+@@ -10684,7 +10695,7 @@
+ 
+     const formatWinPercent = (p) => `${Math.round(p * 100)}%`;
+ 
+-    const resolveBlueprintFlip = ({ flowStreak = 0, gold = 0, random = Math.random(), pickBlueprintId }) => {
++    const resolveBlueprintFlip = ({ flowStreak = 0, gold = 0, random = gbSimGameplayRng(), pickBlueprintId }) => {
+         const outcome = resolveFlip({ tierId: 'FAIR', flowStreak, gold, random });
+         const blueprintId = outcome.won && typeof pickBlueprintId === 'function' ? pickBlueprintId(random) : null;
+         return { ...outcome, blueprintId };
+@@ -11392,7 +11403,7 @@
+         FLOW_SAVE_ONCE: { id: 'FLOW_SAVE_ONCE', name: 'Flow Save', desc: 'First whiff each round does not reset FLOW.' }
+     });
+ 
+-    const pickRandomBlueprintId = (random = Math.random()) => {
++    const pickRandomBlueprintId = (random = gbSimGameplayRng()) => {
+         const ids = Object.keys(BLUEPRINT_CATALOG);
+         return ids[Math.floor(Math.max(0, Math.min(0.999999, random)) * ids.length)] || ids[0];
+     };
+@@ -12607,7 +12618,7 @@
+         });
+     };
+ 
+-    const resolveDieAfterRoll = (d, i, { tutRollIdx = null, dailyRunActive = false, runRandomFn = Math.random, junkieBoss = false } = {}) => {
++    const resolveDieAfterRoll = (d, i, { tutRollIdx = null, dailyRunActive = false, runRandomFn = gbSimGameplayRngFn(), junkieBoss = false } = {}) => {
+         if (tutRollIdx != null && GutterbonesTutorial) {
+             const value = GutterbonesTutorial.valueForSlot(tutRollIdx, i);
+             return {
+@@ -16313,6 +16324,9 @@
+         const [dailyShareBanner, setDailyShareBanner] = useState(null);
+         const [lineupToast, setLineupToast] = useState(null);
+         const [showRecordsPanel, setShowRecordsPanel] = useState(false);
++        const simSeededGameplay = () =>
++            dailyRunActive || (typeof window !== 'undefined' && typeof window.__GB_SIM_GAME_RANDOM__ === 'function');
++        const gameplayRandom = () => (simSeededGameplay() ? runRandomRef.current() : Math.random());
+         const runRandomRef = useRef(() => Math.random());
+         const modifierFlagsRef = useRef({ sacrificeUsed: false, shopInterestRound: null });
+         const sacrificePlayPenaltyRef = useRef(0);
+@@ -18590,7 +18604,12 @@
+                 runRandomRef.current = cfg.rng;
+             } else if (GutterbonesReplay?.personaStartModifiers?.(p.id)?.length) {
+                 setRunModifierIds(GutterbonesReplay.personaStartModifiers(p.id));
+-                runRandomRef.current = () => Math.random();
++                runRandomRef.current = typeof window.__GB_SIM_GAME_RANDOM__ === 'function'
++                    ? window.__GB_SIM_GAME_RANDOM__
++                    : () => Math.random();
++            } else if (typeof window.__GB_SIM_GAME_RANDOM__ === 'function') {
++                setRunModifierIds([]);
++                runRandomRef.current = window.__GB_SIM_GAME_RANDOM__;
+             } else {
+                 setRunModifierIds([]);
+                 runRandomRef.current = () => Math.random();
+@@ -18599,7 +18618,7 @@
+             setTutorialStepIndex(0);
+             tutorialPayoutCountRef.current = 0;
+             if (tutorial && GutterbonesTutorial) GutterbonesTutorial.resetRollCounter();
+-            const arcPickRng = daily ? runRandomRef.current() : Math.random();
++            const arcPickRng = (daily || typeof window.__GB_SIM_GAME_RANDOM__ === 'function') ? runRandomRef.current() : Math.random();
+             const runArcId = tutorial
+                 ? (GutterbonesStory?.DEFAULT_ARC_ID || 'witness')
+                 : (GutterbonesStory?.pickRandomArcId?.(arcPickRng) || GutterbonesStory?.DEFAULT_ARC_ID || 'witness');
+@@ -18955,7 +18974,7 @@
+                 return;
+             }
+             const junkieBoss = activeBoss?.id === 'JUNKIE';
+-            const runRandomFn = () => (dailyRunActive ? runRandomRef.current() : Math.random());
++            const runRandomFn = () => gameplayRandom();
+             const e2eFastDice = typeof window !== 'undefined'
+                 && typeof window.__GB_E2E_QUERY__ === 'function'
+                 && window.__GB_E2E_QUERY__();
+@@ -19062,7 +19081,7 @@
+                     const next = [...prev];
+                     const die = next[idx];
+                     if (!die) return prev;
+-                    const face = die.faces[Math.floor(Math.random() * die.faces.length)];
++                    const face = die.faces[Math.floor(gameplayRandom() * die.faces.length)];
+                     const isStandard = face.type === 'standard';
+                     const RE = typeof GutterbonesRuleExperiments !== 'undefined' ? GutterbonesRuleExperiments : null;
+                     let value = isStandard
+@@ -19162,7 +19181,7 @@
+             setStash(grant);
+             const slot = tutorialActiveRef.current && GutterbonesTutorial
+                 ? GutterbonesTutorial.TUNING.openingSniffSlot
+-                : Math.floor(Math.random() * 5);
++                : Math.floor(gameplayRandom() * 5);
+             rerollBoneSlot(slot, { consumePill: false, silent: true });
+             setOpeningSniffBanner(`FREE OPENING SNIFF — rerolled bone ${slot + 1}. Stash at 25% for programs (does not spend Pills).`);
+             spawnPaperStamp('FREE SNIFF', '#0f766e');
+@@ -19868,8 +19887,8 @@
+             const outcome = GutterbonesGamble.resolveBlueprintFlip({
+                 flowStreak,
+                 gold,
+-                random: Math.random(),
+-                pickBlueprintId: () => pickRandomBlueprintId()
++                random: gbSimGameplayRng(),
++                pickBlueprintId: () => pickRandomBlueprintId(gbSimGameplayRng())
+             });
+             if (balanceObserverActive()) {
+                 window.GutterbonesBalanceObserver.notify((obs) => obs.recordAction({
+@@ -19917,7 +19936,7 @@
+                     tierId,
+                     flowStreak,
+                     gold,
+-                    random: Math.random()
++                    random: gbSimGameplayRng()
+                 });
+                 if (balanceObserverActive()) {
+                     window.GutterbonesBalanceObserver.notify((obs) => obs.recordAction({
+@@ -20072,7 +20091,7 @@
+             setStash(s => s - p.cost);
+             if (p.id === 'SNIFF') {
+                 const free = dice.map((_, i) => i).filter(i => !kept[i]);
+-                rerollBoneSlot(free[Math.floor(Math.random() * free.length)], { consumePill: false, silent: true });
++                rerollBoneSlot(free[Math.floor(gameplayRandom() * free.length)], { consumePill: false, silent: true });
+             }
+             if (p.id === 'BRIBE') setTarget(t => Math.max(25, Math.floor(t * .85)));
+             if (p.id === 'FIX') setDice(prev => prev.map((d,i) => i === 0 || d.faceId ? d : { ...d, value: prev[0].value }));
+@@ -20149,7 +20168,7 @@
+             if (!preservePaths) setSelectedShopPathId(null);
+             const offerTag = nextShopTagRef.current || nextShopTag || 'balanced';
+             setActiveShopTag(offerTag);
+-            const rng = dailyRunActive ? runRandomRef.current : Math.random;
++            const rng = simSeededGameplay() ? runRandomRef.current : Math.random;
+             const faces = Object.values(FACE_DATABASE).filter(face => meta.unlockedFaceIds.includes(face.id) && isShopFaceAvailable(face, meta));
+             const hardware = Object.values(DEVISES).filter(d => meta.unlockedHardwareIds.includes(d.id) && !inventory.some(i => i.id === d.id));
+             const consumablePoolSeed = Object.values(CONSUMABLES).filter(
+@@ -20307,7 +20326,7 @@
+                 if (runExclusiveShopIds.includes('SMELLING_SALTS')) return;
+                 const salts = CONSUMABLES.SMELLING_SALTS;
+                 if (!salts || picks.some((p) => p.id === 'SMELLING_SALTS')) return;
+-                const roll = typeof rng === 'function' ? rng() : Math.random();
++                const roll = typeof rng === 'function' ? rng() : gameplayRandom();
+                 if (roll > 0.55) return;
+                 placeGuarantee(salts, 3);
+             };
+@@ -21003,7 +21022,7 @@
+             if (path.fillStash && path.boss?.id !== 'INFORMANT') setStash(100);
+             if (path.grantRandomConsumable) {
+                 const pool = Object.values(CONSUMABLES);
+-                const drop = pool[Math.floor(Math.random() * pool.length)];
++                const drop = pool[Math.floor(gbSimGameplayRng() * pool.length)];
+                 if (drop) {
+                     setConsumables(prev => [...prev, { ...drop, instanceId: Math.random() }]);
+                     setFixerLine(`Smuggle bonus pocketed: ${drop.name}.`);
+@@ -21042,7 +21061,7 @@
+ 
+         const grantRandomConsumable = () => {
+             const pool = Object.values(CONSUMABLES);
+-            const drop = pool[Math.floor(Math.random() * pool.length)];
++            const drop = pool[Math.floor(gbSimGameplayRng() * pool.length)];
+             if (!drop) return;
+             setConsumables(prev => [...prev, { ...drop, instanceId: Math.random() }]);
+             setFixerLine(`DEV: granted ${drop.name}.`);
