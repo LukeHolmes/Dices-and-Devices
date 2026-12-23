@@ -14,5 +14,7 @@
 | DEF-ACTION-DIVERGENCE-20261211 | Critical | Fixed on #122; B FAIL historical | Window B 32/95 preserved |
 | DEF-PERF-REJECT-20261212 | Medium | Rejected design | Subset-hash optimisation |
 | DEF-M-REPLAY-CERT-20261222 | Critical | PR #134 OPEN | **New** — false-pass paths |
+| DEF-M-SERIAL-REPLICATE-VARIANCE-20261223 | Critical | OPEN | Not in-batch leak; hardening kept |
+| DEF-GAMEPLAY-COSMETIC-RNG-COUPLING-20261223 | Critical | OPEN (proposal) | Gameplay on cosmetic Math.random |
 
 Full columns: `tracker-tabs/Defects.csv`. Gameplay defects remain in `07_Gameplay_Defects/`.
