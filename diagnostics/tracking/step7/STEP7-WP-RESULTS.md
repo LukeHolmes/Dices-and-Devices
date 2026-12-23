@@ -1,7 +1,7 @@
 # Step 7 engineering results
 
 **Branch:** `cursor/step7-balance-engineering-e19f`  
-**Updated:** 2026-12-23 (operator gate + rules RNG coupling) UTC  
+**Updated:** 2026-12-23 (measure patch v2 + gate) UTC  
 **index.html:** unchanged vs `main`
 
 ## Verified
@@ -14,8 +14,10 @@
 | **test:fast carve-targets** | **2/2 pass** standalone (`tests/sim-wp3-carve-targets.test.cjs`) | `/opt/cursor/artifacts/test-carve-targets-alone.log` |
 | **test:fast on `main` @ `04ab519`** | **238/240**; same two CARVING tests fail | `test-fast-main-04ab519-evidence.log` |
 | **DEF-M-SERIAL-REPLICATE-VARIANCE** | **OPEN** — **not** in-batch leak (operator separate-proc **3/3** unique); hardening kept | `defects/DEF-M-SERIAL-REPLICATE-VARIANCE-20261223.md` |
-| **DEF-GAMEPLAY-COSMETIC-RNG-COUPLING** | **OPEN** — proposal only; gameplay uses cosmetic `Math.random` stream | `defects/DEF-GAMEPLAY-COSMETIC-RNG-COUPLING-20261223.md` |
-| **Rules bisect tooling** | Added `rules-replay-parity.cjs` / `rules-replay-bisect.cjs` | `step7/RULES-RNG-BISECT-20261223.md` |
+| **DEF-GAMEPLAY-COSMETIC-RNG-COUPLING** | **OPEN** — daily bypass sites documented; production proposal | `defects/DEF-GAMEPLAY-COSMETIC-RNG-COUPLING-20261223.md` |
+| **Measure patch v2** | `main-04ab519-sim-rng-measure-v2.patch` sha `f33e1bf6…`; guard test | `tests/measure-rng-patch-guard.test.cjs`, `MEASURE_PATCH_SHA256SUMS.txt` |
+| **Gate v2 parity** | **FAIL** cloud 2026-12-23 — sep rid0/45 **2/3 unique**; batch rid **3/6** **2/5**; rid **0/4** **1/5** | `step7/gate-v2-parity-report.json`, `/opt/cursor/artifacts/gate-v2-parity.log` |
+| **Rules bisect tooling** | `rules-replay-parity.cjs` / `rules-replay-bisect.cjs` | `step7/RULES-RNG-BISECT-20261223.md` |
 | **Replicate isolation harness** | **Hardening retained** (subprocess per replicate, browser/job) | `scripts/diagnostics/diagnostics-batch.cjs` |
 | **Bisect harness mitigations** | Partial (pump, seed-0 shim, CDN fixture optional) | `runs/BISECT-FIX-RID0-X5.csv` |
 | **WP4 matrix** | **FAIL** — see below | `step7/wp4/wp4-determinism-report.json`, `runs/STEP7-WP4-*` |
@@ -47,11 +49,9 @@ Four batches committed under `diagnostics/tracking/runs/STEP7-WP4-*`:
 
 **Dec-22 control:** rid **45** **3/3 identical** on rules **`11e57e6`** + harness **`dfc5b82`**.
 
-**Leading mechanism:** gameplay paths call `Math.random()` while harness seeds that stream as **cosmetic**; visuals (e.g. **`CashRain`** in PLAY on payout **f1ed07d**, ~`index.html` 12688–12690 / 24350) shift draw order before gameplay calls (~19065, ~19165). Suspected merges: **#124 WP6**, WPB ledger/rain, WP3b die FX. Full proposal: **DEF-GAMEPLAY-COSMETIC-RNG-COUPLING**.
+**Classification:** Non-daily runs intentionally use `Math.random` for gameplay. **Daily / sim** must use `runRandomRef`; sites **19065, 19165, 20075**, gamble/shop module defaults, etc. **bypass** daily replay. Under shim, those calls hit the **cosmetic** stream — visuals reorder draws.
 
-**Operator bisect:** `node scripts/diagnostics/rules-replay-parity.cjs --commit=<sha> --runs=3 --rid=45` over `11e57e6..04ab519` (`index.html`). Cloud bisect **flaky** — certify on operator host.
-
-**WP4 / WP5 / WP8 / 1k:** blocked until gameplay RNG fix or certified measure patch; no `index.html` on this branch.
+**Measurement v2:** Patched worktree; `measure_patch_sha256` on every CSV row. **Gate FAIL** (2026-12-23 cloud): separate rid **0/45** each **2/3** unique; batch rid **0/4** **1/5** OK, rid **3/6** **2/5**. **WP4/WP5/WP8 not run** (**no 1k** without approval). Trace artifact: `/opt/cursor/artifacts/trace-r0-v2-measure.json`.
 
 ## Hypothesis / not certified
 

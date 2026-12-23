@@ -2,61 +2,48 @@
 
 | Field | Value |
 |-------|-------|
-| **Class** | Measurement (symptom); **root cause → gameplay** (see DEF-GAMEPLAY-COSMETIC-RNG-COUPLING) |
+| **Class** | Measurement symptom; **root cause:** gameplay draws on global `Math.random` shared with cosmetic / timing-dependent draws under harness shim |
 | **Severity** | Critical |
-| **Status** | OPEN — batch isolation **retained as hardening**; **root cause not in-batch leak** |
-| **Blocks** | WP5 certification, baseline 1k until gameplay RNG decoupling or full measure patch |
+| **Status** | OPEN — v2 patch + guard landed; **cloud gate FAIL** (intermittent cross-process flake remains) |
+| **Blocks** | WP5 / WP8 / 1k until v2 gate green |
 
 ## Summary
 
-Serial and single-batch replicate **variance** (distinct `replay_digest` per replicate) was investigated under `SIM_SEED_GAME=1` / `SIM_NODE_PACED=1`. Hypothesis: state leaking between replicates in one `diagnostics-batch.cjs` process.
+Replicate **variance** (`replay_digest` differs across identical rid/seed/policy configs) was investigated under `SIM_SEED_GAME=1`. **In-batch harness leak ruled out** (operator separate-process gate). Under the shim, **`Math.random` is cosmetic** while several **gameplay** paths still call it directly, so **visual consumers** (CashRain, particles, timing) **reorder** cosmetic draws and change outcomes.
 
-**Operator gate (2025-12-23, `main` @ `04ab519`, rules `7d649ef` family, separate `--replicate=1` processes):**
+## Operator gate (2025-12-23)
 
-| rid | ×3 separate processes | Result |
-|-----|----------------------|--------|
-| 0 | 3 independent CLIs | **3/3 unique** (max_round 9/9/8; steps 655/335/408) |
-| 45 | 3 independent CLIs | **3/3 unique** (max_round 6/8/7; steps 185/504/276) |
+| Configuration | rid 0 ×3 separate | rid 45 ×3 separate |
+|---------------|-----------------|------------------|
+| `main` @ `04ab519`, unpatch rules | **3/3 unique** | **3/3 unique** |
 
-⇒ Variance persists **without** batch coupling. **In-batch leak is not the root cause** (may still contribute on some hosts; subprocess-per-replicate + per-job browser **kept** as hardening).
+**Dec-22 control:** rid **45** **3/3 identical** on rules **`11e57e6`** + harness **`dfc5b82`** (daily/replay-consistent rules pin).
 
-**Dec-22 control (operator):** rid **45** **3/3 identical** (BUST r7, 363 steps, gold 161) on rules **`11e57e6`** + harness **`dfc5b82`** (also on rules `64502f5`). Regression aligns with **rules (`index.html`) changes after `11e57e6`**, not measurement batch structure.
+## Root cause (engineering)
 
-## Harness hardening (kept)
+1. **Harness:** `Math.random` → seeded **cosmetic** stream; gameplay intended via **`__GB_SIM_GAME_RANDOM__`** / `runRandomRef` (daily).
+2. **Rules (`index.html`):** Gameplay sites still use **`Math.random()`** — see **DEF-GAMEPLAY-COSMETIC-RNG-COUPLING** table (19065, 19165, 20075, 18602 non-daily, 18958, shop/gamble module defaults, consumable pools, etc.).
+3. **Visual work** changes **when** cosmetic `Math.random` runs relative to those calls (e.g. **CashRain** in PLAY on payout).
 
-`scripts/diagnostics/diagnostics-batch.cjs`:
+**Not root cause:** subprocess/browser sharing in one batch (kept as **hardening** only).
 
-- One Chromium per job; storage clear init script.
-- Default **subprocess per replicate** when `--replicate > 1` (`subprocessReplicateIsolation: true`). Opt out: `SIM_SUBPROCESS_REPLICATE=0`.
-- `SIM_CDN_FIXTURE_DIR=0` disables auto local CDN fixture.
+## Measurement fix (no production `index.html`)
 
-## Root cause (current engineering view)
+| Item | Detail |
+|------|--------|
+| Patch | `main-04ab519-sim-rng-measure-v2.patch` (sha256 `f33e1bf6…9afe`) |
+| Baseline | `main-measure` → `.worktrees/main-measure-v2` |
+| Provenance | CSV `measure_patch_sha256` on every row |
+| Guard | `tests/measure-rng-patch-guard.test.cjs` |
+| Gate | `scripts/diagnostics/gate-measure-v2-parity.cjs` |
 
-**Gameplay decisions coupled to the cosmetic `Math.random` stream** while visuals (e.g. **`CashRain`** in PLAY on payout, ledger canvas, die FX) consume that stream at variable times. See **DEF-GAMEPLAY-COSMETIC-RNG-COUPLING-20261223.md** (proposal; no `index.html` edit on this branch).
+## Historical batches
 
-**Note on commit range:** Bisect rules on **`11e57e6..04ab519`** (`index.html`, 75 commits). `7d649ef` is **older than** `11e57e6`; `R-main` label pins it but **`main-measure`** serves HEAD rules.
-
-## Evidence (cloud / prior)
-
-| Batch / check | Result |
-|---------------|--------|
-| `STEP7-RID0-REPLICATE-20261223T0111Z` | rid 0 ×5 one batch → 5/5 unique |
-| `LEAK-TEST-SEP-{1,2,3}` | separate proc rid 0 → 3/3 unique (cloud) |
-| `rules-replay-parity` @ `11e57e6` | unstable 1–2 unique on cloud (operator differs) |
-
-## Historical datasets possibly affected
-
-Batches with `--replicate>1` **before** subprocess isolation may mix harness coupling with true gameplay variance. **Do not rewrite CSVs.** See prior table in git history or `STEP7-WP-RESULTS.md` (25 files listed 2025-12-23).
-
-Any batch interpreting within-rid spread as **gameplay** without fixing RNG coupling should be treated as **inconclusive**.
+Pre-v2 and pre-subprocess batches may mix harness coupling with true rules coupling — **do not rewrite CSVs**. Treat within-rid spread as **inconclusive** unless `measure_patch_sha256` matches v2 and gate passed on same host.
 
 ## Next steps
 
-1. Operator: rules bisect `11e57e6..04ab519` with `rules-replay-parity.cjs` on host where `11e57e6` is stable identical.
-2. Land **gameplay RNG decoupling** (production `index.html`) or certified extended measure patch — proposal in DEF-GAMEPLAY-COSMETIC-RNG-COUPLING.
-3. Re-run operator gate → WP4 → WP5 → WP8 → 1k.
-
-## Disposition
-
-- **DEF-M** stays open as tracking ID; classification is **honest**: player-impacting if cosmetic stream drives gameplay.
-- **No `index.html` changes** on Step 7 engineering branch for this line of work.
+1. **2026-12-23 cloud gate:** v2 patch sha on all rows; **FAIL** rid0/45 sep (2/3 unique each); batch rid0/4 **1/5**; rid3/6 **2/5**. Paired trace rid0×2: identical step traces; intermittent `actions_sha256` / digest split (e.g. `GATE-V2-r0-sep2`) with **matching** `rng_sha256` → pursue timing-gated divergence (`trace-divergence.cjs`, per-step traces).
+2. Re-run **gate-measure-v2-parity** on operator host; bisect remaining coupling if flake persists.
+3. **WP4** → **WP5** (strict validator, rids 0–54 & 60–99, never 55–59) → **WP8** 10-run smoke. **No 1k** without explicit approval.
+4. Production: daily gameplay RNG wiring per **DEF-GAMEPLAY-COSMETIC-RNG-COUPLING** proposal.
