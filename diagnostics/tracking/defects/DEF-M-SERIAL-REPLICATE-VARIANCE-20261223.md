@@ -4,7 +4,7 @@
 |-------|-------|
 | **Class** | Measurement symptom; **root cause:** gameplay draws on global `Math.random` shared with cosmetic / timing-dependent draws under harness shim |
 | **Severity** | Critical |
-| **Status** | OPEN — v2 patch + guard landed; **cloud gate FAIL** (intermittent cross-process flake remains) |
+| **Status** | OPEN — **v2 gate PASS** on cloud after timing-settle harness fix; production daily RNG still proposal |
 | **Blocks** | WP5 / WP8 / 1k until v2 gate green |
 
 ## Summary
@@ -43,7 +43,8 @@ Pre-v2 and pre-subprocess batches may mix harness coupling with true rules coupl
 
 ## Next steps
 
-1. **2026-12-23 cloud gate:** v2 patch sha on all rows; **FAIL** rid0/45 sep (2/3 unique each); batch rid0/4 **1/5**; rid3/6 **2/5**. Paired trace rid0×2: identical step traces; intermittent `actions_sha256` / digest split (e.g. `GATE-V2-r0-sep2`) with **matching** `rng_sha256` → pursue timing-gated divergence (`trace-divergence.cjs`, per-step traces).
-2. Re-run **gate-measure-v2-parity** on operator host; bisect remaining coupling if flake persists.
-3. **WP4** → **WP5** (strict validator, rids 0–54 & 60–99, never 55–59) → **WP8** 10-run smoke. **No 1k** without explicit approval.
-4. Production: daily gameplay RNG wiring per **DEF-GAMEPLAY-COSMETIC-RNG-COUPLING** proposal.
+1. **Root cause (confirmed):** timing-gated bot steps at bust (`recoverLastHand` vs async `RAP_SHEET`) and transition waits shifting trace row indices; same `rng_sha256`, divergent `actions_sha256`. See `step7/DIVERGENCE-RID0-20261223.md`.
+2. **Harness fix:** `playTransitionPending` (incl. `payoutInputLock`), bust phase wait, abandoned wait-only trace rows, fingerprint uses trace **row index** (`run-results-csv.cjs`).
+3. **2026-12-23 re-gate:** `GATE-V2-2026-12-23T1109` **PASS** (rid 0/45 sep + batch 0/3/4/6). Report: `gate-v2-parity-report.json`.
+4. **WP4** → **WP5** (strict validator, rids 0–54 & 60–99, never 55–59) → **WP8** smoke in progress on cloud. **No 1k** without explicit approval.
+5. Production: daily gameplay RNG wiring per **DEF-GAMEPLAY-COSMETIC-RNG-COUPLING** proposal.

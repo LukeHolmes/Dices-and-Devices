@@ -1,7 +1,7 @@
 # Step 7 engineering results
 
 **Branch:** `cursor/step7-balance-engineering-e19f`  
-**Updated:** 2026-12-23 (measure patch v2 + gate) UTC  
+**Updated:** 2026-12-23 (timing settle fix + gate PASS) UTC  
 **index.html:** unchanged vs `main`
 
 ## Verified
@@ -16,7 +16,9 @@
 | **DEF-M-SERIAL-REPLICATE-VARIANCE** | **OPEN** — **not** in-batch leak (operator separate-proc **3/3** unique); hardening kept | `defects/DEF-M-SERIAL-REPLICATE-VARIANCE-20261223.md` |
 | **DEF-GAMEPLAY-COSMETIC-RNG-COUPLING** | **OPEN** — daily bypass sites documented; production proposal | `defects/DEF-GAMEPLAY-COSMETIC-RNG-COUPLING-20261223.md` |
 | **Measure patch v2** | `main-04ab519-sim-rng-measure-v2.patch` sha `f33e1bf6…`; guard test | `tests/measure-rng-patch-guard.test.cjs`, `MEASURE_PATCH_SHA256SUMS.txt` |
-| **Gate v2 parity** | **FAIL** cloud 2026-12-23 — sep rid0/45 **2/3 unique**; batch rid **3/6** **2/5**; rid **0/4** **1/5** | `step7/gate-v2-parity-report.json`, `/opt/cursor/artifacts/gate-v2-parity.log` |
+| **Gate v2 parity** | **PASS** cloud `GATE-V2-2026-12-23T1109` — rid **0/45** sep **1/3**; batch **0/3/4/6** **1/5** each | `step7/gate-v2-parity-report.json` |
+| **Timing settle fix** | Bust-wait, `payoutInputLock`/overlay quiescence, abandoned wait steps, trace-index fingerprints | `tests/sim/in-page-bot.js`, `DIVERGENCE-RID0-20261223.md` |
+| **WP4** | **RUNNING** on cloud post-gate | `/opt/cursor/artifacts/step7-wp4-new.log` |
 | **Rules bisect tooling** | `rules-replay-parity.cjs` / `rules-replay-bisect.cjs` | `step7/RULES-RNG-BISECT-20261223.md` |
 | **Replicate isolation harness** | **Hardening retained** (subprocess per replicate, browser/job) | `scripts/diagnostics/diagnostics-batch.cjs` |
 | **Bisect harness mitigations** | Partial (pump, seed-0 shim, CDN fixture optional) | `runs/BISECT-FIX-RID0-X5.csv` |
@@ -51,7 +53,7 @@ Four batches committed under `diagnostics/tracking/runs/STEP7-WP4-*`:
 
 **Classification:** Non-daily runs intentionally use `Math.random` for gameplay. **Daily / sim** must use `runRandomRef`; sites **19065, 19165, 20075**, gamble/shop module defaults, etc. **bypass** daily replay. Under shim, those calls hit the **cosmetic** stream — visuals reorder draws.
 
-**Measurement v2:** Patched worktree; `measure_patch_sha256` on every CSV row. **Gate FAIL** (2026-12-23 cloud): separate rid **0/45** each **2/3** unique; batch rid **0/4** **1/5** OK, rid **3/6** **2/5**. **WP4/WP5/WP8 not run** (**no 1k** without approval). Trace artifact: `/opt/cursor/artifacts/trace-r0-v2-measure.json`.
+**Measurement v2:** Patched worktree + harness timing settle (no rules edits). **Gate PASS** 2026-12-23 after fixing bust-transition wait and trace fingerprint indexing. **WP4 in flight** → WP5 → WP8 smoke (**no 1k** without approval).
 
 ## Hypothesis / not certified
 

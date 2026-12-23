@@ -9,7 +9,7 @@
 5. **DEF-GAMEPLAY-COSMETIC-RNG-COUPLING** — OPEN; daily bypass sites listed; production proposal only.
 6. **Measure patch v2** — `main-04ab519-sim-rng-measure-v2.patch` + sha in `measure_patch_sha256` + `MEASURE_PATCH_SHA256SUMS.txt`.
 7. **Guard test** — `tests/measure-rng-patch-guard.test.cjs` (in `test:fast`).
-8. **Gate v2** — **FAIL** (cloud): rid **45/0** separate **2/3** unique; batch rid **0/4** pass **1/5**; rid **3/6** fail **2/5**. Trace rid0×2 patched: **identical** 47-step action/state trail; `actions_sha256` still flakes across processes → timing/boot coupling suspected. Evidence: `/opt/cursor/artifacts/gate-v2-parity.log`, `trace-r0-v2-measure.json`.
-9. **WP4** — **blocked** until gate green (or operator host re-cert).
+8. **Gate v2** — **PASS** `GATE-V2-2026-12-23T1109` (cloud re-run with stamped batch ids). Divergence write-up: `DIVERGENCE-RID0-20261223.md`.
+9. **WP4** — **in flight** (`step7-wp4-determinism.cjs` on cloud).
 10. **WP5** — after WP4; strict validator; rids **0–54 & 60–99**; **never 55–59**.
 11. **WP8** — 10-run smoke only after WP5; **1k not run** without Luke approval.
