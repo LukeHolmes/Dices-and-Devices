@@ -8077,6 +8077,21 @@
         box-shadow: none !important;
     }
 
+    /* ===== WP15 (tablet shop, CSS only): 768-1023px portrait. Compact the offer cards so the second-row BUY buttons sit clear above the NEXT JOB header at 768x1024. ===== */
+    @media (min-width: 768px) and (max-width: 1023px) and (min-height: 900px) {
+      #root-gutterbones[data-phase="SHOP"] .shop-item-card :is([data-layout-key="shop-inspect-offer"], [data-layout-key="shop-intel-button"]) { min-height: 1.6rem !important; height: 1.6rem !important; }
+      #root-gutterbones[data-phase="SHOP"] .shop-item-card .shop-item-card__inner > .flex { margin-bottom: 0.1rem !important; }
+      #root-gutterbones[data-phase="SHOP"] .shop-item-card .shop-item-card__inner { padding-top: 0.2rem !important; padding-bottom: 0.25rem !important; }
+      #root-gutterbones[data-phase="SHOP"] .shop-item-card .w-10.h-10 { width: 2.1rem !important; height: 2.1rem !important; }
+      #root-gutterbones[data-phase="SHOP"] .shop-item-card .item-art-tile { height: 2.1rem !important; width: 2.1rem !important; }
+      #root-gutterbones[data-phase="SHOP"] .shop-item-card .item-art-tile__img { max-height: 1.9rem !important; }
+      #root-gutterbones[data-phase="SHOP"] .shop-item-card [data-layout-key="shop-buy-button"] { min-height: 2.1rem !important; padding-top: 0.2rem !important; padding-bottom: 0.2rem !important; }
+      #root-gutterbones[data-phase="SHOP"] [data-layout-key="shop-items-panel"] { row-gap: 0.2rem !important; }
+      #root-gutterbones[data-phase="SHOP"] .shop-item-card { margin-bottom: 0 !important; }
+      /* WP15: let the offer list scroll far enough that the last-row card bottoms clear the NEXT JOB header at scroll end. */
+      #root-gutterbones[data-phase="SHOP"] [data-layout-key="shop-items-panel"] { padding-bottom: 2rem !important; }
+    }
+
     @media (min-width: 768px) {
         #root-gutterbones[data-phase="SHOP"] .shop-section-header__label {
             font-size: 13px !important;
