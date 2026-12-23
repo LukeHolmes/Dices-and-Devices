@@ -1,7 +1,7 @@
 # Step 7 engineering results
 
 **Branch:** `cursor/step7-balance-engineering-e19f`  
-**Updated:** 2026-12-23 (replicate isolation harness) UTC  
+**Updated:** 2026-12-23 (operator gate + rules RNG coupling) UTC  
 **index.html:** unchanged vs `main`
 
 ## Verified
@@ -13,8 +13,11 @@
 | **WP3** | **VERIFIED reject** — combined pump 0/8 fingerprint parity; legacy default restored | `step7/wp3/wp3-pump-benchmark.json` |
 | **test:fast carve-targets** | **2/2 pass** standalone (`tests/sim-wp3-carve-targets.test.cjs`) | `/opt/cursor/artifacts/test-carve-targets-alone.log` |
 | **test:fast on `main` @ `04ab519`** | **238/240**; same two CARVING tests fail | `test-fast-main-04ab519-evidence.log` |
-| **DEF-M-SERIAL-REPLICATE-VARIANCE** | **OPEN** — rid 0 ×5 → **5/5** unique; **`main` `04ab519` also 5/5** (not Step-7-only) | `defects/DEF-M-SERIAL-REPLICATE-VARIANCE-20261223.md`, `runs/BISECT-MAIN-04ab519-RID0-X5.csv` |
-| **Bisect harness mitigations** | **Applied; parity still 5/5** on cloud VM | `runs/BISECT-FIX-RID0-X5.csv`, log `/opt/cursor/artifacts/bisect-fix-rid0-x5.log` |
+| **DEF-M-SERIAL-REPLICATE-VARIANCE** | **OPEN** — **not** in-batch leak (operator separate-proc **3/3** unique); hardening kept | `defects/DEF-M-SERIAL-REPLICATE-VARIANCE-20261223.md` |
+| **DEF-GAMEPLAY-COSMETIC-RNG-COUPLING** | **OPEN** — proposal only; gameplay uses cosmetic `Math.random` stream | `defects/DEF-GAMEPLAY-COSMETIC-RNG-COUPLING-20261223.md` |
+| **Rules bisect tooling** | Added `rules-replay-parity.cjs` / `rules-replay-bisect.cjs` | `step7/RULES-RNG-BISECT-20261223.md` |
+| **Replicate isolation harness** | **Hardening retained** (subprocess per replicate, browser/job) | `scripts/diagnostics/diagnostics-batch.cjs` |
+| **Bisect harness mitigations** | Partial (pump, seed-0 shim, CDN fixture optional) | `runs/BISECT-FIX-RID0-X5.csv` |
 | **WP4 matrix** | **FAIL** — see below | `step7/wp4/wp4-determinism-report.json`, `runs/STEP7-WP4-*` |
 
 ## WP4 determinism (completed this run)
@@ -37,6 +40,18 @@ Four batches committed under `diagnostics/tracking/runs/STEP7-WP4-*`:
 | Serial vs parallel eight-worker (8 keys) | **FAIL** | 8/8 |
 
 **Disposition:** WP5 and WP8 1k **not run** (gates failed + DEF-M-SERIAL-REPLICATE-VARIANCE).
+
+## Operator gate + rules RNG (2025-12-23)
+
+**Separate `--replicate=1` (operator, `04ab519` / `7d649ef` rules):** rid **0** ×3 and rid **45** ×3 → **3/3 unique** each. In-batch leak **ruled out** as root cause; subprocess/browser isolation **kept**.
+
+**Dec-22 control:** rid **45** **3/3 identical** on rules **`11e57e6`** + harness **`dfc5b82`**.
+
+**Leading mechanism:** gameplay paths call `Math.random()` while harness seeds that stream as **cosmetic**; visuals (e.g. **`CashRain`** in PLAY on payout **f1ed07d**, ~`index.html` 12688–12690 / 24350) shift draw order before gameplay calls (~19065, ~19165). Suspected merges: **#124 WP6**, WPB ledger/rain, WP3b die FX. Full proposal: **DEF-GAMEPLAY-COSMETIC-RNG-COUPLING**.
+
+**Operator bisect:** `node scripts/diagnostics/rules-replay-parity.cjs --commit=<sha> --runs=3 --rid=45` over `11e57e6..04ab519` (`index.html`). Cloud bisect **flaky** — certify on operator host.
+
+**WP4 / WP5 / WP8 / 1k:** blocked until gameplay RNG fix or certified measure patch; no `index.html` on this branch.
 
 ## Hypothesis / not certified
 

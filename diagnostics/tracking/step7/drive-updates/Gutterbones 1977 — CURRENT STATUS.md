@@ -15,7 +15,7 @@ Step 7 engineering is executing on branch `cursor/step7-balance-engineering-e19f
 
 **Boot / BAL-016:** `KI-009` / `DEF-SIM-BOOT` described a regression on the Step 2 branch (`normaliseSeed` in page scope). **`main` at `04ab519` inlines seed normalisation** in `prepareSimRunStart` (no Node helper in `page.evaluate`). Treat boot failure as **closed on main**; retain the defect write-up as historical context for PR #122 history.
 
-**Certification disposition:** Window **A VOID** (schema drift; quarantined rows). Window **B FAIL** (**32/95** historical, pre–decision-transaction). **WP4 FAIL** (2026-12-23). **DEF-M-SERIAL-REPLICATE-VARIANCE** bisect: **`main` `04ab519` also 5/5** unique on cloud VM (not Step-7-only); harness mitigations landed, parity still open. **WP5 / WP8 not run.**
+**Certification disposition:** Window **A VOID** / **B FAIL** historical preserved. **WP4 FAIL** (2026-12-23). **DEF-M:** operator **separate-process** gate (**rid 0/45 ×3 → 3/3 unique**) rules out in-batch leak as root cause; batch subprocess isolation **kept**. **DEF-GAMEPLAY-COSMETIC-RNG-COUPLING:** gameplay still calls `Math.random()` on harness **cosmetic** stream; visuals (e.g. **CashRain** in PLAY) shift draw order — suspected **rules** regression `11e57e6` → `04ab519` (Dec-22 rid **45** identical on `11e57e6` + `dfc5b82`). **WP5 / WP8 / 1k blocked**; no `index.html` on Step 7 branch.
 
 Register snapshot (unchanged counts, 45 tasks): **16 VERIFIED**, **11 NOT STARTED**, **6 BLOCKED**, **5 READY FOR APPROVAL**, **2 FAILED**, **1** each **MERGED**, **SUPERSEDED**, **DEFERRED**, **IMPLEMENTED — UNVERIFIED**, **IN PROGRESS**.
 
