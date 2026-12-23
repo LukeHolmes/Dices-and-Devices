@@ -451,6 +451,9 @@ async function runOneGame(
   const gameDrawLog = useClock
     ? await page.evaluate(() => (window.__GB_SIM_GAME_DRAW_LOG__ || []).slice())
     : [];
+  const profile = useClock
+    ? await page.evaluate(() => window.__GB_SIM_PROFILE__ || null)
+    : null;
   const telem = await page.evaluate(() => {
     const st = window.__GB_E2E__?.getState?.() || {};
     const hands = (window.__GB_SIM_TELEM__ && window.__GB_SIM_TELEM__.hands) || [];
@@ -474,7 +477,7 @@ async function runOneGame(
       bossEnters: window.__GB_SIM_TELEM__?.bossEnters || {},
     };
   });
-  return { rid, viewport: viewport.name, ...result, telem, stepTrace, gameDrawLog };
+  return { rid, viewport: viewport.name, ...result, telem, stepTrace, gameDrawLog, profile };
 }
 
 function classifyFailures(results, maxSteps) {

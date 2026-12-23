@@ -1,5 +1,7 @@
 "use strict";
 
+const { normaliseSeed } = require("./measurement-provenance.cjs");
+
 const SIM_VIRTUAL_STEP_MS = Number(process.env.SIM_VIRTUAL_STEP_MS || 16);
 
 function clockModeActive() {
@@ -203,7 +205,12 @@ async function prepareSimRunStart(page, gameSeed) {
     e2e.__simStartWrapped = true;
     e2e.startNewRun = function simWrappedStartNewRun() {
       if (typeof window.__GB_SIM_UNLOCK_GAME_RNG__ === "function") {
-        window.__GB_SIM_GAME_SEED__ = (Number(seed) || 1) >>> 0;
+        // NOTE: this function body runs *inside the page*. It must not reference any
+        // Node-scope helper — a `normaliseSeed(seed)` call here produced
+        // "ReferenceError: normaliseSeed is not defined" and made every run boot_failed
+        // (BAL-016, 2026-12-11). Keep the normalisation inline.
+        const n = Number(seed);
+        window.__GB_SIM_GAME_SEED__ = (Number.isFinite(n) && n >= 0 && n <= 0xffffffff) ? (n >>> 0) : 1;
         window.__GB_SIM_UNLOCK_GAME_RNG__();
         if (typeof window.__GB_SIM_RESET_COSMETIC_STREAM__ === "function") {
           window.__GB_SIM_RESET_COSMETIC_STREAM__();

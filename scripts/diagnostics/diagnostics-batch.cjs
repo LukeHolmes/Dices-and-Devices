@@ -13,6 +13,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
+const { makeRunId, makeAttemptId } = require("../../tests/sim/measurement-provenance.cjs");
 
 const ROOT = path.join(__dirname, "../..");
 const TRACKING_DIR = path.join(ROOT, "diagnostics/tracking");
@@ -27,7 +28,10 @@ const {
 const {
   appendRunRows,
   blankMetricsRow,
+  assertNewBatchOutput,
+  makeBatchId,
   digestRunResult,
+  replayFingerprint,
   normalizeRunOutcome,
 } = require(path.join(ROOT, "tests/helpers/run-results-csv.cjs"));
 const { buildTelemSidecarLine } = require(path.join(ROOT, "scripts/telem-sidecar.cjs"));
@@ -263,6 +267,7 @@ async function runRidWindow({
   const server = await startServer(0, rulesRoot);
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
   const { chromium } = require("playwright");
+  require(path.join(ROOT, "tests/sim/cdn-fixture.cjs")).installCdnFixture(chromium);
   const browser = await chromium.launch({ headless: true });
 
   const jobs = buildRidWindows(rids, replicate).map((j) => ({
@@ -326,15 +331,21 @@ function rowsFromResults({
   batchId,
   harnessSha,
   policySha,
+  attemptId,
 }) {
   const diagnosticsSha = harnessSha;
+  // PROV-05: the rules measurement patch is content-addressed, not assumed.
+  const measurePatchSha = process.env.SIM_MEASURE_PATCH_SHA256 || "";
   return results.map((r) => {
     const norm = normalizeRunOutcome(r, { budgetMaxSteps: args.maxSteps });
     const outcome = norm.outcome || r.outcome || (r.stuck ? "STUCK" : "ERROR");
+    const replayFp = replayFingerprint(r);
     const digest = digestRunResult({ ...r, outcome });
     const linkObs = r.telem?.linkObserver;
     return blankMetricsRow({
-      run_id: `${batchId}-${r.rid}-r${r.replicateIndex ?? 0}`,
+      run_id: makeRunId(batchId, r.rid, r.replicateIndex ?? 0),
+      attempt_id: attemptId,
+      measure_patch_sha256: measurePatchSha,
       batch_id: batchId,
       experiment_id: args.experimentId,
       job_id: args.jobId,
@@ -369,10 +380,14 @@ function rowsFromResults({
       wins_flag: outcome === "WIN" ? "1" : "0",
       stuck_flag: norm.stuck_flag || (r.stuck ? "1" : "0"),
       measurement_valid: norm.measurement_valid,
-      measurement_notes: norm.measurement_notes || "",
+      measurement_notes: [norm.measurement_notes || "", r.reason ? `reason=${r.reason}` : "", r.detail ? `detail=${r.detail}` : ""]
+        .filter(Boolean).join(" | ").slice(0, 900),
       organic_link_count: linkObs?.organicLinkCount ?? "",
       chain_depth_peak: linkObs?.chainDepthPeak ?? "",
       replay_digest: digest,
+      actions_sha256: replayFp.actions,
+      rng_sha256: replayFp.rng,
+      checkpoints_sha256: replayFp.checkpoints,
       evidence_path: rulesRoot,
       runner_host: os.hostname(),
       os: `${os.platform()}-${os.release()}`,
@@ -431,9 +446,11 @@ async function main() {
   }
   const rulesRoot = ensureRulesRoot(args.baseline, args.root, args.worktreeAuto);
   const batchId = args.batchId
-    || `batch-${args.baseline}-${new Date().toISOString().replace(/[:.]/g, "-")}`;
+    || makeBatchId(`batch-${args.baseline}`, makeAttemptId({ nonce: args.baseline }));
   const harnessSha = harnessCommit();
   const policySha = policyCommit();
+  // PROV-04 / WP6: one attempt id per batch execution, shared by every row and the output sidecar.
+  const attemptId = makeAttemptId({ nonce: batchId });
 
   const plan = {
     batchId,
@@ -482,6 +499,12 @@ async function main() {
   Object.assign(process.env, prevEnv);
 
   const csvPath = path.join(RUNS_DIR, `${batchId}.csv`);
+  // WP6: refuse to write into an existing batch identity unless an explicit resume is validated.
+  assertNewBatchOutput(csvPath, {
+    batchId,
+    attemptId,
+    resume: args.resume === true || args.resume === "1",
+  });
   const rows = rowsFromResults({
     results: allResults,
     args,
@@ -490,8 +513,29 @@ async function main() {
     batchId,
     harnessSha,
     policySha,
+    attemptId,
   });
   appendRunRows(csvPath, rows);
+
+  // Optional per-run trace dump for causal-divergence analysis (WP1). Off unless asked for.
+  if (process.env.SIM_TRACE_OUT) {
+    const traceDir = path.resolve(process.env.SIM_TRACE_OUT);
+    fs.mkdirSync(traceDir, { recursive: true });
+    for (const r of allResults) {
+      const file = path.join(traceDir, `${batchId}-rid${r.rid}-r${r.replicateIndex ?? 0}.json`);
+      fs.writeFileSync(file, JSON.stringify({
+        rid: r.rid,
+        attempt_id: attemptId,
+        outcome: r.outcome,
+        steps: r.steps,
+        wall_ms: r.wallMs || null,
+        reason: r.reason || null,
+        profile: r.profile || null,
+        trace: r.stepTrace || [],
+        drawCount: (r.gameDrawLog || []).length,
+      }, null, 2) + "\n", "utf8");
+    }
+  }
 
   const telemPath = path.join(RUNS_DIR, `${batchId}.telem-v2.jsonl`);
   const capDefault = baselineMeta.scoringVariant === "F2_REVERT" ? 2.5 : 3;
