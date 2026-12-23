@@ -8092,6 +8092,105 @@
       #root-gutterbones[data-phase="SHOP"] [data-layout-key="shop-items-panel"] { padding-bottom: 2rem !important; }
     }
 
+    /* ===== WP16-1 VD-24 (lineup, CSS only): locked persona cards read as desaturated mugshots instead of dark ghosts; existing LOCKED label becomes a stamp in the top-left corner; unlock price moves to a corner tag clear of the N.Y.P.D. name band. ===== */
+    #root-gutterbones .lineup-persona-card:disabled {
+        opacity: 1 !important;
+        filter: none !important;
+    }
+    #root-gutterbones .lineup-persona-card:disabled > .lineup-portrait {
+        filter: grayscale(1) sepia(0.3) contrast(1.04) brightness(0.96);
+    }
+    #root-gutterbones .lineup-persona-card:disabled > :not(.lineup-portrait):not(.absolute) {
+        opacity: 0.78;
+    }
+    #root-gutterbones .lineup-persona-card:disabled > div.absolute.inset-0 {
+        background-color: transparent !important;
+        display: block !important;
+        padding: 0 !important;
+    }
+    /* WP16: LOCKED stamp in the card's top-left corner, mirroring the price tag top-right. */
+    #root-gutterbones .lineup-persona-card:disabled > div.absolute.inset-0 > div:first-child {
+        position: absolute;
+        left: 0.3rem;
+        top: 0.3rem;
+        transform: rotate(-6deg);
+        margin: 0 !important;
+        padding: 0.05rem 0.35rem 0.1rem;
+        border: 2px solid #9d174d;
+        outline: 1px solid rgba(157, 23, 77, 0.55);
+        outline-offset: 1px;
+        background: rgba(244, 238, 222, 0.92);
+        color: #9d174d !important;
+        font-size: 12px !important;
+        line-height: 1.2;
+        letter-spacing: 0.12em;
+        white-space: nowrap;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+    }
+    @media (min-width: 768px) {
+        #root-gutterbones .lineup-persona-card:disabled > div.absolute.inset-0 > div:first-child {
+            font-size: 13px !important;
+        }
+    }
+    #root-gutterbones .lineup-persona-card:disabled > div.absolute.inset-0 > div:last-child {
+        position: absolute;
+        top: 0.3rem;
+        right: 0.3rem;
+        padding: 0.05rem 0.35rem;
+        background: rgba(18, 14, 8, 0.86);
+        border: 1px solid rgba(214, 184, 92, 0.75);
+        color: #f1d98a !important;
+        font-size: 11px !important;
+        line-height: 1.25;
+        white-space: nowrap;
+    }
+    /* Phones: narrow lineup cards cannot fit the stamp and the price tag side by side, so the price tag drops below the stamp (still above the N.Y.P.D. band). */
+    @media (max-width: 480px) {
+        #root-gutterbones .lineup-persona-card:disabled > div.absolute.inset-0 > div:last-child {
+            top: 2.1rem;
+        }
+    }
+
+    /* WP16 VD-24: at >=1100px the lineup grid clips its top edge and the first locked card (The Enforcer, tilted) starts above that edge, so a 0.3rem corner offset hides the top of the stamp and price. Drop both below the clip line on those layouts. */
+    @media (min-width: 1100px) {
+        #root-gutterbones .lineup-persona-card:disabled > div.absolute.inset-0 > div:first-child,
+        #root-gutterbones .lineup-persona-card:disabled > div.absolute.inset-0 > div:last-child {
+            top: 1.4rem;
+        }
+    }
+
+    /* WP16 VD-24: at >=1100px the five lineup cards are ~230px wide, so "Safehouse · Unknown" on The Grinder would run under the rotated LOCKED stamp. The price tag drops below the stamp there (right-aligned, still well above the N.Y.P.D. band). */
+    @media (min-width: 1100px) {
+        #root-gutterbones .lineup-persona-card:disabled > div.absolute.inset-0 > div:last-child {
+            top: 3.4rem;
+        }
+    }
+
+    /* ===== WP16-2 VD-04/VD-31 (ledger foot stash, CSS only): darker cost text on enabled program buttons (>= 4.5:1); disabled buttons stay grey/flat but their labels become readable. No size, padding or hit-area change. ===== */
+    #root-gutterbones[data-ui-redesign="1"] .stash-dock-compact .stash-program-grid button:not(:disabled) span:last-child {
+        color: #8a3d06 !important;
+    }
+    #root-gutterbones[data-ui-redesign="1"] .stash-program-grid button.stash-program--spent:disabled {
+        opacity: 1 !important;
+        filter: grayscale(1) !important;
+        color: #44403c !important;
+        background: rgba(226, 222, 214, 0.72) !important;
+        border-style: dashed !important;
+        border-color: rgba(87, 83, 78, 0.75) !important;
+    }
+    /* WP16-2b: phone STASH sheet (play-stash, md:hidden pinned dock) disables its program buttons without the stash-program--spent class, so they kept the faded 50% look. Same readable disabled styling; no size, padding or position change. */
+    #root-gutterbones[data-ui-redesign="1"] .stash-programs-pinned.stash-dock-compact .stash-program-grid button:disabled {
+        opacity: 1 !important;
+        filter: grayscale(1) !important;
+        color: #292524 !important;
+        background: rgb(214, 211, 206) !important;
+        border-style: dashed !important;
+        border-color: rgba(87, 83, 78, 0.75) !important;
+    }
+    #root-gutterbones[data-ui-redesign="1"] .stash-programs-pinned.stash-dock-compact .stash-program-grid button:disabled span:last-child {
+        color: #44403c !important;
+    }
+
     @media (min-width: 768px) {
         #root-gutterbones[data-phase="SHOP"] .shop-section-header__label {
             font-size: 13px !important;
