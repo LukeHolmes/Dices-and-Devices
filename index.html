@@ -8029,6 +8029,15 @@
         #root-gutterbones[data-phase="SHOP"] [data-layout-key="shop-items-panel"] { row-gap: 0.35rem !important; }
     }
 
+    /* WP14 G6 fix (Luke approved 22 Dec 2026 19:03 UTC-3): tablet shop 768-1023. The offer shell grows to cover the NEXT THREAT badge; let taps on its empty area pass through, while cards and BUY buttons stay tappable. Hit-testing only; nothing moves. */
+    @media (min-width:768px) and (max-width:1023px){
+      #root-gutterbones[data-phase="SHOP"] .shop-items-shell,
+      #root-gutterbones[data-phase="SHOP"] [data-layout-key="shop-items-panel"],
+      #root-gutterbones[data-phase="SHOP"] [data-layout-key="shop-items-panel"] > * { pointer-events:none !important; }
+      #root-gutterbones[data-phase="SHOP"] [data-layout-key="shop-items-panel"] .shop-item-card,
+      #root-gutterbones[data-phase="SHOP"] [data-layout-key="shop-items-panel"] .shop-item-card *:not(.shop-item-card__overlay) { pointer-events:auto !important; }
+    }
+
     /* WP14-2 VD-31/VD-04: ledger foot. Stash buttons touched the torn paper edge. Extra bottom padding 768-1599px only; 1920 untouched. */
     @media (min-width: 768px) and (max-width: 1599px) {
         #root-gutterbones[data-ui-redesign="1"][data-batch52-art] [data-layout-key="play-ledger-column"].matchbook-ledger,
