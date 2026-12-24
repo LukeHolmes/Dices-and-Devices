@@ -9,6 +9,7 @@ const {
   storySource,
   actionSource,
   appSource,
+  tutorialSource,
 } = require("./helpers/game.cjs");
 test("Audio module exposes gameplay API", () => {
   const audioPath = path.join(__dirname, "../assets/audio/gutterbones-audio.js");
@@ -95,14 +96,14 @@ test("Shared inline rules and onboarding precede the app without extra requests"
 test("Phase 5 roster portraits wired and on disk", () => {
   for (const asset of [
     "assets/personas/card-counter.png",
-    "assets/bosses/bouncer.png",
-    "assets/bosses/crooked-cop.png",
+    "assets/art/bosses/bouncer.webp",
+    "assets/art/bosses/crooked-cop.webp",
   ]) {
     assert.ok(fs.existsSync(path.join(__dirname, "..", asset)), asset);
   }
-  assert.match(appSource, /card-counter\.png/);
-  assert.match(appSource, /bosses\/bouncer\.png/);
-  assert.match(appSource, /crooked-cop\.png/);
+  assert.match(appSource, /card-counter\.(png|webp)/);
+  assert.match(appSource, /art\/bosses\/bouncer\.webp/);
+  assert.match(appSource, /art\/bosses\/crooked-cop\.webp/);
 });
 
 test("Dice face PNG art wired", () => {
@@ -164,6 +165,82 @@ test("Release prep — title, settings, analytics, manifest (Oct 2026)", () => {
   assert.match(appSource, /gutterbonesTrack\('run_end', \{ round \}\)/);
   assert.match(appSource, /gutterbonesTrack\('tutorial_complete'\)/);
   assert.ok(fs.existsSync(path.join(__dirname, "..", "manifest.json")), "manifest.json");
+});
+
+test("Opening screens step 1 — title CTA structure + branded loading", () => {
+  // Title: one big PLAY (slam face), CONTINUE when save exists, cohesive secondaries — not the old 6-button neon mix.
+  assert.match(appSource, /data-layout-key="title-play"/);
+  assert.match(appSource, /className=\{`title-play-cta/);
+  assert.match(appSource, /data-layout-key="title-continue"/);
+  assert.match(appSource, /HOW TO PLAY/);
+  assert.match(appSource, /title-alley-backdrop/);
+  assert.match(appSource, /data-layout-key="title-mute"/);
+  assert.match(appSource, /data-layout-key="title-settings"/);
+  assert.match(appSource, /More · Credits/);
+  assert.doesNotMatch(appSource, />TUTORIAL</);
+  assert.doesNotMatch(appSource, /RECORDS \/ UNLOCKS/);
+  // Loading: full-screen dark brand shell with wordmark + dice indicator (prefers-reduced-motion aware).
+  assert.match(html, /id="gutterbones-boot-critical"/);
+  assert.match(html, /gb-loading-wordmark/);
+  assert.match(html, /gb-loading-dice/);
+  assert.match(html, /prefers-reduced-motion:\s*reduce/);
+  // Phone lineup: mugshot cards must not clip name/stats/quirk at 360–430 wide.
+  assert.match(html, /max-width:\s*430px/);
+  assert.match(html, /keep mugshot text readable/);
+});
+
+test("Opening screens step 2 — title hook, attract dice, lineup picker", () => {
+  assert.match(appSource, /Wrong alley\. Wrong minute\./);
+  assert.match(appSource, /data-layout-key="title-hook"/);
+  assert.match(appSource, /TitleAttractDice/);
+  assert.match(appSource, /data-layout-key="title-attract-dice"/);
+  assert.match(html, /@keyframes titleAttractToss/);
+  assert.match(appSource, /fireMenuPressJuice/);
+  assert.match(appSource, /data-layout-key="lineup-start"/);
+  assert.match(appSource, /lineup-start-cta/);
+  assert.match(appSource, /data-layout-key="lineup-advanced-toggle"/);
+  assert.match(appSource, /data-layout-key="lineup-back-title"/);
+  assert.match(appSource, /data-layout-key="lineup-case-files"/);
+  assert.match(appSource, /data-layout-key="lineup-safehouse"/);
+  // Duplicate title menus removed from lineup; daily/learn/records live on title.
+  assert.doesNotMatch(appSource, /data-layout-key="lineup-start"[\s\S]{0,2200}LEARN THE HUSTLE/);
+  assert.doesNotMatch(appSource, /data-layout-key="lineup-start"[\s\S]{0,2200}>DAILY RUN</);
+  assert.doesNotMatch(appSource, /data-layout-key="lineup-start"[\s\S]{0,2200}>RECORDS</);
+});
+
+test("Opening screens step 3 — guided first hand + once-per-arc prologue", () => {
+  assert.match(tutorialSource, /FIRST_HAND_STEPS/);
+  assert.match(tutorialSource, /advanceForFirstHand/);
+  assert.match(appSource, /wantsGuidedFirstHand/);
+  assert.match(appSource, /onPlay=\{handleTitlePlay\}/);
+  assert.match(appSource, /guidedFirstHand:\s*true/);
+  assert.match(appSource, /mode="firstHand"/);
+  assert.match(appSource, /data-layout-key="first-hand-skip-tips"/);
+  assert.match(appSource, /Skip tips/);
+  assert.match(appSource, /skippedTips/);
+  assert.match(appSource, /seenArcPrologues/);
+  assert.match(appSource, /markArcPrologueSeen/);
+  assert.match(appSource, /!panel\.src && !panel\.caption/);
+  assert.match(appSource, /data-tutorial="score-sheet"/);
+});
+
+test("Opening screens step 4 — title↔PLAY gate + lazy scene art", () => {
+  assert.match(html, /gb-screen-transition-titleplay/);
+  assert.match(appSource, /titleGate:\s*true/);
+  assert.match(appSource, /quickRollIdleInviteRef/);
+  assert.match(appSource, /warmSceneArtForPhase/);
+  assert.match(appSource, /preloadBootArt/);
+  assert.match(appSource, /SCENE_ART_BY_PHASE/);
+  assert.match(appSource, /bossTurf:\s*'assets\/art\/scenes\/boss-turf-pressure\.webp'/);
+  assert.match(html, /assets\/art\/scenes\/boss-turf-pressure\.webp/);
+  // Boss turf and non-title scenes must not be preloaded in <head>.
+  assert.doesNotMatch(html, /rel="preload"[^>]+stairwell-descent/);
+  assert.doesNotMatch(html, /rel="preload"[^>]+counting-cash/);
+  assert.doesNotMatch(html, /rel="preload"[^>]+the-mod-bench/);
+  assert.doesNotMatch(html, /rel="preload"[^>]+boss-turf-pressure/);
+  assert.doesNotMatch(appSource, /preloadSceneArt\s*\(/);
+  // Eager boot preload list must not include boss turf PNG/webp.
+  assert.doesNotMatch(appSource, /preloadBootArt[\s\S]{0,400}boss-turf/);
 });
 
 test("Playtest 4 fixes (Oct 2026)", () => {
