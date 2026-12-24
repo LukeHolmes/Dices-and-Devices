@@ -5101,8 +5101,8 @@
         display: none !important;
     }
     /*
-      ROLL 'EM — satisfying slam plate (game-feel psychology):
-      Affordance (raised 3D + glossy enamel + warm contrast) · Anticipation (idle sheen after 2.5s) ·
+      ROLL 'EM — one cohesive red slam plate (no rusty chassis / brass rivets / enamel webp):
+      Affordance (raised bevel + clean red fill) · Anticipation (idle sheen after 2.5s) ·
       Hover lift · Zero-latency press squash + spring · Badge tick / LAST ROLL · Disabled flat.
       Motion off under prefers-reduced-motion / .play-control-roll--no-motion.
     */
@@ -5112,10 +5112,12 @@
     }
     #root-gutterbones[data-ui-redesign="1"] .play-control-roll {
         --roll-rise: 0px;
-        --roll-depth: 8px;
+        --roll-depth: 7px;
         --roll-face-bright: 1;
-        --roll-glow: 0.42;
+        --roll-glow: 0.4;
         --roll-scale: 1;
+        --roll-border: #6a1028;
+        --roll-bevel: #2a0610;
         position: relative;
         isolation: isolate;
         flex: 1 1 auto;
@@ -5125,26 +5127,26 @@
         min-height: 3.5rem; /* ≥56px hit target on phone */
         max-width: min(34rem, 100%);
         margin-inline: auto;
-        padding: 0.5rem 0.95rem 0.65rem;
-        border-radius: 0.72rem;
-        border: 2px solid #7a5a2e;
+        padding: 0.55rem 1rem 0.6rem;
+        border-radius: 0.65rem;
+        border: 2px solid var(--roll-border);
         background:
-            linear-gradient(180deg, rgba(255, 220, 160, 0.28) 0%, transparent 32%),
-            linear-gradient(180deg, #5a442c 0%, #2a1c12 44%, #0e0a08 100%);
+            linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.05) 28%, transparent 48%),
+            linear-gradient(180deg, #ff4a8e 0%, #d40a5a 46%, #7a0028 100%);
         box-shadow:
-            0 var(--roll-depth) 0 #140e08,
-            0 calc(var(--roll-depth) + 2px) 0 rgba(255, 170, 60, calc(var(--roll-glow) * 0.18)),
-            0 calc(var(--roll-depth) + 10px) 22px rgba(0, 0, 0, 0.6),
-            0 0 28px rgba(255, 40, 110, calc(var(--roll-glow) * 0.35)),
-            inset 0 1px 0 rgba(255, 230, 180, 0.45),
-            inset 0 -3px 5px rgba(0, 0, 0, 0.55);
-        color: #fff8e8;
+            0 var(--roll-depth) 0 var(--roll-bevel),
+            0 calc(var(--roll-depth) + 8px) 18px rgba(0, 0, 0, 0.55),
+            0 0 22px rgba(255, 40, 110, calc(var(--roll-glow) * 0.4)),
+            inset 0 1px 0 rgba(255, 220, 230, 0.4),
+            inset 0 -3px 6px rgba(40, 0, 16, 0.45);
+        color: #fff8f0;
         font-family: "Anton", "Impact", "Arial Black", sans-serif;
         font-style: italic;
         font-weight: 400;
         letter-spacing: 0.045em;
         text-transform: uppercase;
-        text-shadow: 0 2px 0 #2a0a12, 0 4px 10px rgba(0, 0, 0, 0.7);
+        text-shadow: 0 2px 0 #3a0614, 0 3px 8px rgba(0, 0, 0, 0.55);
+        filter: brightness(var(--roll-face-bright));
         transform: translateY(var(--roll-rise)) scale(var(--roll-scale));
         transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 110ms ease, filter 120ms ease, border-color 120ms ease;
         overflow: visible;
@@ -5152,47 +5154,28 @@
         -webkit-tap-highlight-color: transparent;
         touch-action: manipulation;
     }
+    /* Soft inner rim only — no texture webp, no rivets */
     #root-gutterbones[data-ui-redesign="1"] .play-control-roll::before {
         content: "";
         position: absolute;
-        inset: 0.36rem 0.4rem 0.46rem;
+        inset: 0.28rem;
         z-index: 0;
-        border-radius: 0.45rem;
-        border: 1px solid rgba(90, 18, 36, 0.85);
-        background:
-            linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.06) 22%, transparent 42%),
-            url("assets/art/batch-5-2/hud/control-face-red-enamel.webp") center / cover no-repeat,
-            linear-gradient(180deg, #ff3a88 0%, #c40058 52%, #5a001f 100%);
+        border-radius: 0.42rem;
+        border: 1px solid rgba(255, 180, 200, 0.22);
         box-shadow:
-            inset 0 2px 4px rgba(255, 200, 220, 0.35),
-            inset 0 -4px 8px rgba(40, 0, 16, 0.6);
-        filter: brightness(calc(0.94 * var(--roll-face-bright)));
+            inset 0 1px 0 rgba(255, 255, 255, 0.18),
+            inset 0 -2px 5px rgba(40, 0, 16, 0.35);
         pointer-events: none;
     }
     #root-gutterbones[data-ui-redesign="1"] .play-control-roll::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        z-index: 1;
-        border-radius: inherit;
-        pointer-events: none;
-        background:
-            radial-gradient(circle at 12% 22%, #f0d080 0 0.2rem, transparent 0.22rem),
-            radial-gradient(circle at 88% 22%, #f0d080 0 0.2rem, transparent 0.22rem),
-            radial-gradient(circle at 12% 78%, #f0d080 0 0.2rem, transparent 0.22rem),
-            radial-gradient(circle at 88% 78%, #f0d080 0 0.2rem, transparent 0.22rem),
-            radial-gradient(circle at 12% 22%, #5c4305 0 0.34rem, transparent 0.36rem),
-            radial-gradient(circle at 88% 22%, #5c4305 0 0.34rem, transparent 0.36rem),
-            radial-gradient(circle at 12% 78%, #5c4305 0 0.34rem, transparent 0.36rem),
-            radial-gradient(circle at 88% 78%, #5c4305 0 0.34rem, transparent 0.36rem);
-        opacity: 0.95;
-        transition: filter 120ms ease;
+        content: none;
+        display: none;
     }
     #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-sheen {
         position: absolute;
-        inset: 0.36rem 0.4rem 0.46rem;
+        inset: 0.28rem;
         z-index: 1;
-        border-radius: 0.45rem;
+        border-radius: 0.42rem;
         pointer-events: none;
         overflow: hidden;
         opacity: 0;
@@ -5230,15 +5213,16 @@
         min-width: 2.45rem;
         padding: 0.18rem 0.42rem 0.2rem;
         border-radius: 0.35rem;
-        border: 1px solid #8a6a30;
+        border: 1px solid rgba(255, 200, 220, 0.45);
         background:
-            linear-gradient(180deg, #f0d08a 0%, #c78b16 48%, #7a5610 100%);
+            linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, transparent 40%),
+            linear-gradient(180deg, #ff6a9e 0%, #c41050 55%, #6a0828 100%);
         box-shadow:
-            inset 0 1px 0 rgba(255, 240, 200, 0.65),
-            inset 0 -1px 0 rgba(60, 40, 8, 0.45),
-            0 2px 0 #3d2a0c;
-        color: #1a1206;
-        text-shadow: none;
+            inset 0 1px 0 rgba(255, 230, 240, 0.45),
+            inset 0 -1px 0 rgba(40, 0, 16, 0.4),
+            0 2px 0 #3a0614;
+        color: #fff8f4;
+        text-shadow: 0 1px 0 rgba(40, 0, 16, 0.55);
         font-style: normal;
         line-height: 1;
         overflow: hidden;
@@ -5255,21 +5239,23 @@
         font-size: max(8px, 0.5rem);
         font-weight: 700;
         letter-spacing: 0.1em;
-        opacity: 0.85;
+        opacity: 0.9;
         margin-top: 0.08rem;
         white-space: nowrap;
     }
     #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-hands-badge--last {
         min-width: 3.4rem;
         padding-inline: 0.35rem;
-        border-color: #c44a2a;
-        background: linear-gradient(180deg, #ffc078 0%, #e86a2a 48%, #8a2208 100%);
-        color: #2a0804;
+        border-color: rgba(255, 220, 180, 0.55);
+        background:
+            linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, transparent 38%),
+            linear-gradient(180deg, #ff8a70 0%, #e02848 50%, #7a0818 100%);
+        color: #fff8f0;
         box-shadow:
-            inset 0 1px 0 rgba(255, 220, 180, 0.7),
-            inset 0 -1px 0 rgba(80, 20, 8, 0.5),
-            0 2px 0 #4a1808,
-            0 0 10px rgba(255, 80, 40, 0.45);
+            inset 0 1px 0 rgba(255, 230, 220, 0.5),
+            inset 0 -1px 0 rgba(60, 0, 12, 0.45),
+            0 2px 0 #3a0610,
+            0 0 10px rgba(255, 60, 80, 0.4);
     }
     #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-hands-badge--last .play-roll-hands-caption {
         font-size: max(7px, 0.45rem);
@@ -5284,12 +5270,15 @@
         font-style: normal;
         letter-spacing: 0.06em;
         padding: 0.18rem 0.4rem;
-        border: 1px solid #ff8a8a;
-        background: rgba(80, 0, 16, 0.9);
-        color: #fecaca;
+        border: 1px solid rgba(255, 180, 200, 0.5);
+        background:
+            linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, transparent 45%),
+            linear-gradient(180deg, #9a1840 0%, #4a0818 100%);
+        color: #ffe4ec;
         border-radius: 0.25rem;
         line-height: 1.15;
         text-align: center;
+        box-shadow: inset 0 1px 0 rgba(255, 200, 220, 0.2), 0 1px 0 #2a0610;
     }
     #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-toll-amt {
         display: block;
@@ -5299,36 +5288,33 @@
     }
     #root-gutterbones[data-ui-redesign="1"] .play-control-roll:hover:not(:disabled):not(.play-control-roll--pressing) {
         --roll-rise: -2px;
-        --roll-depth: 10px;
-        --roll-face-bright: 1.08;
-        --roll-glow: 0.7;
-        border-color: #a07838;
-    }
-    #root-gutterbones[data-ui-redesign="1"] .play-control-roll:hover:not(:disabled):not(.play-control-roll--pressing)::after {
-        filter: brightness(1.25) saturate(1.15);
+        --roll-depth: 9px;
+        --roll-face-bright: 1.06;
+        --roll-glow: 0.65;
+        --roll-border: #8a1838;
     }
     #root-gutterbones[data-ui-redesign="1"] .play-control-roll:focus-visible {
         outline: 3px solid #00ddff;
         outline-offset: 3px;
         --roll-rise: -2px;
-        --roll-depth: 10px;
-        --roll-glow: 0.75;
+        --roll-depth: 9px;
+        --roll-glow: 0.7;
         box-shadow:
-            0 var(--roll-depth) 0 #140e08,
+            0 var(--roll-depth) 0 var(--roll-bevel),
             0 0 0 7px #121113,
-            0 calc(var(--roll-depth) + 10px) 22px rgba(0, 0, 0, 0.6),
-            0 0 28px rgba(255, 40, 110, 0.4),
-            inset 0 1px 0 rgba(255, 230, 180, 0.45);
+            0 calc(var(--roll-depth) + 8px) 18px rgba(0, 0, 0, 0.55),
+            0 0 26px rgba(255, 40, 110, 0.45),
+            inset 0 1px 0 rgba(255, 220, 230, 0.4);
     }
     #root-gutterbones[data-ui-redesign="1"] .play-control-roll:active:not(:disabled),
     #root-gutterbones[data-ui-redesign="1"] .play-control-roll.play-control-roll--pressing:not(:disabled),
     #root-gutterbones[data-ui-redesign="1"] .play-control-roll.play-control-roll--force-pressed:not(:disabled) {
-        --roll-rise: 7px;
+        --roll-rise: 6px;
         --roll-depth: 1px;
-        --roll-face-bright: 0.76;
+        --roll-face-bright: 0.82;
         --roll-glow: 0.12;
         --roll-scale: 0.96;
-        border-color: #3a2a18;
+        --roll-border: #3a0614;
         filter: brightness(0.9);
         transition: none;
     }
@@ -5350,30 +5336,30 @@
         animation-duration: 700ms;
     }
     #root-gutterbones[data-ui-redesign="1"] .play-control-roll:disabled {
-        --roll-rise: 4px;
+        --roll-rise: 3px;
         --roll-depth: 2px;
-        --roll-face-bright: 0.55;
+        --roll-face-bright: 0.7;
         --roll-glow: 0;
         --roll-scale: 1;
+        --roll-border: #3a2430;
         cursor: not-allowed;
-        filter: saturate(0.4) brightness(0.72);
-        border-color: #3a3024;
-        color: #c4b8a4;
-        text-shadow: 0 1px 0 #1a120a;
+        filter: saturate(0.35) brightness(0.7);
+        color: #d4c4c8;
+        text-shadow: 0 1px 0 #1a0a10;
         box-shadow:
-            0 2px 0 #1a120a,
-            inset 0 1px 0 rgba(255, 214, 150, 0.12),
-            inset 0 -2px 4px rgba(0, 0, 0, 0.55);
+            0 2px 0 #1a0a10,
+            inset 0 1px 0 rgba(255, 200, 210, 0.1),
+            inset 0 -2px 4px rgba(0, 0, 0, 0.45);
     }
     #root-gutterbones[data-ui-redesign="1"] .play-control-roll:disabled::before {
-        filter: brightness(0.55) saturate(0.45);
+        opacity: 0.35;
     }
     #root-gutterbones[data-ui-redesign="1"] .play-control-roll .roll-ready-pulse-inner {
         position: absolute;
         z-index: 1;
-        border-radius: 0.45rem;
-        inset: 0.36rem 0.4rem 0.46rem;
-        opacity: 0.22;
+        border-radius: 0.42rem;
+        inset: 0.28rem;
+        opacity: 0.2;
         pointer-events: none;
     }
     /* Anticipation: idle invitation (after ~2.5s ready + idle) */
@@ -5400,7 +5386,7 @@
         height: 12px;
         margin: -6px 0 0 -6px;
         border-radius: 999px;
-        border: 2px solid rgba(255, 220, 160, 0.85);
+        border: 2px solid rgba(255, 220, 235, 0.9);
         pointer-events: none;
         animation: rollPressRipple 420ms ease-out forwards;
     }
@@ -5411,26 +5397,24 @@
         height: 5px;
         margin: -2px 0 0 -2px;
         border-radius: 1px;
-        background: linear-gradient(135deg, #fff4d0, #ffb040);
-        box-shadow: 0 0 6px rgba(255, 180, 60, 0.9);
+        background: linear-gradient(135deg, #fff0f5, #ff7aac);
+        box-shadow: 0 0 6px rgba(255, 80, 140, 0.85);
         pointer-events: none;
         animation: rollPressSpark 380ms ease-out forwards;
     }
     @keyframes rollIdleBreathe {
         0%, 100% { filter: brightness(1); box-shadow:
-            0 8px 0 #140e08,
-            0 10px 0 rgba(255, 170, 60, 0.1),
-            0 18px 22px rgba(0, 0, 0, 0.6),
-            0 0 22px rgba(255, 40, 110, 0.35),
-            inset 0 1px 0 rgba(255, 230, 180, 0.45),
-            inset 0 -3px 5px rgba(0, 0, 0, 0.55); }
-        50% { filter: brightness(1.06); box-shadow:
-            0 8px 0 #140e08,
-            0 10px 0 rgba(255, 170, 60, 0.22),
-            0 18px 22px rgba(0, 0, 0, 0.6),
-            0 0 34px rgba(255, 40, 110, 0.55),
-            inset 0 1px 0 rgba(255, 230, 180, 0.45),
-            inset 0 -3px 5px rgba(0, 0, 0, 0.55); }
+            0 7px 0 #2a0610,
+            0 15px 18px rgba(0, 0, 0, 0.55),
+            0 0 20px rgba(255, 40, 110, 0.38),
+            inset 0 1px 0 rgba(255, 220, 230, 0.4),
+            inset 0 -3px 6px rgba(40, 0, 16, 0.45); }
+        50% { filter: brightness(1.05); box-shadow:
+            0 7px 0 #2a0610,
+            0 15px 18px rgba(0, 0, 0, 0.55),
+            0 0 32px rgba(255, 40, 110, 0.58),
+            inset 0 1px 0 rgba(255, 220, 230, 0.45),
+            inset 0 -3px 6px rgba(40, 0, 16, 0.45); }
     }
     @keyframes rollSheenSweep {
         0% { transform: translateX(-10%); opacity: 0; }
@@ -6611,7 +6595,7 @@
         height: 100%;
         object-fit: contain;
     }
-    /* ROLL 'EM redesign supersedes the flat A04 9-slice strip; enamel face + metal chassis live under data-ui-redesign. a04-roll-plate assets remain in-repo unused by this control. */
+    /* ROLL 'EM uses a single CSS red face under data-ui-redesign (no enamel webp / chassis). a04-roll-plate + control-face-red-enamel assets remain in-repo unused by this control. */
     #root-gutterbones[data-batch52-art="1"] [data-layout-key="play-roll-btn"] .roll-ready-pulse-inner {
         opacity: 0.28;
     }
