@@ -8,6 +8,7 @@ const path = require("node:path");
 const ROOT = path.join(__dirname, "../..");
 const BATCH = path.join(__dirname, "diagnostics-batch.cjs");
 const RUNS = path.join(ROOT, "diagnostics/tracking/runs");
+const CDN_FIXTURE = path.join(ROOT, "diagnostics/tracking/cdn/fixture");
 
 function runBatch(argv) {
   const env = {
@@ -18,6 +19,9 @@ function runBatch(argv) {
     SIM_LINK_OBSERVER: "1",
     SIM_NODE_PACED: "1",
     SIM_BOOT_SETTLE_MS: "4000",
+    ...(fs.existsSync(path.join(CDN_FIXTURE, "react.js"))
+      ? { SIM_CDN_FIXTURE_DIR: CDN_FIXTURE }
+      : {}),
   };
   const r = spawnSync(process.execPath, [BATCH, ...argv], { cwd: ROOT, env, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   return { status: r.status, stdout: r.stdout, stderr: r.stderr };

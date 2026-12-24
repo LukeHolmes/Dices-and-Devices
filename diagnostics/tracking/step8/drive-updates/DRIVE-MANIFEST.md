@@ -25,5 +25,5 @@
 | Overview | Simulation certification | Step 8 PARTIAL: v4 telemetry ready; 1k still NOT AUTHORISED |
 | Overview | Programme % | Measurement programme ~72% → ~78% (Step 8 telemetry/provenance; baseline pending) |
 | Task Register | BAL-043 | IMPLEMENTED — dry-run verified; execution blocked |
-| Task Register | new BAL-047 | Step 8 telem v4 + output integrity — IMPLEMENTED UNVERIFIED until WP8 telem20 PASS |
-| Evidence Log | EV-23+ | Step 8 WP1 reproduction JSON, telem20 report, scoring grid prototype |
+| Task Register | new BAL-047 | Step 8 telem v4 + output integrity — IMPLEMENTED; WP8 telem20 PASS; replay gate PASS @ Step 8 head |
+| Evidence Log | EV-23+ | WP1 findings table (109 rows), WP4 economy-shop report, replay-regression-report.json, telem20, scoring grid |

@@ -1,20 +1,20 @@
 # Step 8 — final report (engineering)
 
-*Fill evidence paths after WP8 telem20 completes.*
+Branch: `cursor/step8-telemetry-assurance-e19f` (draft PR #143 → `main`, stacks #135).
 
-1. **Commits:** start `694c1bb` (#135 head) → `a27000d` (+ WP8 telem20 artifact commit pending) on `cursor/step8-telemetry-assurance-e19f`
-2. **Finding reproduction:** `diagnostics/tracking/step8/wp1/wp1-finding-reproduction.json`
-3. **Root causes:** DEF-M-TELEM-V3-TRACE-MAX (trace max vs settlement); shop/gamble counters; missing gamble observer (TENTATIVE)
-4. **Files corrected:** `scripts/telem-per-round-v4.cjs`, `diagnostics-batch.cjs`, `step7-wp8-baseline.cjs`, settlement patch, fingerprint module
-5. **Tests:** `tests/telem-per-round-v4.test.cjs`, `tests/harness-executable-fingerprint.test.cjs`, `tests/step8-wp7-1k-dry-run.test.cjs`
-6. **Telem completeness:** WP8 telem20 **PASS** — 20/20 runs, 148 v4 rows, **0** cleared rounds with negative margin (`step8/wp8/telemetry20-report.json`)
-7. **Economy ledger:** rid 3/4/6 — TENTATIVE (shop steps exist; purchases counted via `planAction: buy` in v4)
-8. **Bot purchasing:** lane policy records steps; zero purchases in A1 may be policy + missing observers — HYPOTHESIS pending telem20
-9. **Provenance:** four distinct `harness_commit +w` suffixes VERIFIED; fingerprint hashing added for future arms
-10. **Determinism:** Step 7 WP5 **retained** (no full re-cert run); telem20 batch completed without replay validator regression in this step
-11. **Simulator:** `scripts/step8/scoring-grid-prototype.cjs` ~141k score evals/s (8 cats × 7776 combos)
-12. **1k dry-run:** `npm test -- tests/step8-wp7-1k-dry-run.test.cjs` + `WP8-1K-RUN-PLAN.md`
-13. **Programme %:** ~78% measurement readiness (baseline execution still 0%)
-14. **Drive:** staged under `step8/drive-updates/` — Grok Bot write/readback **pending**
-15. **Blockers:** 1k approval; CI baseline job on main; production RNG; historic harness `+w` equivalence
-16. **Recommendation:** **Defer 1k** until Luke reviews telem20 artifacts (`STEP8-WP8-TELEM20.*`), Drive tracker deltas applied, and **production RNG** plan accepted. Telemetry gate for 1k is **nearer** (telem20 PASS) but not sufficient alone.
+1. **Commits:** baseline `694c1bb` (#135) → Step 8 head (this push). Measurement-only: telem v4, batch/worktree hardening, WP1/WP4/replay tooling, drive staging.
+2. **WP1 findings:** `diagnostics/tracking/step8/wp1/wp1-findings-table.json` + `WP1-FINDINGS-TABLE.md` — **109** rows (95 per-rid + 14 aggregate claims); **107 REPRODUCED / 2 CHALLENGED** (F11: repo v2 is **95/95** not ChatGPT’s **190**; F12: v2 `harness_commit` **matches** A1 CSV today).
+3. **Root causes:** DEF-M v3 trace-max score, hands reset, upper attr, shop counter (`planAction` vs family), gamble observer (TENTATIVE), harness `+w` suffix fingerprinting.
+4. **Files corrected (measurement):** `scripts/telem-per-round-v4.cjs`, `scripts/telem-scoring-hands-v1.cjs`, `diagnostics-batch.cjs`, settlement patch on worktree only, `step7-wp8-baseline.cjs`, fingerprint module, Step 8 diagnostic scripts.
+5. **Tests added:** `tests/telem-per-round-v4.test.cjs`, `tests/harness-executable-fingerprint.test.cjs`, `tests/step8-wp7-1k-dry-run.test.cjs`.
+6. **Telem completeness:** WP8 telem20 **PASS** — 20/20 runs, **148** v4 rows, **0** cleared rounds with negative margin (`step8/wp8/telemetry20-report.json`).
+7. **Economy ledger (rids 3, 4, 6):** `step8/wp4/economy-shop-report.json` — v3 `cash_end` + WP3 traces; **residual_end 0/0/0** vs A1 `final_gold` (196 / 177 / 164).
+8. **Bot purchasing:** **VERIFIED** gameplay reaches SHOP with affordable buys (trace gold deltas, e.g. rid3 R2 **49→23**); **v3 counter 0** is **measurement** (DEF-M shop counter), not demonstrated policy skip-only defect.
+9. **Provenance:** four distinct `harness_commit +w` suffixes **REPRODUCED**; executable fingerprint hashing for future arms.
+10. **Replay regression (Step 8 head, v4 telem enabled):** **PASS** — `step8/wp2/replay-regression-report.json` — rid **45** separate **3/3** unique digest 1; rid **0** **3/3**; batch **0/3/4/6 ×5** each **5/5** unique 1; screen **20** A@p8 vs B@p1 **20/20** `pair_certified` with **148** v4 sidecar lines on A arm. *(Step 7 gate digests differ because `rules_commit` moved; within-run parity holds.)*
+11. **Simulator:** `scripts/step8/scoring-grid-prototype.cjs` ~141k score evals/s (8 cats × 7776 combos).
+12. **Test matrix:** @ `694c1bb` — `check:fast`/`test:fast` **253/255** pass (2 carve sim tests fail); @ HEAD — `check:fast` core **255/255**, `test:fast` **255/255** (new Step 8 tests green).
+13. **1k:** **NOT RUN** — dry-run + `WP8-1K-RUN-PLAN.md` only; execution blocked per brief.
+14. **Drive:** staged `diagnostics/tracking/step8/drive-updates/` + `DRIVE-MANIFEST.md`; Grok Bot write/readback pending.
+15. **TENTATIVE:** gamble observer emptiness on some lane runs; historic Drive copy may still show **190** v2 lines / harness mismatch — resolved in **repo** artifacts only until Drive sync.
+16. **Recommendation:** Luke/ChatGPT review WP1 table + replay PASS + telem20; **defer 1k** until Drive tracker deltas applied and production RNG plan accepted.

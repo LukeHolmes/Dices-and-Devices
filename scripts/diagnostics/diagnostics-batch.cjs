@@ -265,14 +265,24 @@ function ensureMeasurePatchedMainWorktree(meta) {
   const stamp = telemRel ? `${stampCore}|telem:${telemRel}` : stampCore;
   const wtDir = path.join(ROOT, ".worktrees", "main-measure-v2");
   const stampPath = path.join(wtDir, ".harness-baseline-stamp");
-  if (fs.existsSync(path.join(wtDir, "index.html")) && fs.existsSync(stampPath)
-    && fs.readFileSync(stampPath, "utf8").trim() === stamp) {
+  const hasGame = fs.existsSync(path.join(wtDir, "index.html"));
+  if (hasGame && fs.existsSync(stampPath) && fs.readFileSync(stampPath, "utf8").trim() === stamp) {
     return wtDir;
   }
-  if (fs.existsSync(wtDir)) git(["worktree", "remove", "-f", wtDir]);
-  else git(["worktree", "prune"]);
+  if (fs.existsSync(wtDir)) {
+    const rm = git(["worktree", "remove", "-f", wtDir]);
+    if (rm.status !== 0 && fs.existsSync(wtDir)) {
+      fs.rmSync(wtDir, { recursive: true, force: true });
+    }
+  }
+  git(["worktree", "prune"]);
   fs.mkdirSync(path.dirname(wtDir), { recursive: true });
-  const add = git(["worktree", "add", "--detach", wtDir, head]);
+  let add = git(["worktree", "add", "--detach", wtDir, head]);
+  if (add.status !== 0 && /already exists/i.test(add.stderr || "")) {
+    git(["worktree", "remove", "-f", wtDir]);
+    git(["worktree", "prune"]);
+    add = git(["worktree", "add", "--detach", wtDir, head]);
+  }
   if (add.status !== 0) throw new Error(`worktree add main-measure-v2 failed: ${add.stderr}`);
   applyPatchInDir(patchRel, wtDir);
   if (telemRel) applyPatchInDir(telemRel, wtDir);
@@ -729,6 +739,26 @@ async function main() {
       strategyName: args.strategy,
     });
   const allResults = windowRun.results;
+
+  if (process.env.SIM_DUMP_TELEM_DIR) {
+    const dumpDir = path.resolve(process.env.SIM_DUMP_TELEM_DIR);
+    fs.mkdirSync(dumpDir, { recursive: true });
+    for (const r of allResults) {
+      const dumpPath = path.join(dumpDir, `rid${r.rid}-r${r.replicateIndex ?? 0}.telem.json`);
+      fs.writeFileSync(
+        dumpPath,
+        `${JSON.stringify({
+          rid: r.rid,
+          seed: r.seed,
+          outcome: r.outcome,
+          maxRound: r.maxRound,
+          steps: r.steps,
+          telem: r.telem || null,
+        }, null, 2)}\n`,
+        "utf8",
+      );
+    }
+  }
 
   Object.assign(process.env, prevEnv);
 

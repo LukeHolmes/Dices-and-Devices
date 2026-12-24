@@ -1,0 +1,1980 @@
+{
+  "generated_at": "2026-12-24T03:31:23.879Z",
+  "command": "node scripts/diagnostics/step8-wp1-findings-table.cjs",
+  "source_batch": "STEP7-WP5-A1-p8",
+  "findings_aggregate": [
+    {
+      "id": "F01",
+      "chatgpt_claim": "A1 certification CSV: 95 unique run identifiers",
+      "observed": "95/95",
+      "verdict": "REPRODUCED",
+      "root_cause": "Expected certification window 0–54,60–99",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F02",
+      "chatgpt_claim": "A1 telemetry-v3: 692 round records",
+      "observed": "692/692",
+      "verdict": "REPRODUCED",
+      "root_cause": "One v3 JSONL row per derived round slice across 95 runs",
+      "def_m_id": "—",
+      "evidence": "STEP7-WP5-A1-p8.telem-v3-rounds.jsonl"
+    },
+    {
+      "id": "F03",
+      "chatgpt_claim": "597 records followed by another round",
+      "observed": "597/597",
+      "verdict": "REPRODUCED",
+      "root_cause": "Multi-round bust runs emit sequential round rows",
+      "def_m_id": "—",
+      "evidence": "STEP7-WP5-A1-p8.telem-v3-rounds.jsonl"
+    },
+    {
+      "id": "F04",
+      "chatgpt_claim": "360 of 597 follower records have negative score_delta",
+      "observed": "360/597",
+      "verdict": "REPRODUCED",
+      "root_cause": "v3 rollup used stepTrace max score after clearance",
+      "def_m_id": "DEF-M-TELEM-V3-TRACE-MAX-20261224",
+      "evidence": "scripts/telem-per-round-v3.cjs"
+    },
+    {
+      "id": "F05",
+      "chatgpt_claim": "87/87 round-one survivors apparently missed quota",
+      "observed": "87/87",
+      "verdict": "REPRODUCED",
+      "root_cause": "Artifact (F04): r1 row shows negative delta while run continues — not gameplay quota miss",
+      "def_m_id": "DEF-M-TELEM-V3-TRACE-MAX-20261224",
+      "evidence": "wp1 finding reproduction"
+    },
+    {
+      "id": "F06",
+      "chatgpt_claim": "334/692 records have ending hands above starting hands",
+      "observed": "334/692",
+      "verdict": "REPRODUCED",
+      "root_cause": "v3 attributed post-round hand resets to same round row",
+      "def_m_id": "DEF-M-TELEM-V3-HANDS-RESET-20261224",
+      "evidence": "scripts/telem-per-round-v3.cjs"
+    },
+    {
+      "id": "F07",
+      "chatgpt_claim": "505/692 records have zero hands consumed",
+      "observed": "505/692",
+      "verdict": "REPRODUCED",
+      "root_cause": "hands_start/end captured once; consumption not event-based",
+      "def_m_id": "DEF-M-TELEM-V3-HANDS-RESET-20261224",
+      "evidence": "scripts/telem-per-round-v3.cjs"
+    },
+    {
+      "id": "F08",
+      "chatgpt_claim": "692/692 lack upper_heat_after",
+      "observed": "692/692",
+      "verdict": "REPRODUCED",
+      "root_cause": "v3 assigned upper fields only to first round row",
+      "def_m_id": "DEF-M-TELEM-V3-UPPER-ATTR-20261224",
+      "evidence": "scripts/telem-per-round-v3.cjs (lines 121–129)"
+    },
+    {
+      "id": "F09",
+      "chatgpt_claim": "Zero recorded shop purchases",
+      "observed": "0 purchases across 692 round rows",
+      "verdict": "REPRODUCED",
+      "root_cause": "v3 counter looked for family buy/purchase; bot emits planAction buy",
+      "def_m_id": "DEF-M-TELEM-V3-SHOP-COUNTER-20261224",
+      "evidence": "STEP7-WP5-A1-p8.telem-v3-rounds.jsonl"
+    },
+    {
+      "id": "F10",
+      "chatgpt_claim": "Zero recorded gamble decisions",
+      "observed": "0 across 692 round rows",
+      "verdict": "REPRODUCED",
+      "root_cause": "gambleChoices observer often empty on lane policy runs (TENTATIVE: missing observer)",
+      "def_m_id": "DEF-M-TELEM-GAMBLE-OBSERVER-20261224",
+      "evidence": "STEP7-WP5-A1-p8.telem-v2.jsonl (gamble_choices: 0)"
+    },
+    {
+      "id": "F11",
+      "chatgpt_claim": "A1 telemetry-v2: 190 records for 95 rids; two harness identities",
+      "observed": "95 lines; harness ids: fbb2896c8456223a5335fb739a7829cabf13ce86+wb5c465d1731d6472",
+      "verdict": "CHALLENGED",
+      "root_cause": "Repo artifact now 95/95 with one harness — Drive/history may differ",
+      "def_m_id": "—",
+      "evidence": "STEP7-WP5-A1-p8.telem-v2.jsonl"
+    },
+    {
+      "id": "F12",
+      "chatgpt_claim": "v2 harness identity does not exactly match A1 CSV harness",
+      "observed": "CSV fbb2896c8456223a5335fb739a7829cabf13ce86+wb5c465d1731d6472; v2 unique fbb2896c8456223a5335fb739a7829cabf13ce86+wb5c465d1731d6472",
+      "verdict": "CHALLENGED",
+      "root_cause": "Current repo copy matches CSV (ChatGPT snapshot may be historical)",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F13",
+      "chatgpt_claim": "A1/A2/B1/B2 paired gameplay comparisons matched 95/95 on replay",
+      "observed": "95/95 pair_certified",
+      "verdict": "REPRODUCED",
+      "root_cause": "Gameplay identical; configuration differed on harness_commit +w suffix only",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/step7/wp5/validate-STEP7-WP5-A1-p8.csv-STEP7-WP5-B1-p1.csv.json"
+    },
+    {
+      "id": "F14",
+      "chatgpt_claim": "Four harness working-tree fingerprints across A1/A2/B1/B2",
+      "observed": "4 distinct harness_commit values",
+      "verdict": "REPRODUCED",
+      "root_cause": "Each batch created fresh git worktree (+w hash) while rules SHA unchanged",
+      "def_m_id": "DEF-M-HARNESS-WORKTREE-SUFFIX-20261224",
+      "evidence": "A1-p8:fbb2896c8456223a5335fb739a7829cabf13ce86+wb5c465d1731d6472 | A2-p8:fbb2896c8456223a5335fb739a7829cabf13ce86+w168c43716cc3666f | B1-p1:fbb2896c8456223a5335fb739a7829cabf13ce86+w47759e86b163d203 | B2-p1:fbb2896c8456223a5335fb739a7829cabf13ce86+wbd231c8ed83a0787"
+    }
+  ],
+  "findings_per_rid": [
+    {
+      "id": "F01-R000",
+      "chatgpt_claim": "Certification rid 0 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R001",
+      "chatgpt_claim": "Certification rid 1 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R002",
+      "chatgpt_claim": "Certification rid 2 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R003",
+      "chatgpt_claim": "Certification rid 3 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R004",
+      "chatgpt_claim": "Certification rid 4 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R005",
+      "chatgpt_claim": "Certification rid 5 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R006",
+      "chatgpt_claim": "Certification rid 6 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R007",
+      "chatgpt_claim": "Certification rid 7 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R008",
+      "chatgpt_claim": "Certification rid 8 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R009",
+      "chatgpt_claim": "Certification rid 9 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R010",
+      "chatgpt_claim": "Certification rid 10 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R011",
+      "chatgpt_claim": "Certification rid 11 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R012",
+      "chatgpt_claim": "Certification rid 12 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R013",
+      "chatgpt_claim": "Certification rid 13 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R014",
+      "chatgpt_claim": "Certification rid 14 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R015",
+      "chatgpt_claim": "Certification rid 15 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R016",
+      "chatgpt_claim": "Certification rid 16 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R017",
+      "chatgpt_claim": "Certification rid 17 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R018",
+      "chatgpt_claim": "Certification rid 18 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R019",
+      "chatgpt_claim": "Certification rid 19 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R020",
+      "chatgpt_claim": "Certification rid 20 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R021",
+      "chatgpt_claim": "Certification rid 21 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R022",
+      "chatgpt_claim": "Certification rid 22 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R023",
+      "chatgpt_claim": "Certification rid 23 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R024",
+      "chatgpt_claim": "Certification rid 24 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R025",
+      "chatgpt_claim": "Certification rid 25 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R026",
+      "chatgpt_claim": "Certification rid 26 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R027",
+      "chatgpt_claim": "Certification rid 27 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R028",
+      "chatgpt_claim": "Certification rid 28 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R029",
+      "chatgpt_claim": "Certification rid 29 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R030",
+      "chatgpt_claim": "Certification rid 30 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R031",
+      "chatgpt_claim": "Certification rid 31 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R032",
+      "chatgpt_claim": "Certification rid 32 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R033",
+      "chatgpt_claim": "Certification rid 33 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R034",
+      "chatgpt_claim": "Certification rid 34 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R035",
+      "chatgpt_claim": "Certification rid 35 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R036",
+      "chatgpt_claim": "Certification rid 36 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R037",
+      "chatgpt_claim": "Certification rid 37 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R038",
+      "chatgpt_claim": "Certification rid 38 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R039",
+      "chatgpt_claim": "Certification rid 39 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R040",
+      "chatgpt_claim": "Certification rid 40 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R041",
+      "chatgpt_claim": "Certification rid 41 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R042",
+      "chatgpt_claim": "Certification rid 42 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R043",
+      "chatgpt_claim": "Certification rid 43 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R044",
+      "chatgpt_claim": "Certification rid 44 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R045",
+      "chatgpt_claim": "Certification rid 45 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R046",
+      "chatgpt_claim": "Certification rid 46 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R047",
+      "chatgpt_claim": "Certification rid 47 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R048",
+      "chatgpt_claim": "Certification rid 48 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R049",
+      "chatgpt_claim": "Certification rid 49 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R050",
+      "chatgpt_claim": "Certification rid 50 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R051",
+      "chatgpt_claim": "Certification rid 51 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R052",
+      "chatgpt_claim": "Certification rid 52 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R053",
+      "chatgpt_claim": "Certification rid 53 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R054",
+      "chatgpt_claim": "Certification rid 54 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R060",
+      "chatgpt_claim": "Certification rid 60 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R061",
+      "chatgpt_claim": "Certification rid 61 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R062",
+      "chatgpt_claim": "Certification rid 62 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R063",
+      "chatgpt_claim": "Certification rid 63 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R064",
+      "chatgpt_claim": "Certification rid 64 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R065",
+      "chatgpt_claim": "Certification rid 65 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R066",
+      "chatgpt_claim": "Certification rid 66 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R067",
+      "chatgpt_claim": "Certification rid 67 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R068",
+      "chatgpt_claim": "Certification rid 68 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R069",
+      "chatgpt_claim": "Certification rid 69 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R070",
+      "chatgpt_claim": "Certification rid 70 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R071",
+      "chatgpt_claim": "Certification rid 71 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R072",
+      "chatgpt_claim": "Certification rid 72 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R073",
+      "chatgpt_claim": "Certification rid 73 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R074",
+      "chatgpt_claim": "Certification rid 74 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R075",
+      "chatgpt_claim": "Certification rid 75 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R076",
+      "chatgpt_claim": "Certification rid 76 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R077",
+      "chatgpt_claim": "Certification rid 77 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R078",
+      "chatgpt_claim": "Certification rid 78 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R079",
+      "chatgpt_claim": "Certification rid 79 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R080",
+      "chatgpt_claim": "Certification rid 80 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R081",
+      "chatgpt_claim": "Certification rid 81 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R082",
+      "chatgpt_claim": "Certification rid 82 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R083",
+      "chatgpt_claim": "Certification rid 83 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R084",
+      "chatgpt_claim": "Certification rid 84 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R085",
+      "chatgpt_claim": "Certification rid 85 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R086",
+      "chatgpt_claim": "Certification rid 86 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R087",
+      "chatgpt_claim": "Certification rid 87 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R088",
+      "chatgpt_claim": "Certification rid 88 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R089",
+      "chatgpt_claim": "Certification rid 89 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R090",
+      "chatgpt_claim": "Certification rid 90 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R091",
+      "chatgpt_claim": "Certification rid 91 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R092",
+      "chatgpt_claim": "Certification rid 92 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R093",
+      "chatgpt_claim": "Certification rid 93 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R094",
+      "chatgpt_claim": "Certification rid 94 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R095",
+      "chatgpt_claim": "Certification rid 95 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R096",
+      "chatgpt_claim": "Certification rid 96 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R097",
+      "chatgpt_claim": "Certification rid 97 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R098",
+      "chatgpt_claim": "Certification rid 98 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R099",
+      "chatgpt_claim": "Certification rid 99 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    }
+  ],
+  "findings": [
+    {
+      "id": "F01-R000",
+      "chatgpt_claim": "Certification rid 0 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R001",
+      "chatgpt_claim": "Certification rid 1 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R002",
+      "chatgpt_claim": "Certification rid 2 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R003",
+      "chatgpt_claim": "Certification rid 3 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R004",
+      "chatgpt_claim": "Certification rid 4 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R005",
+      "chatgpt_claim": "Certification rid 5 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R006",
+      "chatgpt_claim": "Certification rid 6 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R007",
+      "chatgpt_claim": "Certification rid 7 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R008",
+      "chatgpt_claim": "Certification rid 8 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R009",
+      "chatgpt_claim": "Certification rid 9 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R010",
+      "chatgpt_claim": "Certification rid 10 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R011",
+      "chatgpt_claim": "Certification rid 11 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R012",
+      "chatgpt_claim": "Certification rid 12 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R013",
+      "chatgpt_claim": "Certification rid 13 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R014",
+      "chatgpt_claim": "Certification rid 14 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R015",
+      "chatgpt_claim": "Certification rid 15 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R016",
+      "chatgpt_claim": "Certification rid 16 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R017",
+      "chatgpt_claim": "Certification rid 17 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R018",
+      "chatgpt_claim": "Certification rid 18 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R019",
+      "chatgpt_claim": "Certification rid 19 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R020",
+      "chatgpt_claim": "Certification rid 20 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R021",
+      "chatgpt_claim": "Certification rid 21 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R022",
+      "chatgpt_claim": "Certification rid 22 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R023",
+      "chatgpt_claim": "Certification rid 23 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R024",
+      "chatgpt_claim": "Certification rid 24 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R025",
+      "chatgpt_claim": "Certification rid 25 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R026",
+      "chatgpt_claim": "Certification rid 26 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R027",
+      "chatgpt_claim": "Certification rid 27 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R028",
+      "chatgpt_claim": "Certification rid 28 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R029",
+      "chatgpt_claim": "Certification rid 29 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R030",
+      "chatgpt_claim": "Certification rid 30 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R031",
+      "chatgpt_claim": "Certification rid 31 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R032",
+      "chatgpt_claim": "Certification rid 32 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R033",
+      "chatgpt_claim": "Certification rid 33 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R034",
+      "chatgpt_claim": "Certification rid 34 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R035",
+      "chatgpt_claim": "Certification rid 35 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R036",
+      "chatgpt_claim": "Certification rid 36 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R037",
+      "chatgpt_claim": "Certification rid 37 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R038",
+      "chatgpt_claim": "Certification rid 38 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R039",
+      "chatgpt_claim": "Certification rid 39 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R040",
+      "chatgpt_claim": "Certification rid 40 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R041",
+      "chatgpt_claim": "Certification rid 41 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R042",
+      "chatgpt_claim": "Certification rid 42 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R043",
+      "chatgpt_claim": "Certification rid 43 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R044",
+      "chatgpt_claim": "Certification rid 44 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R045",
+      "chatgpt_claim": "Certification rid 45 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R046",
+      "chatgpt_claim": "Certification rid 46 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R047",
+      "chatgpt_claim": "Certification rid 47 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R048",
+      "chatgpt_claim": "Certification rid 48 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R049",
+      "chatgpt_claim": "Certification rid 49 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R050",
+      "chatgpt_claim": "Certification rid 50 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R051",
+      "chatgpt_claim": "Certification rid 51 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R052",
+      "chatgpt_claim": "Certification rid 52 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R053",
+      "chatgpt_claim": "Certification rid 53 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R054",
+      "chatgpt_claim": "Certification rid 54 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R060",
+      "chatgpt_claim": "Certification rid 60 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R061",
+      "chatgpt_claim": "Certification rid 61 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R062",
+      "chatgpt_claim": "Certification rid 62 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R063",
+      "chatgpt_claim": "Certification rid 63 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R064",
+      "chatgpt_claim": "Certification rid 64 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R065",
+      "chatgpt_claim": "Certification rid 65 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R066",
+      "chatgpt_claim": "Certification rid 66 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R067",
+      "chatgpt_claim": "Certification rid 67 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R068",
+      "chatgpt_claim": "Certification rid 68 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R069",
+      "chatgpt_claim": "Certification rid 69 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R070",
+      "chatgpt_claim": "Certification rid 70 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R071",
+      "chatgpt_claim": "Certification rid 71 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R072",
+      "chatgpt_claim": "Certification rid 72 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R073",
+      "chatgpt_claim": "Certification rid 73 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R074",
+      "chatgpt_claim": "Certification rid 74 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R075",
+      "chatgpt_claim": "Certification rid 75 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R076",
+      "chatgpt_claim": "Certification rid 76 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R077",
+      "chatgpt_claim": "Certification rid 77 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R078",
+      "chatgpt_claim": "Certification rid 78 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R079",
+      "chatgpt_claim": "Certification rid 79 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R080",
+      "chatgpt_claim": "Certification rid 80 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R081",
+      "chatgpt_claim": "Certification rid 81 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R082",
+      "chatgpt_claim": "Certification rid 82 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R083",
+      "chatgpt_claim": "Certification rid 83 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R084",
+      "chatgpt_claim": "Certification rid 84 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R085",
+      "chatgpt_claim": "Certification rid 85 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R086",
+      "chatgpt_claim": "Certification rid 86 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R087",
+      "chatgpt_claim": "Certification rid 87 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R088",
+      "chatgpt_claim": "Certification rid 88 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R089",
+      "chatgpt_claim": "Certification rid 89 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R090",
+      "chatgpt_claim": "Certification rid 90 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R091",
+      "chatgpt_claim": "Certification rid 91 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R092",
+      "chatgpt_claim": "Certification rid 92 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R093",
+      "chatgpt_claim": "Certification rid 93 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R094",
+      "chatgpt_claim": "Certification rid 94 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R095",
+      "chatgpt_claim": "Certification rid 95 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R096",
+      "chatgpt_claim": "Certification rid 96 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R097",
+      "chatgpt_claim": "Certification rid 97 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R098",
+      "chatgpt_claim": "Certification rid 98 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01-R099",
+      "chatgpt_claim": "Certification rid 99 present once in A1 CSV",
+      "observed": "1/1",
+      "verdict": "REPRODUCED",
+      "root_cause": "Single row per rid in STEP7-WP5-A1-p8",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F01",
+      "chatgpt_claim": "A1 certification CSV: 95 unique run identifiers",
+      "observed": "95/95",
+      "verdict": "REPRODUCED",
+      "root_cause": "Expected certification window 0–54,60–99",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F02",
+      "chatgpt_claim": "A1 telemetry-v3: 692 round records",
+      "observed": "692/692",
+      "verdict": "REPRODUCED",
+      "root_cause": "One v3 JSONL row per derived round slice across 95 runs",
+      "def_m_id": "—",
+      "evidence": "STEP7-WP5-A1-p8.telem-v3-rounds.jsonl"
+    },
+    {
+      "id": "F03",
+      "chatgpt_claim": "597 records followed by another round",
+      "observed": "597/597",
+      "verdict": "REPRODUCED",
+      "root_cause": "Multi-round bust runs emit sequential round rows",
+      "def_m_id": "—",
+      "evidence": "STEP7-WP5-A1-p8.telem-v3-rounds.jsonl"
+    },
+    {
+      "id": "F04",
+      "chatgpt_claim": "360 of 597 follower records have negative score_delta",
+      "observed": "360/597",
+      "verdict": "REPRODUCED",
+      "root_cause": "v3 rollup used stepTrace max score after clearance",
+      "def_m_id": "DEF-M-TELEM-V3-TRACE-MAX-20261224",
+      "evidence": "scripts/telem-per-round-v3.cjs"
+    },
+    {
+      "id": "F05",
+      "chatgpt_claim": "87/87 round-one survivors apparently missed quota",
+      "observed": "87/87",
+      "verdict": "REPRODUCED",
+      "root_cause": "Artifact (F04): r1 row shows negative delta while run continues — not gameplay quota miss",
+      "def_m_id": "DEF-M-TELEM-V3-TRACE-MAX-20261224",
+      "evidence": "wp1 finding reproduction"
+    },
+    {
+      "id": "F06",
+      "chatgpt_claim": "334/692 records have ending hands above starting hands",
+      "observed": "334/692",
+      "verdict": "REPRODUCED",
+      "root_cause": "v3 attributed post-round hand resets to same round row",
+      "def_m_id": "DEF-M-TELEM-V3-HANDS-RESET-20261224",
+      "evidence": "scripts/telem-per-round-v3.cjs"
+    },
+    {
+      "id": "F07",
+      "chatgpt_claim": "505/692 records have zero hands consumed",
+      "observed": "505/692",
+      "verdict": "REPRODUCED",
+      "root_cause": "hands_start/end captured once; consumption not event-based",
+      "def_m_id": "DEF-M-TELEM-V3-HANDS-RESET-20261224",
+      "evidence": "scripts/telem-per-round-v3.cjs"
+    },
+    {
+      "id": "F08",
+      "chatgpt_claim": "692/692 lack upper_heat_after",
+      "observed": "692/692",
+      "verdict": "REPRODUCED",
+      "root_cause": "v3 assigned upper fields only to first round row",
+      "def_m_id": "DEF-M-TELEM-V3-UPPER-ATTR-20261224",
+      "evidence": "scripts/telem-per-round-v3.cjs (lines 121–129)"
+    },
+    {
+      "id": "F09",
+      "chatgpt_claim": "Zero recorded shop purchases",
+      "observed": "0 purchases across 692 round rows",
+      "verdict": "REPRODUCED",
+      "root_cause": "v3 counter looked for family buy/purchase; bot emits planAction buy",
+      "def_m_id": "DEF-M-TELEM-V3-SHOP-COUNTER-20261224",
+      "evidence": "STEP7-WP5-A1-p8.telem-v3-rounds.jsonl"
+    },
+    {
+      "id": "F10",
+      "chatgpt_claim": "Zero recorded gamble decisions",
+      "observed": "0 across 692 round rows",
+      "verdict": "REPRODUCED",
+      "root_cause": "gambleChoices observer often empty on lane policy runs (TENTATIVE: missing observer)",
+      "def_m_id": "DEF-M-TELEM-GAMBLE-OBSERVER-20261224",
+      "evidence": "STEP7-WP5-A1-p8.telem-v2.jsonl (gamble_choices: 0)"
+    },
+    {
+      "id": "F11",
+      "chatgpt_claim": "A1 telemetry-v2: 190 records for 95 rids; two harness identities",
+      "observed": "95 lines; harness ids: fbb2896c8456223a5335fb739a7829cabf13ce86+wb5c465d1731d6472",
+      "verdict": "CHALLENGED",
+      "root_cause": "Repo artifact now 95/95 with one harness — Drive/history may differ",
+      "def_m_id": "—",
+      "evidence": "STEP7-WP5-A1-p8.telem-v2.jsonl"
+    },
+    {
+      "id": "F12",
+      "chatgpt_claim": "v2 harness identity does not exactly match A1 CSV harness",
+      "observed": "CSV fbb2896c8456223a5335fb739a7829cabf13ce86+wb5c465d1731d6472; v2 unique fbb2896c8456223a5335fb739a7829cabf13ce86+wb5c465d1731d6472",
+      "verdict": "CHALLENGED",
+      "root_cause": "Current repo copy matches CSV (ChatGPT snapshot may be historical)",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "F13",
+      "chatgpt_claim": "A1/A2/B1/B2 paired gameplay comparisons matched 95/95 on replay",
+      "observed": "95/95 pair_certified",
+      "verdict": "REPRODUCED",
+      "root_cause": "Gameplay identical; configuration differed on harness_commit +w suffix only",
+      "def_m_id": "—",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/step7/wp5/validate-STEP7-WP5-A1-p8.csv-STEP7-WP5-B1-p1.csv.json"
+    },
+    {
+      "id": "F14",
+      "chatgpt_claim": "Four harness working-tree fingerprints across A1/A2/B1/B2",
+      "observed": "4 distinct harness_commit values",
+      "verdict": "REPRODUCED",
+      "root_cause": "Each batch created fresh git worktree (+w hash) while rules SHA unchanged",
+      "def_m_id": "DEF-M-HARNESS-WORKTREE-SUFFIX-20261224",
+      "evidence": "A1-p8:fbb2896c8456223a5335fb739a7829cabf13ce86+wb5c465d1731d6472 | A2-p8:fbb2896c8456223a5335fb739a7829cabf13ce86+w168c43716cc3666f | B1-p1:fbb2896c8456223a5335fb739a7829cabf13ce86+w47759e86b163d203 | B2-p1:fbb2896c8456223a5335fb739a7829cabf13ce86+wbd231c8ed83a0787"
+    }
+  ],
+  "summary": {
+    "reproduced": 107,
+    "challenged": 2,
+    "total": 109,
+    "aggregate_only": 14,
+    "per_rid": 95
+  }
+}
