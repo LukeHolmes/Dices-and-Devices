@@ -4,8 +4,8 @@
 |-------|-------|
 | **Class** | Measurement |
 | **Severity** | Critical |
-| **Status** | OPEN — bisect 2026-12-23: not a Step 7-only regression on this VM |
-| **Blocks** | WP5 certification, baseline 1k until root cause closed |
+| **Status** | OPEN — v2 gate **PASS** + WP5 **PASS** on branch; **production** daily RNG still proposal |
+| **Blocks** | Certified **main** merge identity; production rules fix; owner **WP8 95-seed baseline** (not run) |
 
 ## Summary
 
