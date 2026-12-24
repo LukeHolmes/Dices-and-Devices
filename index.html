@@ -2035,6 +2035,18 @@
         transform: rotate(var(--attract-tilt, 0deg));
         will-change: transform;
     }
+    /* Phones: attract dice were tiny at the bottom edge — larger, nearer PLAY, still non-blocking. */
+    @media (max-width: 767px) {
+        #root-gutterbones .title-attract-layer {
+            bottom: 16.5%;
+            opacity: 0.74;
+            gap: 0.38rem;
+        }
+        #root-gutterbones .title-attract-die {
+            width: clamp(2.9rem, 13vw, 3.4rem);
+            height: clamp(2.9rem, 13vw, 3.4rem);
+        }
+    }
     #root-gutterbones .title-attract-die img {
         width: 100%;
         height: 100%;
