@@ -1,10 +1,64 @@
-<div id="root-gutterbones" style="background:#121113;color:#d6b85c;">
-    <div id="gutterbones-loading" style="font-family:monospace;text-align:center;padding-top:100px;">LOADING…</div>
-</div>
-
+<!DOCTYPE html>
+<html lang="en" style="background:#121113;margin:0;height:100%;">
+<head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gutterbones 1977 — dice roguelike hustle</title>
+<style id="gutterbones-boot-critical">
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #121113; color: #d6b85c; overflow: hidden; }
+  #root-gutterbones { position: fixed; inset: 0; width: 100vw; height: 100dvh; background: #121113; color: #d6b85c; }
+  #gutterbones-loading {
+    position: absolute; inset: 0; z-index: 1;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.1rem;
+    background:
+      radial-gradient(ellipse at 50% 28%, rgba(122, 39, 49, 0.35) 0%, transparent 55%),
+      radial-gradient(circle at 50% 100%, rgba(0, 0, 0, 0.85) 0%, transparent 55%),
+      linear-gradient(180deg, #1a1214 0%, #121113 48%, #0a0809 100%);
+    font-family: "Courier New", Courier, monospace;
+    text-align: center;
+    padding: 1.5rem;
+    box-sizing: border-box;
+  }
+  #gutterbones-loading .gb-loading-wordmark {
+    font-family: Impact, "Arial Black", "Helvetica Neue", sans-serif;
+    font-style: italic; font-weight: 400; letter-spacing: 0.06em;
+    font-size: clamp(1.55rem, 7.5vw, 2.85rem); line-height: 1.05;
+    color: #ff2f7a; text-shadow: 0 2px 0 #3a0614, 0 0 22px rgba(255, 0, 127, 0.35);
+    margin: 0;
+  }
+  #gutterbones-loading .gb-loading-sub {
+    margin: 0; font-size: 0.72rem; letter-spacing: 0.22em; text-transform: uppercase;
+    color: rgba(214, 184, 92, 0.72);
+  }
+  #gutterbones-loading .gb-loading-dice {
+    display: inline-flex; gap: 0.45rem; align-items: center; justify-content: center;
+    min-height: 1.75rem;
+  }
+  #gutterbones-loading .gb-loading-die {
+    width: 0.85rem; height: 0.85rem; border-radius: 0.18rem;
+    border: 1.5px solid rgba(214, 184, 92, 0.55);
+    background: linear-gradient(145deg, #2a2118 0%, #121113 100%);
+    box-shadow: 0 2px 0 #0a0809, inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+  @keyframes gbLoadingRattle {
+    0%, 100% { transform: translateY(0) rotate(0deg); opacity: 0.85; }
+    25% { transform: translateY(-3px) rotate(-8deg); opacity: 1; }
+    50% { transform: translateY(1px) rotate(6deg); opacity: 0.9; }
+    75% { transform: translateY(-2px) rotate(-4deg); opacity: 1; }
+  }
+  @keyframes gbLoadingPulse {
+    0%, 100% { opacity: 0.45; transform: scale(0.92); }
+    50% { opacity: 1; transform: scale(1); }
+  }
+  #gutterbones-loading .gb-loading-die:nth-child(1) { animation: gbLoadingRattle 0.55s ease-in-out infinite; }
+  #gutterbones-loading .gb-loading-die:nth-child(2) { animation: gbLoadingRattle 0.55s ease-in-out 0.12s infinite; }
+  #gutterbones-loading .gb-loading-die:nth-child(3) { animation: gbLoadingRattle 0.55s ease-in-out 0.24s infinite; }
+  @media (prefers-reduced-motion: reduce) {
+    #gutterbones-loading .gb-loading-die {
+      animation: gbLoadingPulse 1.6s ease-in-out infinite !important;
+    }
+  }
+</style>
 <meta name="description" content="Gutterbones 1977: a neon-noir dice roguelike. Carve bones, beat quotas, launder heat, and escape the alley before the raid.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Gutterbones 1977">
@@ -45,6 +99,19 @@
 <link rel="preload" as="font" href="assets/fonts/Anton-Regular.woff2" type="font/woff2" crossorigin>
 <link rel="preload" as="font" href="assets/fonts/CourierPrime-Regular.woff2" type="font/woff2" crossorigin>
 <link rel="preload" as="font" href="assets/fonts/CourierPrime-Bold.woff2" type="font/woff2" crossorigin>
+</head>
+<body style="background:#121113;margin:0;">
+<div id="root-gutterbones" style="background:#121113;color:#d6b85c;">
+    <div id="gutterbones-loading" role="status" aria-live="polite" aria-busy="true">
+        <p class="gb-loading-wordmark">GUTTERBONES 1977</p>
+        <p class="gb-loading-sub" id="gutterbones-loading-msg">LOADING…</p>
+        <div class="gb-loading-dice" aria-hidden="true">
+            <span class="gb-loading-die"></span>
+            <span class="gb-loading-die"></span>
+            <span class="gb-loading-die"></span>
+        </div>
+    </div>
+</div>
 <script>
 (function gutterbonesBootstrap() {
     var branding = Object.freeze({
@@ -54,8 +121,10 @@
         get loadingMessage() { return 'LOADING ' + this.displayName + '…'; }
     });
     window.__GUTTERBONES_BRANDING__ = branding;
-    var loadingEl = document.getElementById('gutterbones-loading');
-    if (loadingEl) loadingEl.textContent = branding.loadingMessage;
+    var loadingMsg = document.getElementById('gutterbones-loading-msg');
+    if (loadingMsg) loadingMsg.textContent = branding.loadingMessage;
+    var loadingWord = document.querySelector('#gutterbones-loading .gb-loading-wordmark');
+    if (loadingWord) loadingWord.textContent = branding.displayName;
 
     var params = new URLSearchParams(window.location.search);
     var host = window.location.hostname;
@@ -1329,7 +1398,10 @@
             line-height: 1.05;
         }
         #root-gutterbones .title-actions-grid {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.4rem;
+        }
+        #root-gutterbones .title-secondary-row {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 0.3rem;
         }
         #root-gutterbones [data-layout-key="title-screen"] {
@@ -1337,7 +1409,7 @@
             justify-content: center;
             max-height: calc(100dvh - 2 * var(--gb-pad));
         }
-        #root-gutterbones [data-layout-key="title-screen"] p.font-mono.text-sm {
+        #root-gutterbones [data-layout-key="title-screen"] .title-tagline {
             display: none;
         }
         #root-gutterbones .lineup-persona-grid {
@@ -1668,13 +1740,243 @@
     }
     #root-gutterbones .title-actions-grid {
         width: 100%;
-        display: grid;
-        gap: 0.375rem;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.55rem;
         min-height: 0;
         flex-shrink: 0;
     }
     @media (min-width: 768px) {
-        #root-gutterbones .title-actions-grid { gap: 0.5rem; }
+        #root-gutterbones .title-actions-grid { gap: 0.65rem; }
+    }
+    #root-gutterbones .title-alley-backdrop {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 0;
+        background-color: #120608;
+        background-image:
+            linear-gradient(180deg, rgba(8, 6, 8, 0.78) 0%, rgba(12, 8, 10, 0.42) 38%, rgba(6, 4, 6, 0.88) 100%),
+            radial-gradient(circle at 50% 48%, rgba(122, 39, 49, 0.32) 0%, rgba(35, 10, 16, 0.55) 55%, rgba(10, 6, 8, 0.82) 100%),
+            url('assets/art/scenes/alley-playfield.webp');
+        background-size: cover, cover, cover;
+        background-position: center, center, center 52%;
+        background-repeat: no-repeat;
+    }
+    #root-gutterbones .title-corner-actions {
+        position: absolute;
+        top: max(0.55rem, env(safe-area-inset-top, 0px));
+        right: max(0.55rem, env(safe-area-inset-right, 0px));
+        z-index: 20;
+        display: flex;
+        gap: 0.4rem;
+    }
+    #root-gutterbones .title-icon-btn {
+        width: 2.75rem;
+        height: 2.75rem;
+        min-width: 44px;
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid rgba(199, 139, 22, 0.55);
+        border-radius: 0.45rem;
+        background: rgba(10, 8, 10, 0.72);
+        color: #d6b85c;
+        font-family: "Courier Prime", "Courier New", monospace;
+        font-size: 0.62rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        line-height: 1;
+        box-shadow: 0 3px 0 #1a1208, inset 0 1px 0 rgba(255, 230, 180, 0.12);
+        transition: transform 90ms ease, box-shadow 90ms ease, border-color 120ms ease, background 120ms ease;
+    }
+    #root-gutterbones .title-icon-btn:hover {
+        border-color: #c78b16;
+        background: rgba(24, 16, 12, 0.88);
+    }
+    #root-gutterbones .title-icon-btn:active {
+        transform: translateY(2px);
+        box-shadow: 0 1px 0 #1a1208;
+    }
+    #root-gutterbones .title-icon-btn:focus-visible {
+        outline: 2px solid #d6b85c;
+        outline-offset: 2px;
+    }
+    /* PLAY — reuse simplified ROLL 'EM single-red-face material (menu CTA). */
+    #root-gutterbones .title-play-cta {
+        --title-rise: 0px;
+        --title-depth: 7px;
+        --title-face-bright: 1;
+        --title-glow: 0.4;
+        --title-scale: 1;
+        --title-border: #6a1028;
+        --title-bevel: #2a0610;
+        position: relative;
+        isolation: isolate;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 3.65rem;
+        padding: 0.7rem 1.1rem 0.75rem;
+        border-radius: 0.65rem;
+        border: 2px solid var(--title-border);
+        background:
+            linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.05) 28%, transparent 48%),
+            linear-gradient(180deg, #ff4a8e 0%, #d40a5a 46%, #7a0028 100%);
+        box-shadow:
+            0 var(--title-depth) 0 var(--title-bevel),
+            0 calc(var(--title-depth) + 8px) 18px rgba(0, 0, 0, 0.55),
+            0 0 22px rgba(255, 40, 110, calc(var(--title-glow) * 0.4)),
+            inset 0 1px 0 rgba(255, 220, 230, 0.4),
+            inset 0 -3px 6px rgba(40, 0, 16, 0.45);
+        color: #fff8f0;
+        font-family: "Anton", "Impact", "Arial Black", sans-serif;
+        font-style: italic;
+        font-weight: 400;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        font-size: clamp(1.55rem, 5.2vw, 2.35rem);
+        line-height: 1;
+        text-shadow: 0 2px 0 #3a0614, 0 3px 8px rgba(0, 0, 0, 0.55);
+        filter: brightness(var(--title-face-bright));
+        transform: translateY(var(--title-rise)) scale(var(--title-scale));
+        transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 110ms ease, filter 120ms ease, border-color 120ms ease;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+    }
+    #root-gutterbones .title-play-cta::before {
+        content: "";
+        position: absolute;
+        inset: 0.28rem;
+        z-index: 0;
+        border-radius: 0.42rem;
+        border: 1px solid rgba(255, 180, 200, 0.22);
+        box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.18),
+            inset 0 -2px 5px rgba(40, 0, 16, 0.35);
+        pointer-events: none;
+    }
+    #root-gutterbones .title-play-cta > span {
+        position: relative;
+        z-index: 1;
+    }
+    #root-gutterbones .title-play-cta:hover {
+        --title-rise: -2px;
+        --title-depth: 9px;
+        --title-face-bright: 1.06;
+        --title-glow: 0.65;
+        --title-border: #8a1838;
+    }
+    #root-gutterbones .title-play-cta:focus-visible {
+        outline: 3px solid #d6b85c;
+        outline-offset: 3px;
+    }
+    #root-gutterbones .title-play-cta:active,
+    #root-gutterbones .title-play-cta.title-play-cta--pressing {
+        --title-rise: 6px;
+        --title-depth: 1px;
+        --title-face-bright: 0.82;
+        --title-glow: 0.12;
+        --title-scale: 0.96;
+        --title-border: #3a0614;
+        filter: brightness(0.9);
+        transition: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        #root-gutterbones .title-play-cta,
+        #root-gutterbones .title-play-cta:hover,
+        #root-gutterbones .title-play-cta:active,
+        #root-gutterbones .title-play-cta.title-play-cta--pressing {
+            transition: none;
+            --title-rise: 0px;
+            --title-scale: 1;
+        }
+        #root-gutterbones .title-play-cta:active,
+        #root-gutterbones .title-play-cta.title-play-cta--pressing {
+            filter: brightness(0.88);
+            --title-depth: 3px;
+        }
+    }
+    #root-gutterbones .title-secondary-btn {
+        width: 100%;
+        min-height: 2.75rem;
+        padding: 0.55rem 0.85rem;
+        border-radius: 0.4rem;
+        border: 2px solid rgba(199, 139, 22, 0.55);
+        background:
+            linear-gradient(180deg, rgba(255, 230, 180, 0.06) 0%, transparent 40%),
+            linear-gradient(180deg, #1c1612 0%, #12100e 100%);
+        color: #e6d2a0;
+        font-family: "Courier Prime", "Courier New", monospace;
+        font-size: clamp(0.72rem, 2.4vw, 0.92rem);
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        box-shadow: 0 4px 0 #1a1208, inset 0 1px 0 rgba(255, 230, 180, 0.08);
+        transition: transform 90ms ease, box-shadow 90ms ease, border-color 120ms ease, background 120ms ease, color 120ms ease;
+    }
+    #root-gutterbones .title-secondary-btn:hover:not(:disabled) {
+        border-color: #c78b16;
+        color: #f3e2b4;
+        background:
+            linear-gradient(180deg, rgba(255, 230, 180, 0.1) 0%, transparent 42%),
+            linear-gradient(180deg, #241c14 0%, #16120e 100%);
+    }
+    #root-gutterbones .title-secondary-btn:active:not(:disabled) {
+        transform: translateY(3px);
+        box-shadow: 0 1px 0 #1a1208;
+    }
+    #root-gutterbones .title-secondary-btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+        border-color: rgba(120, 110, 90, 0.45);
+        color: #9a9080;
+    }
+    #root-gutterbones .title-secondary-btn:focus-visible {
+        outline: 2px solid #d6b85c;
+        outline-offset: 2px;
+    }
+    #root-gutterbones .title-continue-btn {
+        min-height: 2.55rem;
+        border-color: rgba(214, 184, 92, 0.7);
+        color: #f0dd9a;
+        font-size: clamp(0.68rem, 2.2vw, 0.85rem);
+        letter-spacing: 0.12em;
+    }
+    #root-gutterbones .title-secondary-row {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.4rem;
+    }
+    @media (max-width: 380px) {
+        #root-gutterbones .title-secondary-row {
+            grid-template-columns: 1fr;
+        }
+    }
+    #root-gutterbones .title-more-link {
+        font-family: "Courier Prime", "Courier New", monospace;
+        font-size: 0.68rem;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(214, 184, 92, 0.55);
+        background: transparent;
+        border: none;
+        padding: 0.35rem 0.5rem;
+        min-height: 2rem;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        cursor: pointer;
+    }
+    #root-gutterbones .title-more-link:hover {
+        color: rgba(230, 210, 150, 0.9);
+    }
+    #root-gutterbones .title-more-link:focus-visible {
+        outline: 2px solid #d6b85c;
+        outline-offset: 2px;
     }
     #root-gutterbones .lineup-actions-slot {
         min-height: 2.75rem;
@@ -8523,6 +8825,7 @@
             min-height: 2.1rem !important;
             padding: 0.35rem 1.35rem !important;
         }
+    }
     @media (max-width: 414px) {
         #root-gutterbones[data-look-and-feel="1"] .look-and-feel-ambient {
             display: none !important;
@@ -8709,14 +9012,84 @@
       scroll-snap-type: x mandatory;
       -webkit-overflow-scrolling: touch;
       padding-bottom: 0.25rem;
+      align-items: stretch;
     }
     #root-gutterbones [data-layout-key="lineup-grid"] .lineup-persona-card {
       scroll-snap-align: start;
       min-width: 9.5rem;
+      display: flex;
+      flex-direction: column;
+      height: auto;
+      min-height: 100%;
+      overflow: visible;
     }
     #root-gutterbones .gb-screen:has([data-layout-key="lineup-grid"]) {
       overflow-y: auto;
       overflow-x: hidden;
+    }
+  }
+  /* Phone portrait (360–430): keep mugshot text readable — don't clip name/stats/quirk. */
+  @media (max-width: 430px) {
+    #root-gutterbones[data-phase="LINEUP"] .gb-screen > .flex-1.min-h-0 {
+      overflow: visible !important;
+      flex: 0 0 auto !important;
+      min-height: auto !important;
+    }
+    #root-gutterbones [data-layout-key="lineup-grid"].lineup-persona-grid {
+      flex: 0 0 auto;
+      min-height: 13.75rem;
+      height: auto;
+      grid-auto-columns: minmax(10.5rem, 78vw);
+      overflow-x: auto;
+      overflow-y: visible;
+      align-items: start;
+      padding-bottom: 0.55rem;
+    }
+    #root-gutterbones [data-layout-key="lineup-grid"] .lineup-persona-card {
+      min-width: 10.5rem;
+      width: auto;
+      min-height: 13.25rem;
+      height: auto;
+      max-height: none;
+      overflow: visible !important;
+      padding: 0.45rem 0.5rem 0.6rem !important;
+      box-sizing: border-box;
+    }
+    #root-gutterbones [data-layout-key="lineup-grid"] .lineup-persona-card .lineup-portrait {
+      height: 4rem !important;
+      min-height: 4rem !important;
+      max-height: 4rem !important;
+      margin-bottom: 0.4rem !important;
+      flex: 0 0 auto;
+    }
+    #root-gutterbones [data-layout-key="lineup-grid"] .lineup-persona-card .lineup-portrait img {
+      max-height: 3.85rem !important;
+    }
+    #root-gutterbones [data-layout-key="lineup-grid"] .lineup-persona-card .font-marker {
+      display: block !important;
+      font-size: 0.95rem !important;
+      line-height: 1.15;
+      flex: 0 0 auto;
+      overflow: visible;
+    }
+    #root-gutterbones [data-layout-key="lineup-grid"] .lineup-persona-card .font-mono {
+      display: block !important;
+      font-size: 9px !important;
+      line-height: 1.3;
+      flex: 0 0 auto;
+      white-space: normal;
+      overflow: visible;
+    }
+    #root-gutterbones [data-layout-key="lineup-grid"] .lineup-persona-card > p {
+      display: -webkit-box !important;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      font-size: 9px !important;
+      line-height: 1.3;
+      margin-top: 0.25rem;
+      flex: 0 0 auto;
+      max-height: 2.5em;
     }
   }
   @media (max-height: 500px) and (min-width: 720px) {
@@ -16416,40 +16789,115 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
 
     const TitleScreen = ({
         onPlay,
+        onContinue,
         onDaily,
         onTutorial,
         onRecords,
         onSettings,
         onCredits,
-        dailyAvailable
-    }) => (
-        <div className="gb-screen relative z-30 p-[var(--gb-pad)] items-center justify-center">
-            <div className="meta-stairwell-backdrop" aria-hidden />
-            <div data-layout-key="title-screen" className="relative z-10 w-full max-w-lg max-h-full text-center flex flex-col items-center gap-3 md:gap-6 overflow-hidden">
-                <h1 data-layout-key="title-logo" className="gb-brand-title font-marker text-[#ff007f] italic animate-[flicker_4s_infinite]" style={{ fontSize: 'clamp(1.65rem, min(7.5vw, 6.5vmin), 3.5rem)' }}>
-                    {GAME_BRANDING.displayName}
-                </h1>
-                <p className="font-mono text-sm text-[#d6b85c]/90 max-w-md leading-relaxed">
-                    Neon-noir dice hustle. Pick an operator, beat the quota, carve contraband, launder the heat.
-                </p>
-                <div className="title-actions-grid font-mono text-xs sm:text-sm md:text-base tracking-widest">
-                    <button onClick={onPlay} className="w-full py-2 md:py-3 bg-[#c78b16] border-4 border-[#4a1111] text-[#121113] shadow-[0_5px_0_#4a1111] hover:bg-[#d6b85c] active:translate-y-1 active:shadow-none">PLAY</button>
-                    <button onClick={onDaily} disabled={!dailyAvailable} className={`w-full py-3 border-4 active:translate-y-0.5 ${dailyAvailable ? 'bg-[#0a1628] border-[#0df] text-[#0df] hover:bg-[#0f2038] active:shadow-none' : 'bg-[#1a1a1a] border-gray-600 text-gray-300 cursor-not-allowed'}`}>
-                        {dailyAvailable ? 'DAILY RUN' : 'DAILY DONE (UTC)'}
+        onToggleMute,
+        dailyAvailable,
+        hasSavedRun,
+        audioMuted,
+        continueHint
+    }) => {
+        const [playPressing, setPlayPressing] = useState(false);
+        const armPlayPress = (e) => {
+            if (e.button != null && e.button !== 0) return;
+            setPlayPressing(true);
+            try {
+                if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate(10);
+            } catch (_) { /* noop */ }
+            if (typeof AudioSystem !== 'undefined') {
+                if (typeof AudioSystem.metalClunk === 'function') AudioSystem.metalClunk();
+                else if (typeof AudioSystem.stampThunk === 'function') AudioSystem.stampThunk();
+                else if (typeof AudioSystem.paper === 'function') AudioSystem.paper();
+            }
+        };
+        const releasePlayPress = () => setPlayPressing(false);
+        return (
+            <div className="gb-screen relative z-30 p-[var(--gb-pad)] items-center justify-center">
+                <div className="title-alley-backdrop scene-backdrop-fade" aria-hidden />
+                <div className="title-corner-actions">
+                    <button
+                        type="button"
+                        data-layout-key="title-mute"
+                        className="title-icon-btn"
+                        aria-label={audioMuted ? 'Unmute sound' : 'Mute sound'}
+                        title={audioMuted ? 'Unmute' : 'Mute'}
+                        onClick={onToggleMute}
+                    >
+                        {audioMuted ? 'MUTE' : 'SND'}
                     </button>
-                    <button onClick={onTutorial} className="w-full py-3 bg-[#2a0017] border-4 border-[#c78b16] text-[#d6b85c] hover:bg-[#3b0120] active:translate-y-0.5">TUTORIAL</button>
-                    <button onClick={onRecords} className="w-full py-3 bg-[#1a1a1a] border-4 border-[#0df]/60 text-gray-100 hover:border-[#0df] active:translate-y-0.5">RECORDS / UNLOCKS</button>
-                    <button onClick={onSettings} className="w-full py-3 bg-black/60 border-4 border-gray-600 text-gray-100 hover:border-[#0df] active:translate-y-0.5">SETTINGS</button>
-                    <button onClick={onCredits} className="w-full py-3 bg-black/40 border-4 border-gray-700 text-gray-300 hover:border-[#ff007f] active:translate-y-0.5">CREDITS</button>
+                    <button
+                        type="button"
+                        data-layout-key="title-settings"
+                        className="title-icon-btn"
+                        aria-label="Settings"
+                        title="Settings"
+                        onClick={onSettings}
+                    >
+                        SET
+                    </button>
                 </div>
-                <div className="font-mono text-xs tracking-[0.12em] text-[#d6b85c]/60">
-                    <a href="https://lukeholmes.github.io/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[32px] px-1 text-[#0df] hover:text-white underline underline-offset-4">lukeholmes.github.io</a>
-                    {' · '}
-                    <a href="https://coldforge.tech/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[32px] px-1 text-[#0df] hover:text-white underline underline-offset-4">coldforge.tech</a>
+                <div data-layout-key="title-screen" className="relative z-10 w-full max-w-lg max-h-full text-center flex flex-col items-center gap-3 md:gap-5 overflow-hidden">
+                    <h1 data-layout-key="title-logo" className="gb-brand-title font-marker text-[#ff007f] italic animate-[flicker_4s_infinite]" style={{ fontSize: 'clamp(1.65rem, min(7.5vw, 6.5vmin), 3.5rem)' }}>
+                        {GAME_BRANDING.displayName}
+                    </h1>
+                    <p className="title-tagline font-mono text-sm text-[#d6b85c]/90 max-w-md leading-relaxed">
+                        Neon-noir dice hustle. Pick an operator, beat the quota, carve contraband, launder the heat.
+                    </p>
+                    <div className="title-actions-grid w-full">
+                        <button
+                            type="button"
+                            data-layout-key="title-play"
+                            onClick={onPlay}
+                            onPointerDown={armPlayPress}
+                            onPointerUp={releasePlayPress}
+                            onPointerCancel={releasePlayPress}
+                            onPointerLeave={() => { if (playPressing) releasePlayPress(); }}
+                            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') armPlayPress(e); }}
+                            onKeyUp={(e) => { if (e.key === 'Enter' || e.key === ' ') releasePlayPress(); }}
+                            className={`title-play-cta${playPressing ? ' title-play-cta--pressing' : ''}`}
+                        >
+                            <span>PLAY</span>
+                        </button>
+                        {hasSavedRun && (
+                            <button
+                                type="button"
+                                data-layout-key="title-continue"
+                                onClick={onContinue}
+                                className="title-secondary-btn title-continue-btn"
+                            >
+                                CONTINUE{continueHint ? ` · ${continueHint}` : ''}
+                            </button>
+                        )}
+                        <div className="title-secondary-row">
+                            <button type="button" data-layout-key="title-daily" onClick={onDaily} disabled={!dailyAvailable} className="title-secondary-btn">
+                                {dailyAvailable ? 'DAILY RUN' : 'DAILY DONE'}
+                            </button>
+                            <button type="button" data-layout-key="title-howto" onClick={onTutorial} className="title-secondary-btn">
+                                HOW TO PLAY
+                            </button>
+                            <button type="button" data-layout-key="title-records" onClick={onRecords} className="title-secondary-btn">
+                                RECORDS
+                            </button>
+                        </div>
+                    </div>
+                    <div className="flex flex-col items-center gap-1 mt-1">
+                        <button type="button" data-layout-key="title-credits" className="title-more-link" onClick={onCredits}>
+                            More · Credits
+                        </button>
+                        <div className="font-mono text-[10px] tracking-[0.12em] text-[#d6b85c]/45">
+                            <a href="https://lukeholmes.github.io/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[28px] px-1 text-[#d6b85c]/70 hover:text-[#f0dd9a] underline underline-offset-4">lukeholmes.github.io</a>
+                            {' · '}
+                            <a href="https://coldforge.tech/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[28px] px-1 text-[#d6b85c]/70 hover:text-[#f0dd9a] underline underline-offset-4">coldforge.tech</a>
+                        </div>
+                    </div>
                 </div>
             </div>
-        </div>
-    );
+        );
+    };
 
     const GameSettingsPanel = ({
         settings,
@@ -24546,7 +24994,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         return (
             <div className={`w-full h-[100dvh] max-h-[100dvh] bg-[#121113] text-[#d6b85c] overflow-hidden relative selection:bg-[#ff007f] selection:text-white touch-manipulation select-none ${bossKick ? 'boss-kick' : ''}`}>
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,#262422_1px,transparent_1px),linear-gradient(180deg,rgba(255,0,127,0.05)_0%,rgba(0,221,255,0.05)_100%)] bg-[length:4px_4px,100%_100%] pointer-events-none z-0"></div>
-                {(phase === 'TITLE' || phase === 'LINEUP' || phase === 'SAFEHOUSE') && <div className="meta-stairwell-backdrop scene-backdrop-fade" aria-hidden />}
+                {(phase === 'LINEUP' || phase === 'SAFEHOUSE') && <div className="meta-stairwell-backdrop scene-backdrop-fade" aria-hidden />}
                 {showSettingsPanel && (
                     <GameSettingsPanel
                         settings={audioSettings}
@@ -24561,7 +25009,16 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 {phase === 'TITLE' && (
                     <TitleScreen
                         dailyAvailable={!GutterbonesReplay || GutterbonesReplay.canStartDaily(meta)}
+                        hasSavedRun={hasSavedRun}
+                        audioMuted={!!audioSettings.audioMuted}
+                        continueHint={(() => {
+                            if (!hasSavedRun) return '';
+                            const snap = loadSavedRun();
+                            if (!snap || snap.tutorialActive) return '';
+                            return `R${snap.round || 1}`;
+                        })()}
                         onPlay={() => setPhase('LINEUP')}
+                        onContinue={() => resumeRun()}
                         onDaily={() => {
                             setPhase('LINEUP');
                             scheduleTimeout(() => beginContract({ daily: true }), 0);
@@ -24577,6 +25034,10 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                         }}
                         onSettings={() => setShowSettingsPanel(true)}
                         onCredits={() => setShowCreditsPanel(true)}
+                        onToggleMute={() => {
+                            const nextMuted = !audioSettings.audioMuted;
+                            applyAudioSettings({ ...audioSettings, audioMuted: nextMuted });
+                        }}
                     />
                 )}
                 <div className="ambient-grain"></div>
@@ -26270,3 +26731,5 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
     const root = ReactDOM.createRoot(document.getElementById('root-gutterbones'));
     root.render(<App />);
 </script>
+</body>
+</html>

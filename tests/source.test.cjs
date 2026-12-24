@@ -166,6 +166,28 @@ test("Release prep — title, settings, analytics, manifest (Oct 2026)", () => {
   assert.ok(fs.existsSync(path.join(__dirname, "..", "manifest.json")), "manifest.json");
 });
 
+test("Opening screens step 1 — title CTA structure + branded loading", () => {
+  // Title: one big PLAY (slam face), CONTINUE when save exists, cohesive secondaries — not the old 6-button neon mix.
+  assert.match(appSource, /data-layout-key="title-play"/);
+  assert.match(appSource, /className=\{`title-play-cta/);
+  assert.match(appSource, /data-layout-key="title-continue"/);
+  assert.match(appSource, /HOW TO PLAY/);
+  assert.match(appSource, /title-alley-backdrop/);
+  assert.match(appSource, /data-layout-key="title-mute"/);
+  assert.match(appSource, /data-layout-key="title-settings"/);
+  assert.match(appSource, /More · Credits/);
+  assert.doesNotMatch(appSource, />TUTORIAL</);
+  assert.doesNotMatch(appSource, /RECORDS \/ UNLOCKS/);
+  // Loading: full-screen dark brand shell with wordmark + dice indicator (prefers-reduced-motion aware).
+  assert.match(html, /id="gutterbones-boot-critical"/);
+  assert.match(html, /gb-loading-wordmark/);
+  assert.match(html, /gb-loading-dice/);
+  assert.match(html, /prefers-reduced-motion:\s*reduce/);
+  // Phone lineup: mugshot cards must not clip name/stats/quirk at 360–430 wide.
+  assert.match(html, /max-width:\s*430px/);
+  assert.match(html, /keep mugshot text readable/);
+});
+
 test("Playtest 4 fixes (Oct 2026)", () => {
   assert.match(html, /rel="icon"[^>]+favicon\.ico/);
   assert.match(appSource, /CarvingDieTile/);
