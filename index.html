@@ -5096,9 +5096,423 @@
         text-align: left;
         box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
     }
-    #root-gutterbones[data-ui-redesign="1"] .play-alley-controls--score-mode .play-control-shuffle,
-    #root-gutterbones[data-ui-redesign="1"] .play-alley-controls--score-mode .play-control-roll {
+    /* Shuffle stays tucked away when a score is live; ROLL 'EM remains the primary roll / re-roll control. */
+    #root-gutterbones[data-ui-redesign="1"] .play-alley-controls--score-mode .play-control-shuffle {
         display: none !important;
+    }
+    /*
+      ROLL 'EM — one cohesive red slam plate (no rusty chassis / brass rivets / enamel webp):
+      Affordance (raised bevel + clean red fill) · Anticipation (idle sheen after 2.5s) ·
+      Hover lift · Zero-latency press squash + spring · Badge tick / LAST ROLL · Disabled flat.
+      Motion off under prefers-reduced-motion / .play-control-roll--no-motion.
+    */
+    #root-gutterbones[data-ui-redesign="1"] .play-alley-controls {
+        gap: 0.65rem;
+        align-items: stretch;
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll {
+        --roll-rise: 0px;
+        --roll-depth: 7px;
+        --roll-face-bright: 1;
+        --roll-glow: 0.4;
+        --roll-scale: 1;
+        --roll-border: #6a1028;
+        --roll-bevel: #2a0610;
+        position: relative;
+        isolation: isolate;
+        flex: 1 1 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 3.5rem; /* ≥56px hit target on phone */
+        max-width: min(34rem, 100%);
+        margin-inline: auto;
+        padding: 0.55rem 1rem 0.6rem;
+        border-radius: 0.65rem;
+        border: 2px solid var(--roll-border);
+        background:
+            linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.05) 28%, transparent 48%),
+            linear-gradient(180deg, #ff4a8e 0%, #d40a5a 46%, #7a0028 100%);
+        box-shadow:
+            0 var(--roll-depth) 0 var(--roll-bevel),
+            0 calc(var(--roll-depth) + 8px) 18px rgba(0, 0, 0, 0.55),
+            0 0 22px rgba(255, 40, 110, calc(var(--roll-glow) * 0.4)),
+            inset 0 1px 0 rgba(255, 220, 230, 0.4),
+            inset 0 -3px 6px rgba(40, 0, 16, 0.45);
+        color: #fff8f0;
+        font-family: "Anton", "Impact", "Arial Black", sans-serif;
+        font-style: italic;
+        font-weight: 400;
+        letter-spacing: 0.045em;
+        text-transform: uppercase;
+        text-shadow: 0 2px 0 #3a0614, 0 3px 8px rgba(0, 0, 0, 0.55);
+        filter: brightness(var(--roll-face-bright));
+        transform: translateY(var(--roll-rise)) scale(var(--roll-scale));
+        transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 110ms ease, filter 120ms ease, border-color 120ms ease;
+        overflow: visible;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+    }
+    /* Soft inner rim only — no texture webp, no rivets */
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll::before {
+        content: "";
+        position: absolute;
+        inset: 0.28rem;
+        z-index: 0;
+        border-radius: 0.42rem;
+        border: 1px solid rgba(255, 180, 200, 0.22);
+        box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.18),
+            inset 0 -2px 5px rgba(40, 0, 16, 0.35);
+        pointer-events: none;
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll::after {
+        content: none;
+        display: none;
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-sheen {
+        position: absolute;
+        inset: 0.28rem;
+        z-index: 1;
+        border-radius: 0.42rem;
+        pointer-events: none;
+        overflow: hidden;
+        opacity: 0;
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-sheen::before {
+        content: "";
+        position: absolute;
+        top: -20%;
+        left: -40%;
+        width: 42%;
+        height: 140%;
+        background: linear-gradient(105deg, transparent 0%, rgba(255, 255, 255, 0.0) 35%, rgba(255, 255, 255, 0.38) 50%, rgba(255, 255, 255, 0.0) 65%, transparent 100%);
+        transform: translateX(0);
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-label-row {
+        position: relative;
+        z-index: 2;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.55rem;
+        width: 100%;
+        min-height: 2.1rem;
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-title {
+        font-size: clamp(1.45rem, 4.6vw, 2.15rem);
+        line-height: 1;
+        white-space: nowrap;
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-hands-badge {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-width: 2.45rem;
+        padding: 0.18rem 0.42rem 0.2rem;
+        border-radius: 0.35rem;
+        border: 1px solid rgba(255, 200, 220, 0.45);
+        background:
+            linear-gradient(180deg, rgba(255, 255, 255, 0.2) 0%, transparent 40%),
+            linear-gradient(180deg, #ff6a9e 0%, #c41050 55%, #6a0828 100%);
+        box-shadow:
+            inset 0 1px 0 rgba(255, 230, 240, 0.45),
+            inset 0 -1px 0 rgba(40, 0, 16, 0.4),
+            0 2px 0 #3a0614;
+        color: #fff8f4;
+        text-shadow: 0 1px 0 rgba(40, 0, 16, 0.55);
+        font-style: normal;
+        line-height: 1;
+        overflow: hidden;
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-hands-num {
+        font-family: "Anton", "Impact", sans-serif;
+        font-size: max(1.05rem, 3.4vw);
+        font-weight: 400;
+        letter-spacing: 0.02em;
+        display: block;
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-hands-caption {
+        font-family: "Courier Prime", "Courier New", monospace;
+        font-size: max(8px, 0.5rem);
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        opacity: 0.9;
+        margin-top: 0.08rem;
+        white-space: nowrap;
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-hands-badge--last {
+        min-width: 3.4rem;
+        padding-inline: 0.35rem;
+        border-color: rgba(255, 220, 180, 0.55);
+        background:
+            linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, transparent 38%),
+            linear-gradient(180deg, #ff8a70 0%, #e02848 50%, #7a0818 100%);
+        color: #fff8f0;
+        box-shadow:
+            inset 0 1px 0 rgba(255, 230, 220, 0.5),
+            inset 0 -1px 0 rgba(60, 0, 12, 0.45),
+            0 2px 0 #3a0610,
+            0 0 10px rgba(255, 60, 80, 0.4);
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-hands-badge--last .play-roll-hands-caption {
+        font-size: max(7px, 0.45rem);
+        letter-spacing: 0.04em;
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-hands-badge--tick .play-roll-hands-num {
+        animation: rollBadgeTick 340ms cubic-bezier(0.22, 1.4, 0.36, 1) both;
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-toll {
+        font-family: "Courier Prime", "Courier New", monospace;
+        font-size: max(9px, 0.55rem);
+        font-style: normal;
+        letter-spacing: 0.06em;
+        padding: 0.18rem 0.4rem;
+        border: 1px solid rgba(255, 180, 200, 0.5);
+        background:
+            linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, transparent 45%),
+            linear-gradient(180deg, #9a1840 0%, #4a0818 100%);
+        color: #ffe4ec;
+        border-radius: 0.25rem;
+        line-height: 1.15;
+        text-align: center;
+        box-shadow: inset 0 1px 0 rgba(255, 200, 220, 0.2), 0 1px 0 #2a0610;
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-toll-amt {
+        display: block;
+        font-weight: 700;
+        color: #fff;
+        letter-spacing: 0.02em;
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll:hover:not(:disabled):not(.play-control-roll--pressing) {
+        --roll-rise: -2px;
+        --roll-depth: 9px;
+        --roll-face-bright: 1.06;
+        --roll-glow: 0.65;
+        --roll-border: #8a1838;
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll:focus-visible {
+        outline: 3px solid #00ddff;
+        outline-offset: 3px;
+        --roll-rise: -2px;
+        --roll-depth: 9px;
+        --roll-glow: 0.7;
+        box-shadow:
+            0 var(--roll-depth) 0 var(--roll-bevel),
+            0 0 0 7px #121113,
+            0 calc(var(--roll-depth) + 8px) 18px rgba(0, 0, 0, 0.55),
+            0 0 26px rgba(255, 40, 110, 0.45),
+            inset 0 1px 0 rgba(255, 220, 230, 0.4);
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll:active:not(:disabled),
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll.play-control-roll--pressing:not(:disabled),
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll.play-control-roll--force-pressed:not(:disabled) {
+        --roll-rise: 6px;
+        --roll-depth: 1px;
+        --roll-face-bright: 0.82;
+        --roll-glow: 0.12;
+        --roll-scale: 0.96;
+        --roll-border: #3a0614;
+        filter: brightness(0.9);
+        transition: none;
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll.play-control-roll--spring:not(:disabled) {
+        animation: rollSpringBack 300ms cubic-bezier(0.22, 1.55, 0.36, 1) both;
+        --roll-glow: 0.55;
+    }
+    /* Recording-only: slow press juice so squash/spring/sparks read at ~30fps (?rollJuiceDemo=1). */
+    #root-gutterbones[data-roll-juice-demo="1"] .play-control-roll.play-control-roll--spring:not(:disabled) {
+        animation-duration: 900ms;
+    }
+    #root-gutterbones[data-roll-juice-demo="1"] .play-control-roll .play-roll-ripple {
+        animation-duration: 900ms;
+    }
+    #root-gutterbones[data-roll-juice-demo="1"] .play-control-roll .play-roll-spark {
+        animation-duration: 780ms;
+    }
+    #root-gutterbones[data-roll-juice-demo="1"] .play-control-roll .play-roll-hands-badge--tick .play-roll-hands-num {
+        animation-duration: 700ms;
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll:disabled {
+        --roll-rise: 3px;
+        --roll-depth: 2px;
+        --roll-face-bright: 0.7;
+        --roll-glow: 0;
+        --roll-scale: 1;
+        --roll-border: #3a2430;
+        cursor: not-allowed;
+        filter: saturate(0.35) brightness(0.7);
+        color: #d4c4c8;
+        text-shadow: 0 1px 0 #1a0a10;
+        box-shadow:
+            0 2px 0 #1a0a10,
+            inset 0 1px 0 rgba(255, 200, 210, 0.1),
+            inset 0 -2px 4px rgba(0, 0, 0, 0.45);
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll:disabled::before {
+        opacity: 0.35;
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll .roll-ready-pulse-inner {
+        position: absolute;
+        z-index: 1;
+        border-radius: 0.42rem;
+        inset: 0.28rem;
+        opacity: 0.2;
+        pointer-events: none;
+    }
+    /* Anticipation: idle invitation (after ~2.5s ready + idle) */
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll.play-control-roll--idle-invite:not(:disabled) {
+        --roll-glow: 0.78;
+        animation: rollIdleBreathe 2.4s ease-in-out infinite;
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll.play-control-roll--idle-invite:not(:disabled) .play-roll-sheen {
+        opacity: 1;
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll.play-control-roll--idle-invite:not(:disabled) .play-roll-sheen::before {
+        animation: rollSheenSweep 2.6s ease-in-out infinite;
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll.play-control-roll--idle-invite:not(:disabled) .play-roll-hands-badge:not(.play-roll-hands-badge--last) {
+        animation: rollBadgeInvitePulse 1.7s ease-in-out infinite;
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-hands-badge--last:not(.play-roll-hands-badge--tick) {
+        animation: rollLastHeartbeat 1.15s ease-in-out infinite;
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-ripple {
+        position: absolute;
+        z-index: 4;
+        width: 12px;
+        height: 12px;
+        margin: -6px 0 0 -6px;
+        border-radius: 999px;
+        border: 2px solid rgba(255, 220, 235, 0.9);
+        pointer-events: none;
+        animation: rollPressRipple 420ms ease-out forwards;
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-spark {
+        position: absolute;
+        z-index: 5;
+        width: 5px;
+        height: 5px;
+        margin: -2px 0 0 -2px;
+        border-radius: 1px;
+        background: linear-gradient(135deg, #fff0f5, #ff7aac);
+        box-shadow: 0 0 6px rgba(255, 80, 140, 0.85);
+        pointer-events: none;
+        animation: rollPressSpark 380ms ease-out forwards;
+    }
+    @keyframes rollIdleBreathe {
+        0%, 100% { filter: brightness(1); box-shadow:
+            0 7px 0 #2a0610,
+            0 15px 18px rgba(0, 0, 0, 0.55),
+            0 0 20px rgba(255, 40, 110, 0.38),
+            inset 0 1px 0 rgba(255, 220, 230, 0.4),
+            inset 0 -3px 6px rgba(40, 0, 16, 0.45); }
+        50% { filter: brightness(1.05); box-shadow:
+            0 7px 0 #2a0610,
+            0 15px 18px rgba(0, 0, 0, 0.55),
+            0 0 32px rgba(255, 40, 110, 0.58),
+            inset 0 1px 0 rgba(255, 220, 230, 0.45),
+            inset 0 -3px 6px rgba(40, 0, 16, 0.45); }
+    }
+    @keyframes rollSheenSweep {
+        0% { transform: translateX(-10%); opacity: 0; }
+        15% { opacity: 1; }
+        55% { transform: translateX(280%); opacity: 0.85; }
+        100% { transform: translateX(320%); opacity: 0; }
+    }
+    @keyframes rollBadgeInvitePulse {
+        0%, 100% { transform: scale(1); }
+        50% { transform: scale(1.07); }
+    }
+    @keyframes rollBadgeTick {
+        0% { transform: translateY(-110%) scale(0.85); opacity: 0; }
+        55% { transform: translateY(12%) scale(1.08); opacity: 1; }
+        100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    @keyframes rollLastHeartbeat {
+        0%, 100% { transform: scale(1); filter: brightness(1); }
+        40% { transform: scale(1.06); filter: brightness(1.12); }
+        55% { transform: scale(0.98); }
+    }
+    @keyframes rollSpringBack {
+        0% { transform: translateY(7px) scale(0.96); }
+        55% { transform: translateY(-3px) scale(1.035); }
+        100% { transform: translateY(0) scale(1); }
+    }
+    @keyframes rollPressRipple {
+        0% { transform: scale(0.4); opacity: 0.9; }
+        100% { transform: scale(9); opacity: 0; }
+    }
+    @keyframes rollPressSpark {
+        0% { transform: translate(0, 0) scale(1); opacity: 1; }
+        100% { transform: translate(var(--sx, 18px), var(--sy, -22px)) scale(0.2); opacity: 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        #root-gutterbones[data-ui-redesign="1"] .play-control-roll.play-control-roll--idle-invite:not(:disabled),
+        #root-gutterbones[data-ui-redesign="1"] .play-control-roll.play-control-roll--idle-invite:not(:disabled) .play-roll-sheen::before,
+        #root-gutterbones[data-ui-redesign="1"] .play-control-roll.play-control-roll--idle-invite:not(:disabled) .play-roll-hands-badge,
+        #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-hands-badge--last,
+        #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-hands-badge--tick .play-roll-hands-num,
+        #root-gutterbones[data-ui-redesign="1"] .play-control-roll.play-control-roll--spring:not(:disabled),
+        #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-ripple,
+        #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-spark {
+            animation: none !important;
+        }
+        #root-gutterbones[data-ui-redesign="1"] .play-control-roll.play-control-roll--idle-invite:not(:disabled) .play-roll-sheen {
+            opacity: 0;
+        }
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll.play-control-roll--no-motion.play-control-roll--idle-invite:not(:disabled),
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll.play-control-roll--no-motion.play-control-roll--idle-invite:not(:disabled) .play-roll-sheen::before,
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll.play-control-roll--no-motion .play-roll-hands-badge,
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll.play-control-roll--no-motion .play-roll-hands-badge--tick .play-roll-hands-num,
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll.play-control-roll--no-motion.play-control-roll--spring:not(:disabled),
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll.play-control-roll--no-motion .play-roll-ripple,
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll.play-control-roll--no-motion .play-roll-spark {
+        animation: none !important;
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll.play-control-roll--no-motion.play-control-roll--idle-invite:not(:disabled) .play-roll-sheen {
+        opacity: 0;
+    }
+    @media (min-width: 768px) {
+        #root-gutterbones[data-ui-redesign="1"] .play-control-roll {
+            min-height: 3.95rem;
+            padding: 0.55rem 1.15rem 0.7rem;
+        }
+        #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-title {
+            font-size: clamp(1.7rem, 2.4vw, 2.35rem);
+        }
+        #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-hands-badge {
+            min-width: 2.7rem;
+            padding: 0.22rem 0.5rem 0.24rem;
+        }
+        #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-hands-num {
+            font-size: 1.25rem;
+        }
+    }
+    @media (min-width: 1920px) {
+        #root-gutterbones[data-ui-redesign="1"] .play-control-roll {
+            min-height: 4.25rem;
+            max-width: min(36rem, 100%);
+        }
+        #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-title {
+            font-size: 2.35rem;
+        }
+    }
+    @media (min-width: 2560px) {
+        #root-gutterbones[data-ui-redesign="1"] .play-control-roll {
+            min-height: 4.55rem;
+            max-width: min(40rem, 100%);
+            padding: 0.65rem 1.35rem 0.85rem;
+        }
+        #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-title {
+            font-size: 2.55rem;
+        }
+        #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-hands-num {
+            font-size: 1.35rem;
+        }
     }
     #root-gutterbones[data-ui-redesign="1"] .play-alley-controls--pre-roll .play-control-shuffle {
         display: none !important;
@@ -5106,9 +5520,7 @@
     #root-gutterbones[data-ui-redesign="1"] .play-alley-controls .play-control-unavailable {
         display: none !important;
     }
-    #root-gutterbones[data-ui-redesign="1"] .play-alley-controls:not(.play-alley-controls--score-mode):not(.play-alley-controls--pre-roll) .play-control-roll:disabled {
-        display: none !important;
-    }
+    /* Disabled ROLL 'EM stays visible (greyed metal) so the CTA never disappears mid-hand. */
     #root-gutterbones[data-ui-redesign="1"] .mobile-score-sheet--score-ready {
         border-color: rgba(255, 0, 127, 0.65);
         box-shadow: 0 0 0 2px rgba(255, 0, 127, 0.25), 0 -6px 22px rgba(255, 0, 127, 0.2);
@@ -5812,17 +6224,47 @@
             justify-content: center;
             min-height: 5.5rem;
         }
-        #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-alley"] .play-alley-controls {
-            position: relative !important;
-            bottom: auto !important;
-            flex: 0 0 auto;
-            margin-top: auto;
-            padding: 0.3rem 0.55rem 0.4rem;
-            z-index: 28;
+        /*
+          Phone ROLL dock stays fixed at the viewport bottom so restoring the CTA
+          does not jump when the mobile score sheet appears (alley used to shrink).
+          Pre-roll: alley pads for the dock. Post-roll: only the score sheet margins —
+          do not double-reserve or the dice row collapses.
+        */
+        #root-gutterbones[data-ui-redesign="1"] {
+            --gb-roll-dock-h: 4.25rem;
         }
-        #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-alley"] .play-alley-controls button {
+        #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-alley"]:has(.play-alley-controls--pre-roll) {
+            padding-bottom: var(--gb-roll-dock-h);
+        }
+        #root-gutterbones[data-ui-redesign="1"] .mobile-score-sheet {
+            margin-bottom: var(--gb-roll-dock-h);
+        }
+        #root-gutterbones[data-ui-redesign="1"] .mobile-score-sheet--expanded {
+            bottom: var(--gb-roll-dock-h) !important;
+        }
+        #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-alley"] .play-alley-controls {
+            position: fixed !important;
+            left: 0;
+            right: 0;
+            bottom: 0 !important;
+            flex: 0 0 auto;
+            margin-top: 0;
+            padding: 0.3rem 0.55rem max(0.45rem, env(safe-area-inset-bottom, 0px));
+            z-index: 48;
+            background: linear-gradient(180deg, rgba(8, 4, 2, 0) 0%, rgba(8, 4, 2, 0.72) 28%, rgba(8, 4, 2, 0.94) 100%);
+        }
+        #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-alley"] .pill-attach-tray-row {
+            padding-bottom: 0.3rem;
+            z-index: 33;
+        }
+        #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-alley"] .play-alley-controls .play-control-shuffle {
             padding-top: 0.55rem;
             padding-bottom: 0.55rem;
+        }
+        #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-alley"] .play-alley-controls .play-control-roll {
+            min-height: 3.5rem; /* 56px thumb-zone CTA */
+            width: 100%;
+            max-width: none;
         }
         #root-gutterbones[data-ui-redesign="1"] .bone-slot-wrap {
             flex: 0 0 auto;
@@ -6153,42 +6595,9 @@
         height: 100%;
         object-fit: contain;
     }
-    /* WPB D-C-26 (A04, V061-O04 master; D001 1024x432 export, sha 25beb756...): the roll plate is a 9-slice on ::before so the four screws keep their shape on the wide bar. States follow the S07 fixture: brightness rest .80 / hover .83 / pressed .70 / disabled .55; focus-visible = 3px #00ddff ring + 7px #121113 halo; label #fff4db. The older control-face-red-enamel.webp is kept in the repo, unreferenced by this button. */
-    #root-gutterbones[data-batch52-art="1"] [data-layout-key="play-roll-btn"],
-    #root-gutterbones[data-batch52-art="1"] .play-control-roll {
-        position: relative;
-        isolation: isolate;
-        background: none !important;
-        border-color: transparent !important;
-        box-shadow: none !important;
-        color: #fff4db !important;
-        text-shadow: 0 1px 2px #200b06;
-    }
-    #root-gutterbones[data-batch52-art="1"] .play-control-roll::before {
-        content: "";
-        position: absolute;
-        inset: -4px;
-        z-index: -1;
-        pointer-events: none;
-        border-style: solid;
-        border-width: 1px;
-        border-color: transparent;
-        border-image: url("assets/art/batch-5-2/hud/a04-roll-plate-1024.webp") 118 fill / 27.3% 1.15rem / 0 stretch;
-        filter: brightness(.80);
-    }
-    #root-gutterbones[data-batch52-art="1"] .play-control-roll:hover:not(:disabled)::before { filter: brightness(.83); }
-    #root-gutterbones[data-batch52-art="1"] .play-control-roll:active:not(:disabled)::before { filter: brightness(.70); }
-    #root-gutterbones[data-batch52-art="1"] .play-control-roll:disabled::before { filter: brightness(.55); }
-    #root-gutterbones[data-batch52-art="1"] .play-control-roll:focus-visible {
-        outline: 3px solid #00ddff;
-        outline-offset: 2px;
-        box-shadow: 0 0 0 7px #121113 !important;
-    }
-    @media (max-width: 767px) {
-        #root-gutterbones[data-batch52-art="1"] .play-control-roll::before { border-image-width: 27.3% 1rem; }
-    }
+    /* ROLL 'EM uses a single CSS red face under data-ui-redesign (no enamel webp / chassis). a04-roll-plate + control-face-red-enamel assets remain in-repo unused by this control. */
     #root-gutterbones[data-batch52-art="1"] [data-layout-key="play-roll-btn"] .roll-ready-pulse-inner {
-        opacity: 0.35;
+        opacity: 0.28;
     }
     #root-gutterbones[data-batch52-art="1"] .play-status-quota-fill {
         background: linear-gradient(90deg, #8b6914, #c78b16, #e8c547) !important;
@@ -11451,6 +11860,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         holdRelease() {},
         scoreTick() {},
         stampThunk() {},
+        metalClunk() {},
         hudDelta() {},
         payout() {},
         retrigger() {},
@@ -16501,6 +16911,16 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         const [payoutKeyboardIndex, setPayoutKeyboardIndex] = useState(0);
         const [payoutPostRollGen, setPayoutPostRollGen] = useState(0);
         const [rollBtnSquash, setRollBtnSquash] = useState(false);
+        const [rollPressing, setRollPressing] = useState(false);
+        const [rollSpring, setRollSpring] = useState(false);
+        const [rollIdleInvite, setRollIdleInvite] = useState(false);
+        const [rollBadgeTick, setRollBadgeTick] = useState(false);
+        const [rollPressFx, setRollPressFx] = useState([]);
+        const rollIdleTimerRef = useRef(null);
+        const rollSpringTimerRef = useRef(null);
+        const rollBadgeTickTimerRef = useRef(null);
+        const rollHandsPrevRef = useRef(hands);
+        const rollPressJuiceAtRef = useRef(0);
         const [rollHandFxGen, setRollHandFxGen] = useState(0);
         const [rollHandSpriteMode, setRollHandSpriteMode] = useState('none');
         const rollHandSpriteModeRef = useRef('none');
@@ -17418,6 +17838,17 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             rootEl.dataset.uiRedesign = '1';
             rootEl.dataset.batch52Art = '1';
             rootEl.dataset.lookAndFeel = '1';
+            let juiceDemo = false;
+            if (typeof window !== 'undefined') {
+                if (window.__GB_ROLL_JUICE_DEMO__ === true) juiceDemo = true;
+                else {
+                    try {
+                        juiceDemo = new URLSearchParams(window.location.search).get('rollJuiceDemo') === '1';
+                    } catch (_) { /* noop */ }
+                }
+            }
+            if (juiceDemo) rootEl.dataset.rollJuiceDemo = '1';
+            else delete rootEl.dataset.rollJuiceDemo;
         }, []);
 
         useEffect(() => {
@@ -19005,6 +19436,122 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             }, handDelay + 160);
         };
 
+        const clearRollIdleInvite = () => {
+            if (rollIdleTimerRef.current) {
+                clearTimeout(rollIdleTimerRef.current);
+                rollIdleTimerRef.current = null;
+            }
+            setRollIdleInvite(false);
+        };
+        const armRollIdleInvite = () => {
+            clearRollIdleInvite();
+            if (reducedMotion || phase !== 'PLAY') return;
+            rollIdleTimerRef.current = setTimeout(() => {
+                rollIdleTimerRef.current = null;
+                setRollIdleInvite(true);
+            }, 2500);
+        };
+        useEffect(() => {
+            if (!rollReady || reducedMotion || rolling || swapMode) {
+                clearRollIdleInvite();
+                return undefined;
+            }
+            armRollIdleInvite();
+            return () => {
+                if (rollIdleTimerRef.current) {
+                    clearTimeout(rollIdleTimerRef.current);
+                    rollIdleTimerRef.current = null;
+                }
+            };
+        }, [rollReady, reducedMotion, rolling, swapMode, phase, hands]);
+        useEffect(() => {
+            const prev = rollHandsPrevRef.current;
+            rollHandsPrevRef.current = hands;
+            if (prev == null || hands >= prev || reducedMotion) return undefined;
+            setRollBadgeTick(true);
+            if (rollBadgeTickTimerRef.current) clearTimeout(rollBadgeTickTimerRef.current);
+            rollBadgeTickTimerRef.current = setTimeout(() => {
+                rollBadgeTickTimerRef.current = null;
+                setRollBadgeTick(false);
+            }, 360);
+            return undefined;
+        }, [hands, reducedMotion]);
+        useEffect(() => () => {
+            if (rollIdleTimerRef.current) clearTimeout(rollIdleTimerRef.current);
+            if (rollSpringTimerRef.current) clearTimeout(rollSpringTimerRef.current);
+            if (rollBadgeTickTimerRef.current) clearTimeout(rollBadgeTickTimerRef.current);
+        }, []);
+
+        /** Recording-only slow juice (?rollJuiceDemo=1 / __GB_ROLL_JUICE_DEMO__). Never gates rollBones. */
+        const isRollJuiceDemo = () => {
+            if (typeof window === 'undefined') return false;
+            if (window.__GB_ROLL_JUICE_DEMO__ === true) return true;
+            try {
+                return new URLSearchParams(window.location.search).get('rollJuiceDemo') === '1';
+            } catch (_) {
+                return false;
+            }
+        };
+        /** Zero-latency press juice — runs in parallel with rollBones; never awaits. */
+        const fireRollPressJuice = (evt) => {
+            clearRollIdleInvite();
+            rollPressJuiceAtRef.current = Date.now();
+            setRollPressing(true);
+            setRollSpring(false);
+            if (rollSpringTimerRef.current) {
+                clearTimeout(rollSpringTimerRef.current);
+                rollSpringTimerRef.current = null;
+            }
+            try {
+                if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+                    navigator.vibrate(12);
+                }
+            } catch (_) { /* noop */ }
+            if (typeof AudioSystem.metalClunk === 'function') AudioSystem.metalClunk();
+            else if (typeof AudioSystem.stampThunk === 'function') AudioSystem.stampThunk();
+            if (reducedMotion) return;
+            const demo = isRollJuiceDemo();
+            const btn = evt?.currentTarget;
+            let x = 50;
+            let y = 50;
+            if (btn && typeof evt?.clientX === 'number') {
+                const r = btn.getBoundingClientRect();
+                x = ((evt.clientX - r.left) / Math.max(1, r.width)) * 100;
+                y = ((evt.clientY - r.top) / Math.max(1, r.height)) * 100;
+            }
+            const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+            const sparks = Array.from({ length: 6 }, (_, i) => {
+                const ang = (-110 + i * 38) * (Math.PI / 180);
+                const dist = 18 + (i % 3) * 8;
+                return {
+                    id: `${id}-s${i}`,
+                    x,
+                    y,
+                    sx: `${Math.cos(ang) * dist}px`,
+                    sy: `${Math.sin(ang) * dist}px`,
+                };
+            });
+            setRollPressFx([{ id, kind: 'ripple', x, y }, ...sparks.map((s) => ({ ...s, kind: 'spark' }))]);
+            scheduleTimeout(() => setRollPressFx([]), demo ? 980 : 440);
+        };
+        const releaseRollPressJuice = () => {
+            const demo = isRollJuiceDemo();
+            const finish = () => {
+                setRollPressing(false);
+                if (reducedMotion) return;
+                setRollSpring(true);
+                if (rollSpringTimerRef.current) clearTimeout(rollSpringTimerRef.current);
+                rollSpringTimerRef.current = setTimeout(() => {
+                    rollSpringTimerRef.current = null;
+                    setRollSpring(false);
+                }, demo ? 920 : 320);
+                armRollIdleInvite();
+            };
+            /* Hold squash a beat longer in capture so 30fps reads it — still after click/rollBones. */
+            if (demo && !reducedMotion) scheduleTimeout(finish, 280);
+            else finish();
+        };
+
         const rollBones = () => {
             const overlayOpen = !!(scoreBreakdown || scoreResolution);
             const rollReject = (value) => {
@@ -19043,10 +19590,20 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             lastRollStartedAtRef.current = now;
             const consumePill = hasRolled;
             if (consumePill) setDiscards((d) => d - 1);
-            if (!reducedMotion) {
+            /* Press juice (squash/clunk) fires on pointerdown in parallel; only fall back here for keyboard activation.
+               Guard the ref — Node rule tests eval rollBones in a VM without React refs. */
+            const juiceFreshMs = (typeof window !== 'undefined' && (
+                window.__GB_ROLL_JUICE_DEMO__ === true
+                || (() => { try { return new URLSearchParams(window.location.search).get('rollJuiceDemo') === '1'; } catch (_) { return false; } })()
+            )) ? 700 : 220;
+            const pressJuiceFresh = typeof rollPressJuiceAtRef !== 'undefined'
+                && rollPressJuiceAtRef
+                && (now - rollPressJuiceAtRef.current < juiceFreshMs);
+            if (!reducedMotion && !pressJuiceFresh) {
                 setRollBtnSquash(true);
                 scheduleTimeout(() => setRollBtnSquash(false), 80);
-                if (typeof AudioSystem.uiClick === 'function') AudioSystem.uiClick();
+                if (typeof AudioSystem.metalClunk === 'function') AudioSystem.metalClunk();
+                else if (typeof AudioSystem.uiClick === 'function') AudioSystem.uiClick();
             }
             const activeMask = kept.map((k) => !k);
             const settingsRef = typeof audioSettings !== 'undefined' ? audioSettings : {};
@@ -20938,7 +21495,8 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         const playScoreReady = phase === 'PLAY' && hasRolled && !rolling && !rollLocked && !payoutInputLock
             && !!bestPreviewCatId && (bestPreviewHeat ?? 0) > 0;
         const shuffleControlVisible = hasRolled && !rolling && !rollLocked && !playScoreReady;
-        const rollControlVisible = !playScoreReady && rollReady;
+        /* Keep ROLL 'EM mounted in PLAY (including score-ready / zero hands) so the slam plate stays the primary roll CTA; legality is the disabled attribute. */
+        const rollControlVisible = phase === 'PLAY' && !rolling && !rollBlockedByPresentation && !swapMode;
         const quotaProgressPct = Math.min(100, Math.round((displayScore / Math.max(1, currentTarget)) * 1000) / 10);
         const quotaFillTone = displayScore >= currentTarget
             ? 'street-ledger-quota-fill--clear'
@@ -22108,6 +22666,19 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             if (params.get('layoutAudit') !== '1') return;
             window.__GB_LAYOUT_AUDIT__ = {
                 resumeSavedRun: () => { const saved = loadSavedRun(); if (saved) resumeRun(); },
+                /* Capture/QA helpers (also on __GB_E2E__ when e2e=1). Prefer these for demos that need real dice tumble. */
+                setPlaysRemaining: (n) => setHands(Math.max(0, Math.floor(Number(n) || 0))),
+                getPlayLocks: () => ({
+                    rollLocked: !!rollLocked,
+                    rolling: !!rolling,
+                    payoutInputLock: !!payoutInputLock,
+                    hasRolled: !!hasRolled,
+                    reducedMotion: !!reducedMotion,
+                    rollJuiceDemo: !!(typeof window !== 'undefined' && (
+                        window.__GB_ROLL_JUICE_DEMO__ === true
+                        || (() => { try { return new URLSearchParams(window.location.search).get('rollJuiceDemo') === '1'; } catch (_) { return false; } })()
+                    )),
+                }),
                 triggerRollHandOverlayFx: () => {
                     if (typeof pulseRollHandFx === 'function') {
                         pulseRollHandFx();
@@ -24865,12 +25436,88 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                     {shuffleControlVisible && (
                                         <button type="button" data-layout-key="play-shuffle-btn" onClick={() => setSwapMode(!swapMode)} disabled={rolling || !hasRolled} className={`play-control-shuffle flex-1 rounded border-4 font-bold text-sm md:text-xl transition-all font-mono py-3 ${swapMode ? 'bg-[#0df] text-black border-white' : 'bg-[#c78b16] text-black border-[#5c4305] disabled:opacity-50'}`}>{swapMode ? 'CANCEL' : 'SHUFFLE'}</button>
                                     )}
-                                    {rollControlVisible && (
-                                        <button data-tutorial="roll-btn" data-layout-key="play-roll-btn" onClick={rollBones} disabled={!rollReady} className={`play-control-roll flex-1 relative bg-[#ff007f] text-white border-4 border-[#4a0024] shadow-[0_6px_0_#7a003d] font-marker text-2xl md:text-3xl italic tracking-tight disabled:grayscale disabled:opacity-50 py-3 overflow-visible ${rollReady ? 'roll-ready-pulse' : ''} ${rollBtnSquash ? 'gb-roll-btn-squash' : ''}`}>
-                                            <span className={`pointer-events-none absolute inset-0 rounded-[inherit] ${rollReady ? 'roll-ready-pulse-inner' : ''}`} aria-hidden />
-                                            <span className="relative z-10 inline-flex items-center justify-center gap-2 w-full active:translate-y-px">ROLL 'EM {(activeBoss?.id === 'LOAN_SHARK' || inventory.some(i=>i.id==='BLOOD_PACT') || insaneContract) && <span className="text-[10px] bg-red-900 border border-red-500 px-1 font-mono">TOLL</span>}</span>
+                                    {rollControlVisible && (() => {
+                                        let rollTollAmt = 0;
+                                        if (activeBoss?.id === 'LOAN_SHARK') rollTollAmt += debt > 0 ? BOSS_TUNING.loanSharkDebtToll : BOSS_TUNING.loanSharkToll;
+                                        if (inventory.some((i) => i.id === 'BLOOD_PACT')) rollTollAmt += 1;
+                                        if (insaneContract) rollTollAmt += INSANE_CONTRACT_MODIFIERS.extraRollToll;
+                                        const lastRoll = hands === 1;
+                                        const tollTitle = rollTollAmt > 0
+                                            ? `Cash toll on this roll: -$${rollTollAmt}${activeBoss?.id === 'LOAN_SHARK' ? ' (Loan Shark)' : ''}${inventory.some((i) => i.id === 'BLOOD_PACT') ? ' (Blood Pact)' : ''}${insaneContract ? ' (Insane Contract)' : ''}`
+                                            : '';
+                                        return (
+                                        <button
+                                            type="button"
+                                            data-tutorial="roll-btn"
+                                            data-layout-key="play-roll-btn"
+                                            onClick={rollBones}
+                                            onPointerDown={(e) => {
+                                                if (!rollReady || e.button != null && e.button !== 0) return;
+                                                fireRollPressJuice(e);
+                                            }}
+                                            onPointerUp={releaseRollPressJuice}
+                                            onPointerCancel={releaseRollPressJuice}
+                                            onPointerLeave={() => { if (rollPressing) releaseRollPressJuice(); }}
+                                            onKeyDown={(e) => {
+                                                if (!rollReady) return;
+                                                if (e.key === 'Enter' || e.key === ' ') fireRollPressJuice(e);
+                                            }}
+                                            onKeyUp={(e) => {
+                                                if (e.key === 'Enter' || e.key === ' ') releaseRollPressJuice();
+                                            }}
+                                            disabled={!rollReady}
+                                            aria-label={lastRoll
+                                                ? `Last roll — roll them${rollTollAmt ? `, toll $${rollTollAmt}` : ''}`
+                                                : `Roll them, ${hands} rolls left${rollTollAmt ? `, toll $${rollTollAmt}` : ''}`}
+                                            className={[
+                                                'play-control-roll',
+                                                rollReady ? 'roll-ready-pulse' : '',
+                                                rollBtnSquash ? 'gb-roll-btn-squash' : '',
+                                                rollPressing ? 'play-control-roll--pressing' : '',
+                                                rollSpring ? 'play-control-roll--spring' : '',
+                                                rollIdleInvite && rollReady ? 'play-control-roll--idle-invite' : '',
+                                                reducedMotion ? 'play-control-roll--no-motion' : '',
+                                            ].filter(Boolean).join(' ')}
+                                        >
+                                            <span className={`pointer-events-none roll-ready-pulse-inner ${rollReady ? '' : 'hidden'}`} aria-hidden="true" />
+                                            <span className="play-roll-sheen" aria-hidden="true" />
+                                            {rollPressFx.map((fx) => (
+                                                fx.kind === 'ripple' ? (
+                                                    <span
+                                                        key={fx.id}
+                                                        className="play-roll-ripple"
+                                                        style={{ left: `${fx.x}%`, top: `${fx.y}%` }}
+                                                        aria-hidden="true"
+                                                    />
+                                                ) : (
+                                                    <span
+                                                        key={fx.id}
+                                                        className="play-roll-spark"
+                                                        style={{ left: `${fx.x}%`, top: `${fx.y}%`, '--sx': fx.sx, '--sy': fx.sy }}
+                                                        aria-hidden="true"
+                                                    />
+                                                )
+                                            ))}
+                                            <span className="play-roll-label-row">
+                                                <span className="play-roll-title">ROLL 'EM</span>
+                                                <span className={[
+                                                    'play-roll-hands-badge',
+                                                    lastRoll ? 'play-roll-hands-badge--last' : '',
+                                                    rollBadgeTick ? 'play-roll-hands-badge--tick' : '',
+                                                ].filter(Boolean).join(' ')}>
+                                                    <span className="play-roll-hands-num">{hands}</span>
+                                                    <span className="play-roll-hands-caption">{lastRoll ? 'LAST ROLL' : 'LEFT'}</span>
+                                                </span>
+                                                {rollTollAmt > 0 && (
+                                                    <span className="play-roll-toll" title={tollTitle}>
+                                                        TOLL
+                                                        <span className="play-roll-toll-amt">-${rollTollAmt}</span>
+                                                    </span>
+                                                )}
+                                            </span>
                                         </button>
-                                    )}
+                                        );
+                                    })()}
                                 </div>
                             </div>
                             {(() => {
