@@ -96,14 +96,14 @@ test("Shared inline rules and onboarding precede the app without extra requests"
 test("Phase 5 roster portraits wired and on disk", () => {
   for (const asset of [
     "assets/personas/card-counter.png",
-    "assets/bosses/bouncer.png",
-    "assets/bosses/crooked-cop.png",
+    "assets/art/bosses/bouncer.webp",
+    "assets/art/bosses/crooked-cop.webp",
   ]) {
     assert.ok(fs.existsSync(path.join(__dirname, "..", asset)), asset);
   }
-  assert.match(appSource, /card-counter\.png/);
-  assert.match(appSource, /bosses\/bouncer\.png/);
-  assert.match(appSource, /crooked-cop\.png/);
+  assert.match(appSource, /card-counter\.(png|webp)/);
+  assert.match(appSource, /art\/bosses\/bouncer\.webp/);
+  assert.match(appSource, /art\/bosses\/crooked-cop\.webp/);
 });
 
 test("Dice face PNG art wired", () => {
@@ -222,6 +222,25 @@ test("Opening screens step 3 — guided first hand + once-per-arc prologue", () 
   assert.match(appSource, /markArcPrologueSeen/);
   assert.match(appSource, /!panel\.src && !panel\.caption/);
   assert.match(appSource, /data-tutorial="score-sheet"/);
+});
+
+test("Opening screens step 4 — title↔PLAY gate + lazy scene art", () => {
+  assert.match(html, /gb-screen-transition-titleplay/);
+  assert.match(appSource, /titleGate:\s*true/);
+  assert.match(appSource, /quickRollIdleInviteRef/);
+  assert.match(appSource, /warmSceneArtForPhase/);
+  assert.match(appSource, /preloadBootArt/);
+  assert.match(appSource, /SCENE_ART_BY_PHASE/);
+  assert.match(appSource, /bossTurf:\s*'assets\/art\/scenes\/boss-turf-pressure\.webp'/);
+  assert.match(html, /assets\/art\/scenes\/boss-turf-pressure\.webp/);
+  // Boss turf and non-title scenes must not be preloaded in <head>.
+  assert.doesNotMatch(html, /rel="preload"[^>]+stairwell-descent/);
+  assert.doesNotMatch(html, /rel="preload"[^>]+counting-cash/);
+  assert.doesNotMatch(html, /rel="preload"[^>]+the-mod-bench/);
+  assert.doesNotMatch(html, /rel="preload"[^>]+boss-turf-pressure/);
+  assert.doesNotMatch(appSource, /preloadSceneArt\s*\(/);
+  // Eager boot preload list must not include boss turf PNG/webp.
+  assert.doesNotMatch(appSource, /preloadBootArt[\s\S]{0,400}boss-turf/);
 });
 
 test("Playtest 4 fixes (Oct 2026)", () => {

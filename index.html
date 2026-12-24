@@ -92,10 +92,8 @@
 <link rel="preload" as="image" href="assets/art/dice/die-blank.webp">
 <link rel="preload" as="image" href="assets/art/look-and-feel/hand-front-spritesheet@2x.webp" media="(min-width: 768px), (min-resolution: 1.5dppx)">
 <link rel="preload" as="image" href="assets/art/dice/die-held.webp">
+<!-- Title + first hand only: alley. Other scene/boss art lazy-loads on first use. -->
 <link rel="preload" as="image" href="assets/art/scenes/alley-playfield.webp">
-<link rel="preload" as="image" href="assets/art/scenes/stairwell-descent.webp">
-<link rel="preload" as="image" href="assets/art/scenes/counting-cash.webp">
-<link rel="preload" as="image" href="assets/art/scenes/the-mod-bench.webp">
 <link rel="preload" as="font" href="assets/fonts/Anton-Regular.woff2" type="font/woff2" crossorigin>
 <link rel="preload" as="font" href="assets/fonts/CourierPrime-Regular.woff2" type="font/woff2" crossorigin>
 <link rel="preload" as="font" href="assets/fonts/CourierPrime-Bold.woff2" type="font/woff2" crossorigin>
@@ -438,11 +436,18 @@
     #root-gutterbones .gb-screen-transition-out.gb-screen-transition-fast {
         animation: gbScreenOut 90ms ease-in forwards;
     }
+    /* Title ↔ PLAY / START gate (~400ms total: 180 out + 220 in) */
+    #root-gutterbones .gb-screen-transition-out.gb-screen-transition-titleplay {
+        animation: gbScreenOut 180ms ease-in forwards;
+    }
     #root-gutterbones .gb-screen-transition-in {
         animation: gbScreenIn 320ms ease-out forwards;
     }
     #root-gutterbones .gb-screen-transition-in.gb-screen-transition-fast {
         animation: gbScreenIn 120ms ease-out forwards;
+    }
+    #root-gutterbones .gb-screen-transition-in.gb-screen-transition-titleplay {
+        animation: gbScreenIn 220ms ease-out forwards;
     }
     #root-gutterbones .play-stash-column {
         max-height: 100%;
@@ -3835,7 +3840,7 @@
       z-index: 0;
       background-image:
         linear-gradient(180deg, rgba(4, 2, 8, 0.82) 0%, rgba(12, 4, 8, 0.65) 50%, rgba(2, 1, 6, 0.88) 100%),
-        url('assets/scenes/boss-turf-pressure.png');
+        url('assets/art/scenes/boss-turf-pressure.webp');
       background-size: cover;
       background-position: center 42%;
       background-repeat: no-repeat;
@@ -13065,12 +13070,12 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
     };
 
     const BOSSES = {
-        BOUNCER: { id: 'BOUNCER', name: 'THE BOUNCER', desc: 'Quota +50%', color: 'text-gray-300', applyTarget: t => Math.floor(t * 1.5), portraitSrc: 'assets/bosses/bouncer.png', portraitAlt: 'The Bouncer' },
-        LOAN_SHARK: { id: 'LOAN_SHARK', name: 'THE LOAN SHARK', desc: '-$2 per roll', color: 'text-red-500', portraitSrc: 'assets/bosses/loan-shark.png', portraitAlt: 'The Loan Shark' },
-        JUNKIE: { id: 'JUNKIE', name: 'THE JUNKIE', desc: 'All 6s roll as 1s', color: 'text-[#ff007f]', portraitSrc: 'assets/bosses/junkie.png', portraitAlt: 'The Junkie' },
-        CROOKED_COP: { id: 'CROOKED_COP', name: 'CROOKED COP', desc: 'Hardware dampened (55%)', color: 'text-blue-400', portraitSrc: 'assets/bosses/crooked-cop.png', portraitAlt: 'Crooked Cop' },
-        INFORMANT: { id: 'INFORMANT', name: 'THE INFORMANT', desc: 'Stash frozen', color: 'text-yellow-400', portraitSrc: 'assets/bosses/informant.png', portraitAlt: 'The Informant' },
-        THE_RAID: { id: 'THE_RAID', name: 'THE RAID', desc: 'Final job. Quota ×1.38 (~+38%). Pills cost $2. Clear R10 to escape — beating this boss does not end the run.', color: 'text-red-600 animate-pulse', applyTarget: t => Math.floor(t * 1.5), portraitSrc: 'assets/bosses/the-raid.png', portraitAlt: 'The Raid' }
+        BOUNCER: { id: 'BOUNCER', name: 'THE BOUNCER', desc: 'Quota +50%', color: 'text-gray-300', applyTarget: t => Math.floor(t * 1.5), portraitSrc: 'assets/art/bosses/bouncer.webp', portraitAlt: 'The Bouncer' },
+        LOAN_SHARK: { id: 'LOAN_SHARK', name: 'THE LOAN SHARK', desc: '-$2 per roll', color: 'text-red-500', portraitSrc: 'assets/art/bosses/loan-shark.webp', portraitAlt: 'The Loan Shark' },
+        JUNKIE: { id: 'JUNKIE', name: 'THE JUNKIE', desc: 'All 6s roll as 1s', color: 'text-[#ff007f]', portraitSrc: 'assets/art/bosses/junkie.webp', portraitAlt: 'The Junkie' },
+        CROOKED_COP: { id: 'CROOKED_COP', name: 'CROOKED COP', desc: 'Hardware dampened (55%)', color: 'text-blue-400', portraitSrc: 'assets/art/bosses/crooked-cop.webp', portraitAlt: 'Crooked Cop' },
+        INFORMANT: { id: 'INFORMANT', name: 'THE INFORMANT', desc: 'Stash frozen', color: 'text-yellow-400', portraitSrc: 'assets/art/bosses/informant.webp', portraitAlt: 'The Informant' },
+        THE_RAID: { id: 'THE_RAID', name: 'THE RAID', desc: 'Final job. Quota ×1.38 (~+38%). Pills cost $2. Clear R10 to escape — beating this boss does not end the run.', color: 'text-red-600 animate-pulse', applyTarget: t => Math.floor(t * 1.5), portraitSrc: 'assets/art/bosses/the-raid.webp', portraitAlt: 'The Raid' }
     };
 
     const PATHS = [
@@ -13822,27 +13827,52 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         if (typeof value === 'number' && value >= 1 && value <= 6) return DICE_ART.faces[value];
         return DICE_ART.faces.blank;
     };
-    const SCENE_BACKDROP_URLS = [
-        'assets/art/scenes/alley-playfield.webp',
-        'assets/art/scenes/stairwell-descent.webp',
-        'assets/art/scenes/counting-cash.webp',
-        'assets/art/scenes/the-mod-bench.webp',
-        'assets/art/scenes/gamble-double-or-nothing.webp',
-        'assets/art/scenes/busted.webp',
-        'assets/art/scenes/the-escape.webp',
-        'assets/scenes/boss-turf-pressure.png'
-    ];
+    /** Title + first-hand need alley only. Other scenes/boss art warm on first phase use. */
+    const SCENE_ART = Object.freeze({
+        alley: 'assets/art/scenes/alley-playfield.webp',
+        stairwell: 'assets/art/scenes/stairwell-descent.webp',
+        shop: 'assets/art/scenes/counting-cash.webp',
+        carving: 'assets/art/scenes/the-mod-bench.webp',
+        gamble: 'assets/art/scenes/gamble-double-or-nothing.webp',
+        busted: 'assets/art/scenes/busted.webp',
+        escape: 'assets/art/scenes/the-escape.webp',
+        bossTurf: 'assets/art/scenes/boss-turf-pressure.webp',
+        safehouse: 'assets/art/scenes/nightclub-backroom.webp'
+    });
+    const SCENE_ART_BY_PHASE = Object.freeze({
+        TITLE: ['alley'],
+        PLAY: ['alley'],
+        LINEUP: ['stairwell'],
+        SAFEHOUSE: ['stairwell', 'safehouse'],
+        SHOP: ['shop'],
+        CARVING: ['carving'],
+        GAMBLE: ['gamble'],
+        RAP_SHEET: ['busted'],
+        VICTORY: ['escape']
+    });
+    const sceneArtWarmed = new Set();
+    const warmSceneArt = (keys) => {
+        (keys || []).forEach((key) => {
+            const src = SCENE_ART[key];
+            if (!src || sceneArtWarmed.has(src)) return;
+            sceneArtWarmed.add(src);
+            const img = new Image();
+            img.src = src;
+        });
+    };
+    const warmSceneArtForPhase = (phaseName) => {
+        warmSceneArt(SCENE_ART_BY_PHASE[phaseName] || []);
+    };
     const preloadDiceArt = () => {
         Object.values(DICE_ART.faces).forEach((src) => {
             const img = new Image();
             img.src = src;
         });
     };
-    const preloadSceneArt = () => {
-        SCENE_BACKDROP_URLS.forEach((src) => {
-            const img = new Image();
-            img.src = src;
-        });
+    /** Boot: dice + alley only. Boss turf / shop / etc. wait until first use. */
+    const preloadBootArt = () => {
+        preloadDiceArt();
+        warmSceneArt(['alley']);
     };
 
     const resolveDieAfterRoll = (d, i, { tutRollIdx = null, dailyRunActive = false, runRandomFn = Math.random, junkieBoss = false } = {}) => {
@@ -17727,6 +17757,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         const lastHandRecoveryWatchdogRef = useRef(null);
         const roundClearContinueQueuedRef = useRef(false);
         const [screenTransitionFast, setScreenTransitionFast] = useState(false);
+        const [screenTransitionTitlePlay, setScreenTransitionTitlePlay] = useState(false);
         const [synergyChainBanner, setSynergyChainBanner] = useState(null);
         const shopRewardGrantedRef = useRef(null);
         const e2ePendingDiceRef = useRef(null);
@@ -17881,6 +17912,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         const alleyCritterTimerRef = useRef(null);
         const rollsSinceCritterRef = useRef(0);
         const [screenTransition, setScreenTransition] = useState(null);
+        const quickRollIdleInviteRef = useRef(false);
         const [lossExplanation, setLossExplanation] = useState(null);
         const [showSystemMenu, setShowSystemMenu] = useState(false);
         const [showHelpOverlay, setShowHelpOverlay] = useState(false);
@@ -18258,24 +18290,44 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             jobRoundBumpGuardRef.current = null;
         };
 
-        const runPhaseTransition = (nextPhase, { waitHeatMs = 0, fast = false } = {}) => {
+        const runPhaseTransition = (nextPhase, { waitHeatMs = 0, fast = false, titleGate = false, onEntered = null } = {}) => {
             const seq = ++phaseTransitionSeqRef.current;
-            const outMs = fast || screenTransitionFast ? (reducedMotion ? 80 : 90) : (reducedMotion ? 150 : 260);
-            const inMs = fast || screenTransitionFast ? (reducedMotion ? 90 : 120) : (reducedMotion ? 150 : 320);
             roundEndTransitionArmedRef.current = false;
             clearLastHandRecoveryWatchdog();
+            // Title ↔ PLAY: plain cut under reduced motion; otherwise ~400ms (180 out + 220 in).
+            if (titleGate && reducedMotion) {
+                clearTransientJuice();
+                dismissScoreOverlays(true);
+                setScreenTransition(null);
+                setScreenTransitionFast(false);
+                setScreenTransitionTitlePlay(false);
+                setPhase(nextPhase);
+                warmSceneArtForPhase(nextPhase);
+                onEntered?.();
+                return;
+            }
+            const outMs = titleGate
+                ? 180
+                : (fast || screenTransitionFast ? (reducedMotion ? 80 : 90) : (reducedMotion ? 150 : 260));
+            const inMs = titleGate
+                ? 220
+                : (fast || screenTransitionFast ? (reducedMotion ? 90 : 120) : (reducedMotion ? 150 : 320));
             if (fast) setScreenTransitionFast(true);
+            if (titleGate) setScreenTransitionTitlePlay(true);
             setScreenTransition('out');
             scheduleTimeout(() => {
                 if (seq !== phaseTransitionSeqRef.current) return;
                 clearTransientJuice();
                 dismissScoreOverlays(true);
                 setPhase(nextPhase);
+                warmSceneArtForPhase(nextPhase);
                 setScreenTransition('in');
                 scheduleTimeout(() => {
                     if (seq !== phaseTransitionSeqRef.current) return;
                     setScreenTransition(null);
                     setScreenTransitionFast(false);
+                    setScreenTransitionTitlePlay(false);
+                    onEntered?.();
                 }, inMs);
             }, outMs + (waitHeatMs || 0));
         };
@@ -18392,6 +18444,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             pendingPhaseTransitionRef.current = null;
             setScreenTransition(null);
             setScreenTransitionFast(false);
+            setScreenTransitionTitlePlay(false);
             setPhase('SHOP');
         };
 
@@ -18400,6 +18453,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 pendingPhaseTransitionRef.current = null;
                 setScreenTransition(null);
                 setScreenTransitionFast(false);
+                setScreenTransitionTitlePlay(false);
                 setPhase(nextPhase);
                 return;
             }
@@ -19213,9 +19267,13 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         }, []);
 
         useEffect(() => {
-            preloadDiceArt();
-            preloadSceneArt();
+            preloadBootArt();
         }, []);
+
+        useEffect(() => {
+            warmSceneArtForPhase(phase);
+            if (bossIntro) warmSceneArt(['bossTurf']);
+        }, [phase, bossIntro]);
 
         useEffect(() => {
             if (meta.earlyFullSheetOptIn) return;
@@ -20282,7 +20340,6 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 if (meta.purchasedUpgradeIds.includes('fixer-network')) {
                     grantBlueprint(pickRandomBlueprintId());
                 }
-                setPhase('PLAY');
                 const e2eMode = typeof window !== 'undefined'
                     && new URLSearchParams(window.location.search).get('e2e') === '1';
                 if (
@@ -20295,6 +20352,17 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     && !audioSettings.skippedTips
                 ) {
                     setShowFirstRunOverlay(true);
+                }
+                const fromMenuGate = phase === 'TITLE' || phase === 'LINEUP' || phase === 'SAFEHOUSE';
+                // Flag before PLAY mounts so the roll-idle effect uses a short delay (not 2.5s).
+                if (fromMenuGate && !reducedMotion) {
+                    quickRollIdleInviteRef.current = true;
+                }
+                if (fromMenuGate) {
+                    runPhaseTransition('PLAY', { titleGate: true });
+                } else {
+                    setPhase('PLAY');
+                    warmSceneArtForPhase('PLAY');
                 }
             };
             if (tutorial) {
@@ -20488,10 +20556,12 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         const armRollIdleInvite = () => {
             clearRollIdleInvite();
             if (reducedMotion || phase !== 'PLAY') return;
+            const delay = quickRollIdleInviteRef.current ? 120 : 2500;
+            quickRollIdleInviteRef.current = false;
             rollIdleTimerRef.current = setTimeout(() => {
                 rollIdleTimerRef.current = null;
                 setRollIdleInvite(true);
-            }, 2500);
+            }, delay);
         };
         useEffect(() => {
             if (!rollReady || reducedMotion || rolling || swapMode) {
@@ -21575,6 +21645,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             phaseTransitionSeqRef.current += 1;
             setScreenTransition(null);
             setScreenTransitionFast(false);
+            setScreenTransitionTitlePlay(false);
             setGambleStake(0);
             generateShop();
             shopAdvanceLockRef.current = false;
@@ -22567,6 +22638,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             phaseTransitionSeqRef.current += 1;
             setScreenTransition(null);
             setScreenTransitionFast(false);
+            setScreenTransitionTitlePlay(false);
             pendingPhaseTransitionRef.current = null;
         };
 
@@ -25689,6 +25761,8 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                     shopAdvanceLockRef.current = false;
                                     setShopAdvancing(false);
                                     setScreenTransition(null);
+                                    setScreenTransitionFast(false);
+                                    setScreenTransitionTitlePlay(false);
                                     setScoreOverlayCanDismiss(true);
                                     scoreOverlayEarlyDismissRef.current = true;
                                     dismissScoreOverlays(true);
@@ -25954,7 +26028,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 {cinematic && <div className="cinematic-iris"></div>}
                 {cinematic === 'bust' && <div className="cinematic-siren"></div>}
 
-                <div className={`gb-app-shell${screenTransition === 'out' ? ` gb-screen-transition-out${screenTransitionFast ? ' gb-screen-transition-fast' : ''}` : screenTransition === 'in' ? ` gb-screen-transition-in${screenTransitionFast ? ' gb-screen-transition-fast' : ''}` : ''}`}>
+                <div className={`gb-app-shell${screenTransition === 'out' ? ` gb-screen-transition-out${screenTransitionTitlePlay ? ' gb-screen-transition-titleplay' : screenTransitionFast ? ' gb-screen-transition-fast' : ''}` : screenTransition === 'in' ? ` gb-screen-transition-in${screenTransitionTitlePlay ? ' gb-screen-transition-titleplay' : screenTransitionFast ? ' gb-screen-transition-fast' : ''}` : ''}`}>
                 {phase === 'LINEUP' && (
                     <div className="gb-screen relative z-20 p-[var(--gb-pad)] min-h-0">
                         <div className="shrink-0 text-center pt-0.5">
@@ -26090,7 +26164,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                             <div className="lineup-meta-links">
                                 <button type="button" data-layout-key="lineup-case-files" className="lineup-meta-link" onClick={() => { setLoreTab('personas'); setShowLorePanel(true); }}>CASE FILES</button>
                                 <button type="button" data-layout-key="lineup-safehouse" className="lineup-meta-link" onClick={() => setPhase('SAFEHOUSE')}>SAFEHOUSE</button>
-                                <button type="button" data-layout-key="lineup-back-title" className="lineup-meta-link" onClick={() => setPhase('TITLE')}>Back to title</button>
+                                <button type="button" data-layout-key="lineup-back-title" className="lineup-meta-link" onClick={() => runPhaseTransition('TITLE', { titleGate: true })}>Back to title</button>
                             </div>
                         </div>
                     </div>
