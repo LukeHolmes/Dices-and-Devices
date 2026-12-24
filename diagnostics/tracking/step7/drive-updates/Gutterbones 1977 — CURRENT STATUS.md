@@ -9,7 +9,7 @@
 
 Step 7 engineering on branch `cursor/step7-balance-engineering-e19f` (**PR #135**) completes **measurement certification on the `main-measure` identity** without changing gameplay rules. **`index.html` is byte-identical to `main`**. Historical **Window A VOID** and **Window B FAIL (32/95)** are **preserved**. **EXP-001** / **EXP-002** retain; **EXP-003** **hold** (tracker unchanged).
 
-**Passed (cloud, 2026-12-23/24):** Gate v2 parity · WP4 determinism · WP5 strict certification (screen20 **20/20**, arms **95/95** each, A1 vs B1 **pair_certified**) · WP8 smoke **10/10**. **DEF-STEP7-CERT-HARNESS** **FIXED**. **DEF-M** and **DEF-GAMEPLAY-COSMETIC-RNG-COUPLING** remain **OPEN** (production daily RNG proposal only; shim/timing mitigations on branch). **WP8 baseline batch (`STEP7-WP8-BASELINE1000`, 95 seeds) not run** — Luke decides; see `WP8-1K-RUN-PLAN.md`.
+**Passed (cloud, 2026-12-23/24):** Gate v2 parity · WP4 determinism · WP5 strict certification (screen20 **20/20**, arms **95/95** each, A1 vs B1 **pair_certified**) · WP8 smoke **10/10**. **DEF-STEP7-CERT-HARNESS** **FIXED**. **DEF-M** and **DEF-GAMEPLAY-COSMETIC-RNG-COUPLING** remain **OPEN** (production daily RNG proposal only; shim/timing mitigations on branch). **WP8 baseline 1k (`STEP7-WP8-BASELINE1000`, **1,000** runs on `0-54,60-1004`, not the 95-seed cert window) not run** — Luke decides; see `WP8-1K-RUN-PLAN.md`.
 
 **Rules baseline for measurement:** `main` @ `04ab519` + `main-04ab519-sim-rng-measure-v2.patch` (`measure_patch_sha256` `f33e1bf6…`). Shipped `main` gameplay remains ahead of the pinned rules narrative in older EXP rows; read CSV `rules_commit` / `measure_patch_sha256` on new artefacts.
 
@@ -73,7 +73,7 @@ Register snapshot (unchanged counts, 45 tasks): **16 VERIFIED**, **11 NOT STARTE
 | D-04 | Settle GitHub Actions billing lock? | OPEN |
 | D-05 | Grant Drive OAuth for native Docs/Sheets access? | OPEN |
 | D-06 | Accept PR #112 plan or reject? | OPEN |
-| D-07 | Run WP8 `STEP7-WP8-BASELINE1000` (95-seed batch)? | OPEN (Luke) |
+| D-07 | Run WP8 `STEP7-WP8-BASELINE1000` (**1,000** runs, `main-measure` only)? | OPEN (Luke) |
 
 ## Readiness
 

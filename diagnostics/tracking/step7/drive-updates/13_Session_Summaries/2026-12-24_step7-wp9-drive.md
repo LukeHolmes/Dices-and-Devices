@@ -22,4 +22,4 @@ Refresh `diagnostics/tracking/step7/drive-updates/` for owner Drive copy-back. *
 
 ## Owner
 
-Publish folder to Drive; decide **D-07** (WP8 `STEP7-WP8-BASELINE1000`).
+Publish folder to Drive; decide **D-07** (WP8 **1,000-run** baseline per `WP8-1K-RUN-PLAN.md`).
