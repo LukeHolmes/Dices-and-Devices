@@ -5100,23 +5100,225 @@
     #root-gutterbones[data-ui-redesign="1"] .play-alley-controls--score-mode .play-control-shuffle {
         display: none !important;
     }
-    #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-hands-badge {
+    /*
+      ROLL 'EM redesign — grimy 1977 casino slam plate:
+      rusty metal chassis + brass rim + red enamel face (existing control-face-red-enamel.webp) + brass rolls badge.
+      States: rest / hover / pressed (:active + .play-control-roll--force-pressed) / disabled / focus-visible.
+    */
+    #root-gutterbones[data-ui-redesign="1"] .play-alley-controls {
+        gap: 0.65rem;
+        align-items: stretch;
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll {
+        --roll-rise: 0px;
+        --roll-depth: 7px;
+        --roll-face-bright: 1;
+        position: relative;
+        isolation: isolate;
+        flex: 1 1 auto;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 3.55rem;
+        max-width: min(34rem, 100%);
+        margin-inline: auto;
+        padding: 0.45rem 0.9rem 0.6rem;
+        border-radius: 0.7rem;
+        border: 2px solid #6a5130;
+        background:
+            linear-gradient(180deg, rgba(255, 210, 140, 0.18) 0%, transparent 28%),
+            linear-gradient(180deg, #4a3a28 0%, #221810 42%, #100c09 100%);
+        box-shadow:
+            0 var(--roll-depth) 0 #1a120a,
+            0 calc(var(--roll-depth) + 4px) 18px rgba(0, 0, 0, 0.55),
+            inset 0 1px 0 rgba(255, 214, 150, 0.35),
+            inset 0 -2px 4px rgba(0, 0, 0, 0.55);
+        color: #fff4db;
+        font-family: "Anton", "Impact", "Arial Black", sans-serif;
+        font-style: italic;
+        font-weight: 400;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        text-shadow: 0 2px 0 #2a0a12, 0 3px 8px rgba(0, 0, 0, 0.65);
+        transform: translateY(var(--roll-rise));
+        transition: transform 90ms ease, box-shadow 90ms ease, filter 120ms ease;
+        overflow: visible;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll::before {
+        content: "";
+        position: absolute;
+        inset: 0.38rem 0.42rem 0.48rem;
+        z-index: 0;
+        border-radius: 0.45rem;
+        border: 1px solid rgba(90, 18, 36, 0.85);
+        background:
+            linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, transparent 34%),
+            url("assets/art/batch-5-2/hud/control-face-red-enamel.webp") center / cover no-repeat,
+            linear-gradient(180deg, #ff2a7a 0%, #b00048 55%, #5a001f 100%);
+        box-shadow:
+            inset 0 2px 3px rgba(255, 180, 200, 0.28),
+            inset 0 -3px 6px rgba(40, 0, 16, 0.55);
+        filter: brightness(calc(0.92 * var(--roll-face-bright)));
+        pointer-events: none;
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        border-radius: inherit;
+        pointer-events: none;
+        background:
+            radial-gradient(circle at 12% 22%, #d4b06a 0 0.22rem, transparent 0.24rem),
+            radial-gradient(circle at 88% 22%, #d4b06a 0 0.22rem, transparent 0.24rem),
+            radial-gradient(circle at 12% 78%, #d4b06a 0 0.22rem, transparent 0.24rem),
+            radial-gradient(circle at 88% 78%, #d4b06a 0 0.22rem, transparent 0.24rem),
+            radial-gradient(circle at 12% 22%, #5c4305 0 0.34rem, transparent 0.36rem),
+            radial-gradient(circle at 88% 22%, #5c4305 0 0.34rem, transparent 0.36rem),
+            radial-gradient(circle at 12% 78%, #5c4305 0 0.34rem, transparent 0.36rem),
+            radial-gradient(circle at 88% 78%, #5c4305 0 0.34rem, transparent 0.36rem);
+        opacity: 0.95;
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-label-row {
+        position: relative;
+        z-index: 2;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        min-width: 1.55rem;
-        padding: 0.05rem 0.35rem;
-        margin-left: 0.2rem;
-        border-radius: 999px;
-        border: 1px solid rgba(255, 244, 219, 0.55);
-        background: rgba(20, 8, 4, 0.45);
-        font-family: "Courier Prime", "Courier New", monospace;
-        font-size: max(10px, 0.62rem);
+        gap: 0.55rem;
+        width: 100%;
+        min-height: 2.1rem;
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-title {
+        font-size: clamp(1.45rem, 4.6vw, 2.15rem);
+        line-height: 1;
+        white-space: nowrap;
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-hands-badge {
+        display: inline-flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        min-width: 2.35rem;
+        padding: 0.18rem 0.42rem 0.2rem;
+        border-radius: 0.35rem;
+        border: 1px solid #8a6a30;
+        background:
+            linear-gradient(180deg, #f0d08a 0%, #c78b16 48%, #7a5610 100%);
+        box-shadow:
+            inset 0 1px 0 rgba(255, 240, 200, 0.65),
+            inset 0 -1px 0 rgba(60, 40, 8, 0.45),
+            0 2px 0 #3d2a0c;
+        color: #1a1206;
+        text-shadow: none;
         font-style: normal;
+        line-height: 1;
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-hands-num {
+        font-family: "Anton", "Impact", sans-serif;
+        font-size: max(1.05rem, 3.4vw);
+        font-weight: 400;
+        letter-spacing: 0.02em;
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-hands-caption {
+        font-family: "Courier Prime", "Courier New", monospace;
+        font-size: max(8px, 0.5rem);
         font-weight: 700;
-        letter-spacing: 0.04em;
-        line-height: 1.2;
-        color: #fff4db;
+        letter-spacing: 0.12em;
+        opacity: 0.8;
+        margin-top: 0.08rem;
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-toll {
+        font-family: "Courier Prime", "Courier New", monospace;
+        font-size: max(9px, 0.55rem);
+        font-style: normal;
+        letter-spacing: 0.1em;
+        padding: 0.15rem 0.35rem;
+        border: 1px solid #ff6b6b;
+        background: rgba(80, 0, 16, 0.85);
+        color: #fecaca;
+        border-radius: 0.2rem;
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll:hover:not(:disabled) {
+        --roll-rise: -1px;
+        --roll-depth: 8px;
+        --roll-face-bright: 1.06;
+        border-color: #8a6a38;
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll:active:not(:disabled),
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll.play-control-roll--force-pressed:not(:disabled) {
+        --roll-rise: 6px;
+        --roll-depth: 1px;
+        --roll-face-bright: 0.78;
+        border-color: #3a2a18;
+        filter: brightness(0.92);
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll:disabled {
+        --roll-rise: 3px;
+        --roll-depth: 3px;
+        --roll-face-bright: 0.62;
+        cursor: not-allowed;
+        filter: saturate(0.55) brightness(0.78);
+        border-color: #3a3024;
+        color: #c4b8a4;
+        text-shadow: 0 1px 0 #1a120a;
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll:focus-visible {
+        outline: 3px solid #00ddff;
+        outline-offset: 3px;
+        box-shadow:
+            0 var(--roll-depth) 0 #1a120a,
+            0 0 0 7px #121113,
+            0 calc(var(--roll-depth) + 4px) 18px rgba(0, 0, 0, 0.55),
+            inset 0 1px 0 rgba(255, 214, 150, 0.35);
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll .roll-ready-pulse-inner {
+        position: absolute;
+        z-index: 1;
+        border-radius: 0.45rem;
+        inset: 0.38rem 0.42rem 0.48rem;
+        opacity: 0.28;
+        pointer-events: none;
+    }
+    @media (min-width: 768px) {
+        #root-gutterbones[data-ui-redesign="1"] .play-control-roll {
+            min-height: 3.95rem;
+            padding: 0.55rem 1.15rem 0.7rem;
+        }
+        #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-title {
+            font-size: clamp(1.7rem, 2.4vw, 2.35rem);
+        }
+        #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-hands-badge {
+            min-width: 2.6rem;
+            padding: 0.22rem 0.5rem 0.24rem;
+        }
+        #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-hands-num {
+            font-size: 1.25rem;
+        }
+    }
+    @media (min-width: 1920px) {
+        #root-gutterbones[data-ui-redesign="1"] .play-control-roll {
+            min-height: 4.25rem;
+            max-width: min(36rem, 100%);
+        }
+        #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-title {
+            font-size: 2.35rem;
+        }
+    }
+    @media (min-width: 2560px) {
+        #root-gutterbones[data-ui-redesign="1"] .play-control-roll {
+            min-height: 4.55rem;
+            max-width: min(40rem, 100%);
+            padding: 0.65rem 1.35rem 0.85rem;
+        }
+        #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-title {
+            font-size: 2.55rem;
+        }
+        #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-hands-num {
+            font-size: 1.35rem;
+        }
     }
     #root-gutterbones[data-ui-redesign="1"] .play-alley-controls--pre-roll .play-control-shuffle {
         display: none !important;
@@ -5124,9 +5326,7 @@
     #root-gutterbones[data-ui-redesign="1"] .play-alley-controls .play-control-unavailable {
         display: none !important;
     }
-    #root-gutterbones[data-ui-redesign="1"] .play-alley-controls:not(.play-alley-controls--score-mode):not(.play-alley-controls--pre-roll) .play-control-roll:disabled {
-        display: none !important;
-    }
+    /* Disabled ROLL 'EM stays visible (greyed metal) so the CTA never disappears mid-hand. */
     #root-gutterbones[data-ui-redesign="1"] .mobile-score-sheet--score-ready {
         border-color: rgba(255, 0, 127, 0.65);
         box-shadow: 0 0 0 2px rgba(255, 0, 127, 0.25), 0 -6px 22px rgba(255, 0, 127, 0.2);
@@ -5835,17 +6035,21 @@
             bottom: auto !important;
             flex: 0 0 auto;
             margin-top: auto;
-            padding: 0.3rem 0.55rem 0.4rem;
-            z-index: 28;
+            padding: 0.25rem 0.55rem 0.45rem;
+            z-index: 34;
         }
-        #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-alley"] .play-alley-controls button {
+        #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-alley"] .pill-attach-tray-row {
+            padding-bottom: 0.3rem;
+            z-index: 33;
+        }
+        #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-alley"] .play-alley-controls .play-control-shuffle {
             padding-top: 0.55rem;
             padding-bottom: 0.55rem;
         }
         #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-alley"] .play-alley-controls .play-control-roll {
-            min-height: 3.35rem;
-            font-size: max(1.45rem, 6.2vw) !important;
-            letter-spacing: 0.02em;
+            min-height: 3.55rem;
+            width: 100%;
+            max-width: none;
         }
         #root-gutterbones[data-ui-redesign="1"] .bone-slot-wrap {
             flex: 0 0 auto;
@@ -6176,42 +6380,9 @@
         height: 100%;
         object-fit: contain;
     }
-    /* WPB D-C-26 (A04, V061-O04 master; D001 1024x432 export, sha 25beb756...): the roll plate is a 9-slice on ::before so the four screws keep their shape on the wide bar. States follow the S07 fixture: brightness rest .80 / hover .83 / pressed .70 / disabled .55; focus-visible = 3px #00ddff ring + 7px #121113 halo; label #fff4db. The older control-face-red-enamel.webp is kept in the repo, unreferenced by this button. */
-    #root-gutterbones[data-batch52-art="1"] [data-layout-key="play-roll-btn"],
-    #root-gutterbones[data-batch52-art="1"] .play-control-roll {
-        position: relative;
-        isolation: isolate;
-        background: none !important;
-        border-color: transparent !important;
-        box-shadow: none !important;
-        color: #fff4db !important;
-        text-shadow: 0 1px 2px #200b06;
-    }
-    #root-gutterbones[data-batch52-art="1"] .play-control-roll::before {
-        content: "";
-        position: absolute;
-        inset: -4px;
-        z-index: -1;
-        pointer-events: none;
-        border-style: solid;
-        border-width: 1px;
-        border-color: transparent;
-        border-image: url("assets/art/batch-5-2/hud/a04-roll-plate-1024.webp") 118 fill / 27.3% 1.15rem / 0 stretch;
-        filter: brightness(.80);
-    }
-    #root-gutterbones[data-batch52-art="1"] .play-control-roll:hover:not(:disabled)::before { filter: brightness(.83); }
-    #root-gutterbones[data-batch52-art="1"] .play-control-roll:active:not(:disabled)::before { filter: brightness(.70); }
-    #root-gutterbones[data-batch52-art="1"] .play-control-roll:disabled::before { filter: brightness(.55); }
-    #root-gutterbones[data-batch52-art="1"] .play-control-roll:focus-visible {
-        outline: 3px solid #00ddff;
-        outline-offset: 2px;
-        box-shadow: 0 0 0 7px #121113 !important;
-    }
-    @media (max-width: 767px) {
-        #root-gutterbones[data-batch52-art="1"] .play-control-roll::before { border-image-width: 27.3% 1rem; }
-    }
+    /* ROLL 'EM redesign supersedes the flat A04 9-slice strip; enamel face + metal chassis live under data-ui-redesign. a04-roll-plate assets remain in-repo unused by this control. */
     #root-gutterbones[data-batch52-art="1"] [data-layout-key="play-roll-btn"] .roll-ready-pulse-inner {
-        opacity: 0.35;
+        opacity: 0.28;
     }
     #root-gutterbones[data-batch52-art="1"] .play-status-quota-fill {
         background: linear-gradient(90deg, #8b6914, #c78b16, #e8c547) !important;
@@ -20949,8 +21120,8 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         const playScoreReady = phase === 'PLAY' && hasRolled && !rolling && !rollLocked && !payoutInputLock
             && !!bestPreviewCatId && (bestPreviewHeat ?? 0) > 0;
         const shuffleControlVisible = hasRolled && !rolling && !rollLocked && !playScoreReady;
-        /* Keep ROLL 'EM mounted whenever a roll is legal — including score-ready — so re-rolls stay a primary action (Option C had hidden it). */
-        const rollControlVisible = rollReady;
+        /* Keep ROLL 'EM mounted in PLAY (including score-ready / zero hands) so the slam plate stays the primary roll CTA; legality is the disabled attribute. */
+        const rollControlVisible = phase === 'PLAY' && !rolling && !rollBlockedByPresentation && !swapMode;
         const quotaProgressPct = Math.min(100, Math.round((displayScore / Math.max(1, currentTarget)) * 1000) / 10);
         const quotaFillTone = displayScore >= currentTarget
             ? 'street-ledger-quota-fill--clear'
@@ -24878,12 +25049,25 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                         <button type="button" data-layout-key="play-shuffle-btn" onClick={() => setSwapMode(!swapMode)} disabled={rolling || !hasRolled} className={`play-control-shuffle flex-1 rounded border-4 font-bold text-sm md:text-xl transition-all font-mono py-3 ${swapMode ? 'bg-[#0df] text-black border-white' : 'bg-[#c78b16] text-black border-[#5c4305] disabled:opacity-50'}`}>{swapMode ? 'CANCEL' : 'SHUFFLE'}</button>
                                     )}
                                     {rollControlVisible && (
-                                        <button data-tutorial="roll-btn" data-layout-key="play-roll-btn" onClick={rollBones} disabled={!rollReady} className={`play-control-roll flex-1 relative bg-[#ff007f] text-white border-4 border-[#4a0024] shadow-[0_6px_0_#7a003d] font-marker text-2xl md:text-3xl italic tracking-tight disabled:grayscale disabled:opacity-50 py-3 overflow-visible ${rollReady ? 'roll-ready-pulse' : ''} ${rollBtnSquash ? 'gb-roll-btn-squash' : ''}`}>
-                                            <span className={`pointer-events-none absolute inset-0 rounded-[inherit] ${rollReady ? 'roll-ready-pulse-inner' : ''}`} aria-hidden />
-                                            <span className="relative z-10 inline-flex items-center justify-center gap-2 w-full active:translate-y-px">
-                                                ROLL 'EM
-                                                <span className="play-roll-hands-badge" aria-hidden="true">{hands}</span>
-                                                {(activeBoss?.id === 'LOAN_SHARK' || inventory.some(i=>i.id==='BLOOD_PACT') || insaneContract) && <span className="text-[10px] bg-red-900 border border-red-500 px-1 font-mono">TOLL</span>}
+                                        <button
+                                            type="button"
+                                            data-tutorial="roll-btn"
+                                            data-layout-key="play-roll-btn"
+                                            onClick={rollBones}
+                                            disabled={!rollReady}
+                                            aria-label={`Roll them, ${hands} roll${hands === 1 ? '' : 's'} left`}
+                                            className={`play-control-roll ${rollReady ? 'roll-ready-pulse' : ''} ${rollBtnSquash ? 'gb-roll-btn-squash' : ''}`}
+                                        >
+                                            <span className={`pointer-events-none roll-ready-pulse-inner ${rollReady ? '' : 'hidden'}`} aria-hidden="true" />
+                                            <span className="play-roll-label-row">
+                                                <span className="play-roll-title">ROLL 'EM</span>
+                                                <span className="play-roll-hands-badge">
+                                                    <span className="play-roll-hands-num">{hands}</span>
+                                                    <span className="play-roll-hands-caption">LEFT</span>
+                                                </span>
+                                                {(activeBoss?.id === 'LOAN_SHARK' || inventory.some(i=>i.id==='BLOOD_PACT') || insaneContract) && (
+                                                    <span className="play-roll-toll">TOLL</span>
+                                                )}
                                             </span>
                                         </button>
                                     )}
