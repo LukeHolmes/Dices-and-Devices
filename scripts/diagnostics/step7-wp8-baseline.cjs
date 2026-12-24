@@ -38,7 +38,7 @@ function runSmoke() {
   const jsonOut = path.join(OUT, "validate-smoke10.json");
   const v = spawnSync(
     process.execPath,
-    [VALIDATE, `--dataset=${csvPath}`, `--rids=${SMOKE_RIDS}`, "--replicate=1", `--json=${jsonOut}`],
+    [VALIDATE, `--dataset=${csvPath}`, `--rids=${SMOKE_RIDS}`, "--replicate=0", `--json=${jsonOut}`],
     { cwd: ROOT, encoding: "utf8" },
   );
   return { ok: res.status === 0 && v.status === 0, batchId, csvPath, validator: jsonOut };
@@ -69,7 +69,7 @@ function run1k() {
   const jsonOut = path.join(OUT, "validate-1k.json");
   const v = spawnSync(
     process.execPath,
-    [VALIDATE, `--dataset=${csvPath}`, `--rids=${FULL_RIDS}`, "--replicate=1", `--json=${jsonOut}`],
+    [VALIDATE, `--dataset=${csvPath}`, `--rids=${FULL_RIDS}`, "--replicate=0", `--json=${jsonOut}`],
     { cwd: ROOT, encoding: "utf8" },
   );
   return { ok: res.status === 0 && v.status === 0, batchId, csvPath, validator: jsonOut };

@@ -19,7 +19,9 @@
 | **Gate v2 parity** | **PASS** cloud `GATE-V2-2026-12-23T1109` — rid **0/45** sep **1/3**; batch **0/3/4/6** **1/5** each | `step7/gate-v2-parity-report.json` |
 | **Timing settle fix** | Bust-wait, `payoutInputLock`/overlay quiescence, abandoned wait steps, trace-index fingerprints | `tests/sim/in-page-bot.js`, `DIVERGENCE-RID0-20261223.md` |
 | **WP4** | **PASS** `STEP7-WP4-*20261223T122454` (all comparisons green) | `step7/wp4/wp4-determinism-report.json` |
-| **WP5 / WP8** | **RUNNING** on cloud (cert → 10-run smoke; **no 1k**) | `/opt/cursor/artifacts/step7-wp5.log` |
+| **WP5** | **PASS** — screen20 **20/20**; A1/A2/B1/B2 **95/95** strict each; A1_vs_B1 **95/95** identical (`pair_certified`) | `step7/wp5/wp5-cert-report.json`, `runs/STEP7-WP5-*.csv` |
+| **WP8** | **PASS** — 10-run smoke strict; **no 1k** | `step7/wp8/wp8-baseline-report.json`, `runs/STEP7-WP8-SMOKE10.csv` |
+| **DEF-STEP7-CERT-HARNESS** | **FIXED** — validator replicate index, batch-id CLI, pair harness suffix | `defects/DEF-STEP7-CERT-HARNESS-20261223.md` |
 | **Rules bisect tooling** | `rules-replay-parity.cjs` / `rules-replay-bisect.cjs` | `step7/RULES-RNG-BISECT-20261223.md` |
 | **Replicate isolation harness** | **Hardening retained** (subprocess per replicate, browser/job) | `scripts/diagnostics/diagnostics-batch.cjs` |
 | **Bisect harness mitigations** | Partial (pump, seed-0 shim, CDN fixture optional) | `runs/BISECT-FIX-RID0-X5.csv` |

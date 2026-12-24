@@ -10,6 +10,7 @@ const BATCH = path.join(ROOT, "scripts/diagnostics/diagnostics-batch.cjs");
 const VALIDATE = path.join(ROOT, "scripts/diagnostics/replay-validate.cjs");
 const RUNS = path.join(ROOT, "diagnostics/tracking/runs");
 const OUT = path.join(ROOT, "diagnostics/tracking/step7/wp5");
+const { extractBatchSummary } = require("./parse-batch-stdout.cjs");
 
 const FULL_RIDS = "0-54,60-99";
 const SCREEN20 = "0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19";
@@ -19,8 +20,7 @@ function runBatch(label, extraArgs) {
   const args = [
     BATCH,
     "--baseline=main-measure",
-    "--batch-id",
-    batchId,
+    `--batch-id=${batchId}`,
     "--experiment-id=EXP-STEP7-WP5",
     "--strategy=builder",
     "--max-steps=12000",
@@ -36,10 +36,15 @@ function runBatch(label, extraArgs) {
   if (res.status !== 0) {
     console.error(res.stdout);
     console.error(res.stderr);
-    throw new Error(`WP5 batch ${label} failed`);
+    throw new Error(`WP5 batch ${label} failed exit ${res.status}`);
   }
-  const csvPath = path.join(RUNS, `${batchId}.csv`);
-  return { batchId, csvPath };
+  const summary = extractBatchSummary(res.stdout);
+  const resolvedBatchId = summary?.batchId || batchId;
+  const csvPath = path.join(RUNS, `${resolvedBatchId}.csv`);
+  if (!fs.existsSync(csvPath)) {
+    throw new Error(`WP5 batch ${label}: expected CSV at ${csvPath}`);
+  }
+  return { batchId: resolvedBatchId, csvPath, summary };
 }
 
 function validatePair(aPath, bPath, { rids, replicate }) {
@@ -84,7 +89,7 @@ function main() {
   stages.push({
     stage: "screen20",
     ...screen,
-    validator: validateSingle(screen.csvPath, { rids: SCREEN20, replicate: 1 }),
+    validator: validateSingle(screen.csvPath, { rids: SCREEN20, replicate: 0 }),
   });
   if (!stages[0].validator.ok) {
     writeReport(stages, false);
@@ -97,13 +102,13 @@ function main() {
   const b2 = runBatch("B2-p1", ["--rids=" + FULL_RIDS, "--replicate=1", "--parallel=1"]);
 
   stages.push(
-    { stage: "A1", ...a1, validator: validateSingle(a1.csvPath, { rids: FULL_RIDS, replicate: 1 }) },
-    { stage: "A2", ...a2, validator: validateSingle(a2.csvPath, { rids: FULL_RIDS, replicate: 1 }) },
-    { stage: "B1", ...b1, validator: validateSingle(b1.csvPath, { rids: FULL_RIDS, replicate: 1 }) },
-    { stage: "B2", ...b2, validator: validateSingle(b2.csvPath, { rids: FULL_RIDS, replicate: 1 }) },
+    { stage: "A1", ...a1, validator: validateSingle(a1.csvPath, { rids: FULL_RIDS, replicate: 0 }) },
+    { stage: "A2", ...a2, validator: validateSingle(a2.csvPath, { rids: FULL_RIDS, replicate: 0 }) },
+    { stage: "B1", ...b1, validator: validateSingle(b1.csvPath, { rids: FULL_RIDS, replicate: 0 }) },
+    { stage: "B2", ...b2, validator: validateSingle(b2.csvPath, { rids: FULL_RIDS, replicate: 0 }) },
     {
       stage: "A1_vs_B1",
-      validator: validatePair(a1.csvPath, b1.csvPath, { rids: FULL_RIDS, replicate: 1 }),
+      validator: validatePair(a1.csvPath, b1.csvPath, { rids: FULL_RIDS, replicate: 0 }),
     },
   );
 

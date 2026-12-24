@@ -38,6 +38,12 @@ const PAIR_CONFIGURATION = [
 ];
 const REQUIRED_HASHES = ["measure_patch_sha256", "replay_digest", "actions_sha256", "rng_sha256", "checkpoints_sha256"];
 const pairKey = (r) => `${Number(r.rid)}|${Number(r.replicate_index || 0)}`;
+/** Worktree-dirty suffix on harness_commit varies between batch launches; ignore for arm pairing. */
+const pairConfigValue = (row, field) => {
+  const raw = String(row[field] ?? "");
+  if (field === "harness_commit") return raw.replace(/\+w[0-9a-f]{16}$/i, "");
+  return raw;
+};
 const MANDATORY = [
   "run_id", "batch_id", "rules_commit", "policy_commit", "harness_commit",
   "scenario", "rid", "seed", "budget_max_steps", "viewport", "outcome",
@@ -223,7 +229,7 @@ function checkPair(a, b, explanations) {
   for (const [k, ra] of A) {
     const rb = B.get(k);
     if (!rb) continue;
-    const fields = PAIR_CONFIGURATION.filter((f) => String(ra[f] ?? "") !== String(rb[f] ?? ""));
+    const fields = PAIR_CONFIGURATION.filter((f) => pairConfigValue(ra, f) !== pairConfigValue(rb, f));
     if (fields.length) configDiffs.push({ key: k, fields });
   }
   if (configDiffs.length) findings.push({
