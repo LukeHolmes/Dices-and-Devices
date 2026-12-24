@@ -5336,6 +5336,19 @@
         animation: rollSpringBack 300ms cubic-bezier(0.22, 1.55, 0.36, 1) both;
         --roll-glow: 0.55;
     }
+    /* Recording-only: slow press juice so squash/spring/sparks read at ~30fps (?rollJuiceDemo=1). */
+    #root-gutterbones[data-roll-juice-demo="1"] .play-control-roll.play-control-roll--spring:not(:disabled) {
+        animation-duration: 900ms;
+    }
+    #root-gutterbones[data-roll-juice-demo="1"] .play-control-roll .play-roll-ripple {
+        animation-duration: 900ms;
+    }
+    #root-gutterbones[data-roll-juice-demo="1"] .play-control-roll .play-roll-spark {
+        animation-duration: 780ms;
+    }
+    #root-gutterbones[data-roll-juice-demo="1"] .play-control-roll .play-roll-hands-badge--tick .play-roll-hands-num {
+        animation-duration: 700ms;
+    }
     #root-gutterbones[data-ui-redesign="1"] .play-control-roll:disabled {
         --roll-rise: 4px;
         --roll-depth: 2px;
@@ -6227,13 +6240,34 @@
             justify-content: center;
             min-height: 5.5rem;
         }
+        /*
+          Phone ROLL dock stays fixed at the viewport bottom so restoring the CTA
+          does not jump when the mobile score sheet appears (alley used to shrink).
+          Pre-roll: alley pads for the dock. Post-roll: only the score sheet margins —
+          do not double-reserve or the dice row collapses.
+        */
+        #root-gutterbones[data-ui-redesign="1"] {
+            --gb-roll-dock-h: 4.25rem;
+        }
+        #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-alley"]:has(.play-alley-controls--pre-roll) {
+            padding-bottom: var(--gb-roll-dock-h);
+        }
+        #root-gutterbones[data-ui-redesign="1"] .mobile-score-sheet {
+            margin-bottom: var(--gb-roll-dock-h);
+        }
+        #root-gutterbones[data-ui-redesign="1"] .mobile-score-sheet--expanded {
+            bottom: var(--gb-roll-dock-h) !important;
+        }
         #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-alley"] .play-alley-controls {
-            position: relative !important;
-            bottom: auto !important;
+            position: fixed !important;
+            left: 0;
+            right: 0;
+            bottom: 0 !important;
             flex: 0 0 auto;
-            margin-top: auto;
-            padding: 0.25rem 0.55rem 0.45rem;
-            z-index: 34;
+            margin-top: 0;
+            padding: 0.3rem 0.55rem max(0.45rem, env(safe-area-inset-bottom, 0px));
+            z-index: 48;
+            background: linear-gradient(180deg, rgba(8, 4, 2, 0) 0%, rgba(8, 4, 2, 0.72) 28%, rgba(8, 4, 2, 0.94) 100%);
         }
         #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-alley"] .pill-attach-tray-row {
             padding-bottom: 0.3rem;
@@ -17808,6 +17842,17 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             rootEl.dataset.uiRedesign = '1';
             rootEl.dataset.batch52Art = '1';
             rootEl.dataset.lookAndFeel = '1';
+            let juiceDemo = false;
+            if (typeof window !== 'undefined') {
+                if (window.__GB_ROLL_JUICE_DEMO__ === true) juiceDemo = true;
+                else {
+                    try {
+                        juiceDemo = new URLSearchParams(window.location.search).get('rollJuiceDemo') === '1';
+                    } catch (_) { /* noop */ }
+                }
+            }
+            if (juiceDemo) rootEl.dataset.rollJuiceDemo = '1';
+            else delete rootEl.dataset.rollJuiceDemo;
         }, []);
 
         useEffect(() => {
@@ -19441,6 +19486,16 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             if (rollBadgeTickTimerRef.current) clearTimeout(rollBadgeTickTimerRef.current);
         }, []);
 
+        /** Recording-only slow juice (?rollJuiceDemo=1 / __GB_ROLL_JUICE_DEMO__). Never gates rollBones. */
+        const isRollJuiceDemo = () => {
+            if (typeof window === 'undefined') return false;
+            if (window.__GB_ROLL_JUICE_DEMO__ === true) return true;
+            try {
+                return new URLSearchParams(window.location.search).get('rollJuiceDemo') === '1';
+            } catch (_) {
+                return false;
+            }
+        };
         /** Zero-latency press juice — runs in parallel with rollBones; never awaits. */
         const fireRollPressJuice = (evt) => {
             clearRollIdleInvite();
@@ -19459,6 +19514,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             if (typeof AudioSystem.metalClunk === 'function') AudioSystem.metalClunk();
             else if (typeof AudioSystem.stampThunk === 'function') AudioSystem.stampThunk();
             if (reducedMotion) return;
+            const demo = isRollJuiceDemo();
             const btn = evt?.currentTarget;
             let x = 50;
             let y = 50;
@@ -19480,18 +19536,24 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 };
             });
             setRollPressFx([{ id, kind: 'ripple', x, y }, ...sparks.map((s) => ({ ...s, kind: 'spark' }))]);
-            scheduleTimeout(() => setRollPressFx([]), 440);
+            scheduleTimeout(() => setRollPressFx([]), demo ? 980 : 440);
         };
         const releaseRollPressJuice = () => {
-            setRollPressing(false);
-            if (reducedMotion) return;
-            setRollSpring(true);
-            if (rollSpringTimerRef.current) clearTimeout(rollSpringTimerRef.current);
-            rollSpringTimerRef.current = setTimeout(() => {
-                rollSpringTimerRef.current = null;
-                setRollSpring(false);
-            }, 320);
-            armRollIdleInvite();
+            const demo = isRollJuiceDemo();
+            const finish = () => {
+                setRollPressing(false);
+                if (reducedMotion) return;
+                setRollSpring(true);
+                if (rollSpringTimerRef.current) clearTimeout(rollSpringTimerRef.current);
+                rollSpringTimerRef.current = setTimeout(() => {
+                    rollSpringTimerRef.current = null;
+                    setRollSpring(false);
+                }, demo ? 920 : 320);
+                armRollIdleInvite();
+            };
+            /* Hold squash a beat longer in capture so 30fps reads it — still after click/rollBones. */
+            if (demo && !reducedMotion) scheduleTimeout(finish, 280);
+            else finish();
         };
 
         const rollBones = () => {
@@ -19534,9 +19596,13 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             if (consumePill) setDiscards((d) => d - 1);
             /* Press juice (squash/clunk) fires on pointerdown in parallel; only fall back here for keyboard activation.
                Guard the ref — Node rule tests eval rollBones in a VM without React refs. */
+            const juiceFreshMs = (typeof window !== 'undefined' && (
+                window.__GB_ROLL_JUICE_DEMO__ === true
+                || (() => { try { return new URLSearchParams(window.location.search).get('rollJuiceDemo') === '1'; } catch (_) { return false; } })()
+            )) ? 700 : 220;
             const pressJuiceFresh = typeof rollPressJuiceAtRef !== 'undefined'
                 && rollPressJuiceAtRef
-                && (now - rollPressJuiceAtRef.current < 220);
+                && (now - rollPressJuiceAtRef.current < juiceFreshMs);
             if (!reducedMotion && !pressJuiceFresh) {
                 setRollBtnSquash(true);
                 scheduleTimeout(() => setRollBtnSquash(false), 80);
@@ -22604,6 +22670,19 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             if (params.get('layoutAudit') !== '1') return;
             window.__GB_LAYOUT_AUDIT__ = {
                 resumeSavedRun: () => { const saved = loadSavedRun(); if (saved) resumeRun(); },
+                /* Capture/QA helpers (also on __GB_E2E__ when e2e=1). Prefer these for demos that need real dice tumble. */
+                setPlaysRemaining: (n) => setHands(Math.max(0, Math.floor(Number(n) || 0))),
+                getPlayLocks: () => ({
+                    rollLocked: !!rollLocked,
+                    rolling: !!rolling,
+                    payoutInputLock: !!payoutInputLock,
+                    hasRolled: !!hasRolled,
+                    reducedMotion: !!reducedMotion,
+                    rollJuiceDemo: !!(typeof window !== 'undefined' && (
+                        window.__GB_ROLL_JUICE_DEMO__ === true
+                        || (() => { try { return new URLSearchParams(window.location.search).get('rollJuiceDemo') === '1'; } catch (_) { return false; } })()
+                    )),
+                }),
                 triggerRollHandOverlayFx: () => {
                     if (typeof pulseRollHandFx === 'function') {
                         pulseRollHandFx();
