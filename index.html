@@ -5096,9 +5096,27 @@
         text-align: left;
         box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
     }
-    #root-gutterbones[data-ui-redesign="1"] .play-alley-controls--score-mode .play-control-shuffle,
-    #root-gutterbones[data-ui-redesign="1"] .play-alley-controls--score-mode .play-control-roll {
+    /* Shuffle stays tucked away when a score is live; ROLL 'EM remains the primary roll / re-roll control. */
+    #root-gutterbones[data-ui-redesign="1"] .play-alley-controls--score-mode .play-control-shuffle {
         display: none !important;
+    }
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-hands-badge {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 1.55rem;
+        padding: 0.05rem 0.35rem;
+        margin-left: 0.2rem;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 244, 219, 0.55);
+        background: rgba(20, 8, 4, 0.45);
+        font-family: "Courier Prime", "Courier New", monospace;
+        font-size: max(10px, 0.62rem);
+        font-style: normal;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        line-height: 1.2;
+        color: #fff4db;
     }
     #root-gutterbones[data-ui-redesign="1"] .play-alley-controls--pre-roll .play-control-shuffle {
         display: none !important;
@@ -5823,6 +5841,11 @@
         #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-alley"] .play-alley-controls button {
             padding-top: 0.55rem;
             padding-bottom: 0.55rem;
+        }
+        #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-alley"] .play-alley-controls .play-control-roll {
+            min-height: 3.35rem;
+            font-size: max(1.45rem, 6.2vw) !important;
+            letter-spacing: 0.02em;
         }
         #root-gutterbones[data-ui-redesign="1"] .bone-slot-wrap {
             flex: 0 0 auto;
@@ -20926,7 +20949,8 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         const playScoreReady = phase === 'PLAY' && hasRolled && !rolling && !rollLocked && !payoutInputLock
             && !!bestPreviewCatId && (bestPreviewHeat ?? 0) > 0;
         const shuffleControlVisible = hasRolled && !rolling && !rollLocked && !playScoreReady;
-        const rollControlVisible = !playScoreReady && rollReady;
+        /* Keep ROLL 'EM mounted whenever a roll is legal — including score-ready — so re-rolls stay a primary action (Option C had hidden it). */
+        const rollControlVisible = rollReady;
         const quotaProgressPct = Math.min(100, Math.round((displayScore / Math.max(1, currentTarget)) * 1000) / 10);
         const quotaFillTone = displayScore >= currentTarget
             ? 'street-ledger-quota-fill--clear'
@@ -24856,7 +24880,11 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                     {rollControlVisible && (
                                         <button data-tutorial="roll-btn" data-layout-key="play-roll-btn" onClick={rollBones} disabled={!rollReady} className={`play-control-roll flex-1 relative bg-[#ff007f] text-white border-4 border-[#4a0024] shadow-[0_6px_0_#7a003d] font-marker text-2xl md:text-3xl italic tracking-tight disabled:grayscale disabled:opacity-50 py-3 overflow-visible ${rollReady ? 'roll-ready-pulse' : ''} ${rollBtnSquash ? 'gb-roll-btn-squash' : ''}`}>
                                             <span className={`pointer-events-none absolute inset-0 rounded-[inherit] ${rollReady ? 'roll-ready-pulse-inner' : ''}`} aria-hidden />
-                                            <span className="relative z-10 inline-flex items-center justify-center gap-2 w-full active:translate-y-px">ROLL 'EM {(activeBoss?.id === 'LOAN_SHARK' || inventory.some(i=>i.id==='BLOOD_PACT') || insaneContract) && <span className="text-[10px] bg-red-900 border border-red-500 px-1 font-mono">TOLL</span>}</span>
+                                            <span className="relative z-10 inline-flex items-center justify-center gap-2 w-full active:translate-y-px">
+                                                ROLL 'EM
+                                                <span className="play-roll-hands-badge" aria-hidden="true">{hands}</span>
+                                                {(activeBoss?.id === 'LOAN_SHARK' || inventory.some(i=>i.id==='BLOOD_PACT') || insaneContract) && <span className="text-[10px] bg-red-900 border border-red-500 px-1 font-mono">TOLL</span>}
+                                            </span>
                                         </button>
                                     )}
                                 </div>
