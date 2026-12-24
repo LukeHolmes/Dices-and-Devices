@@ -9,6 +9,7 @@ const {
   storySource,
   actionSource,
   appSource,
+  tutorialSource,
 } = require("./helpers/game.cjs");
 test("Audio module exposes gameplay API", () => {
   const audioPath = path.join(__dirname, "../assets/audio/gutterbones-audio.js");
@@ -205,6 +206,22 @@ test("Opening screens step 2 — title hook, attract dice, lineup picker", () =>
   assert.doesNotMatch(appSource, /data-layout-key="lineup-start"[\s\S]{0,2200}LEARN THE HUSTLE/);
   assert.doesNotMatch(appSource, /data-layout-key="lineup-start"[\s\S]{0,2200}>DAILY RUN</);
   assert.doesNotMatch(appSource, /data-layout-key="lineup-start"[\s\S]{0,2200}>RECORDS</);
+});
+
+test("Opening screens step 3 — guided first hand + once-per-arc prologue", () => {
+  assert.match(tutorialSource, /FIRST_HAND_STEPS/);
+  assert.match(tutorialSource, /advanceForFirstHand/);
+  assert.match(appSource, /wantsGuidedFirstHand/);
+  assert.match(appSource, /onPlay=\{handleTitlePlay\}/);
+  assert.match(appSource, /guidedFirstHand:\s*true/);
+  assert.match(appSource, /mode="firstHand"/);
+  assert.match(appSource, /data-layout-key="first-hand-skip-tips"/);
+  assert.match(appSource, /Skip tips/);
+  assert.match(appSource, /skippedTips/);
+  assert.match(appSource, /seenArcPrologues/);
+  assert.match(appSource, /markArcPrologueSeen/);
+  assert.match(appSource, /!panel\.src && !panel\.caption/);
+  assert.match(appSource, /data-tutorial="score-sheet"/);
 });
 
 test("Playtest 4 fixes (Oct 2026)", () => {

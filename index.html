@@ -10884,6 +10884,34 @@ const GutterbonesTutorial = (() => {
         openingSniffSlot: 3
     });
 
+    /** Short guided first hand for brand-new PLAY (not the full tutorial run). */
+    const FIRST_HAND_STEPS = Object.freeze([
+        {
+            id: 'first_roll',
+            advance: 'roll_settled',
+            focus: 'roll-btn',
+            caption: "Hit ROLL 'EM — throw all five bones onto the alley table."
+        },
+        {
+            id: 'first_hold',
+            advance: 'hold_toggle',
+            focus: 'dice-lane',
+            caption: 'Tap a die to lock it. Kept faces stay put on the next throw.'
+        },
+        {
+            id: 'first_reroll',
+            advance: 'roll_settled',
+            focus: 'roll-btn',
+            caption: 'Roll again. Only the loose bones spin — your locks ride along.'
+        },
+        {
+            id: 'first_score',
+            advance: 'payout',
+            focus: 'score-sheet',
+            caption: 'Pick a payout row to bank the heat. That scores your first hand.'
+        }
+    ]);
+
     let rollCounter = 0;
 
     const resetRollCounter = () => { rollCounter = 0; };
@@ -10906,6 +10934,10 @@ const GutterbonesTutorial = (() => {
 
     const stepByIndex = (i) => STEPS[Math.max(0, Math.min(i, STEPS.length - 1))];
 
+    const firstHandStepByIndex = (i) => (
+        FIRST_HAND_STEPS[Math.max(0, Math.min(i, FIRST_HAND_STEPS.length - 1))]
+    );
+
     const advanceForAction = (step, action) => {
         if (!step) return false;
         if (step.advance === action) return true;
@@ -10913,8 +10945,16 @@ const GutterbonesTutorial = (() => {
         return false;
     };
 
+    /** First-hand tips: OK (ack) always advances; matching game actions also advance. */
+    const advanceForFirstHand = (step, action) => {
+        if (!step) return false;
+        if (action === 'ack') return true;
+        return advanceForAction(step, action);
+    };
+
     return Object.freeze({
         STEPS,
+        FIRST_HAND_STEPS,
         ROLL_TABLE,
         TUNING,
         resetRollCounter,
@@ -10922,7 +10962,9 @@ const GutterbonesTutorial = (() => {
         valueForSlot,
         resolveSettledValues,
         stepByIndex,
-        advanceForAction
+        firstHandStepByIndex,
+        advanceForAction,
+        advanceForFirstHand
     });
 })();
 </script>
@@ -13439,6 +13481,8 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         seenHelpDossier: false,
         tutorialCompleted: false,
         skippedAlleyIntro: false,
+        skippedTips: false,
+        seenArcPrologues: [],
         tipSeenShop: false,
         tipSeenCarving: false,
         tipSeenRoute: false,
@@ -13480,6 +13524,10 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             seenHelpDossier: !!stored.seenHelpDossier,
             tutorialCompleted: !!stored.tutorialCompleted,
             skippedAlleyIntro: !!stored.skippedAlleyIntro,
+            skippedTips: !!stored.skippedTips,
+            seenArcPrologues: Array.isArray(stored.seenArcPrologues)
+                ? stored.seenArcPrologues.filter((id) => typeof id === 'string')
+                : [],
             tipSeenShop: !!stored.tipSeenShop,
             tipSeenCarving: !!stored.tipSeenCarving,
             tipSeenRoute: !!stored.tipSeenRoute,
@@ -13504,6 +13552,10 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             seenHelpDossier: !!settings.seenHelpDossier,
             tutorialCompleted: !!settings.tutorialCompleted,
             skippedAlleyIntro: !!settings.skippedAlleyIntro,
+            skippedTips: !!settings.skippedTips,
+            seenArcPrologues: Array.isArray(settings.seenArcPrologues)
+                ? settings.seenArcPrologues.filter((id) => typeof id === 'string')
+                : [],
             tipSeenShop: !!settings.tipSeenShop,
             tipSeenCarving: !!settings.tipSeenCarving,
             tipSeenRoute: !!settings.tipSeenRoute,
@@ -14775,6 +14827,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 )}
                 <div
                     data-layout-key="play-mobile-score-sheet"
+                    data-tutorial="score-sheet"
                     className={`mobile-score-sheet md:hidden matchbook-ledger text-gray-900 font-mono ${open ? 'mobile-score-sheet--expanded' : 'mobile-score-sheet--collapsed'}${scoreReady ? ' mobile-score-sheet--score-ready' : ''}`}
                     onTouchStart={onTouchStart}
                     onTouchMove={onTouchMove}
@@ -15281,7 +15334,8 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         </div>
     );
 
-    const TutorialCoachMark = ({ step, stepIndex = 0, stepCount = 1, onAck, onSkip, onBack, reducedMotion }) => {
+    const TutorialCoachMark = ({ step, stepIndex = 0, stepCount = 1, onAck, onSkip, onBack, reducedMotion, mode = 'tutorial' }) => {
+        const firstHand = mode === 'firstHand';
         const [spot, setSpot] = useState(null);
         const [captionVisible, setCaptionVisible] = useState(false);
         const coachCardRef = useRef(null);
@@ -15293,16 +15347,27 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         }, [step?.id, reducedMotion]);
         useEffect(() => {
             if (!step) return undefined;
+            const pickScoreSheetEl = () => {
+                const candidates = Array.from(document.querySelectorAll('[data-tutorial="score-sheet"], [data-tutorial="payout-sheet"]'));
+                const visible = candidates.find((el) => {
+                    const r = el.getBoundingClientRect();
+                    return r.width > 8 && r.height > 8;
+                });
+                return visible || null;
+            };
             const sel = {
                 'roll-btn': '[data-tutorial="roll-btn"]',
                 'dice-lane': '[data-tutorial="dice-lane"]',
                 'payout-sheet': '[data-tutorial="payout-sheet"]',
+                'score-sheet': null,
                 'heat-quota': '[data-tutorial="heat-quota"]',
                 'shop-panel': '[data-tutorial="shop-panel"]',
                 'shop-routes': '[data-layout-key="shop-routes-panel"]'
             }[step.focus];
             const measure = () => {
-                const el = sel ? document.querySelector(sel) : null;
+                const el = step.focus === 'score-sheet'
+                    ? pickScoreSheetEl()
+                    : (sel ? document.querySelector(sel) : null);
                 if (!el) {
                     setSpot(null);
                     return;
@@ -15329,6 +15394,25 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 let dy = 0;
                 if (r.bottom > vh - pad) dy = vh - pad - r.bottom;
                 if (r.top + dy < pad) dy += pad - (r.top + dy);
+                // Keep the tip card clear of the highlighted target.
+                if (spot && spot.height > 0) {
+                    const cutTop = Math.max(0, spot.top - pad);
+                    const cutBottom = cutTop + spot.height + pad * 2;
+                    const cardTop = r.top + dy;
+                    const cardBottom = r.bottom + dy;
+                    const overlaps = cardTop < cutBottom && cardBottom > cutTop;
+                    if (overlaps) {
+                        const spaceAbove = cutTop - pad;
+                        const spaceBelow = vh - pad - cutBottom;
+                        if (spaceAbove >= r.height || spaceAbove >= spaceBelow) {
+                            dy += (cutTop - pad - r.height) - cardTop;
+                        } else {
+                            dy += (cutBottom + pad) - cardTop;
+                        }
+                        if (r.top + dy < pad) dy = pad - r.top;
+                        if (r.bottom + dy > vh - pad) dy = vh - pad - r.bottom;
+                    }
+                }
                 setCoachCardNudge(Math.abs(dy) > 0.5 ? dy : 0);
             };
             clamp();
@@ -15340,7 +15424,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             };
         }, [step?.id, spot, captionVisible]);
         if (!step) return null;
-        const needsAck = step.advance === 'ack';
+        const needsAck = firstHand || step.advance === 'ack';
         const pad = 10;
         const shortViewport = typeof window !== 'undefined' && window.innerHeight < 450;
         const cutout = spot && spot.width > 0 && spot.height > 0
@@ -15353,9 +15437,11 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             : null;
         const hudFocus = step.focus === 'heat-quota' || step.focus === 'roll-btn';
         const shopFocus = step.focus === 'shop-panel' || step.focus === 'shop-routes';
-        const captionOnTop = shopFocus || shortViewport
+        const scoreFocus = step.focus === 'score-sheet' || step.focus === 'payout-sheet';
+        const diceFocus = step.focus === 'dice-lane';
+        const captionOnTop = shopFocus || shortViewport || (firstHand && (scoreFocus || diceFocus))
             ? true
-            : (hudFocus || (cutout && cutout.top + cutout.height > (typeof window !== 'undefined' ? window.innerHeight * 0.48 : 400)));
+            : (hudFocus || scoreFocus || (cutout && cutout.top + cutout.height > (typeof window !== 'undefined' ? window.innerHeight * 0.48 : 400)));
         const cardClass = shopFocus
             ? 'tutorial-coach-card fixed top-[max(0.35rem,env(safe-area-inset-top))] left-[max(0.75rem,env(safe-area-inset-left))] right-[max(0.75rem,env(safe-area-inset-right))] md:left-1/2 md:-translate-x-1/2 md:max-w-md md:right-auto md:w-[min(24rem,calc(100vw-1.5rem))]'
             : captionOnTop
@@ -15363,7 +15449,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             : 'tutorial-coach-card absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 right-3 md:left-auto md:right-6 md:max-w-md';
         const maskId = 'gb-tutorial-spot-mask';
         const coachTree = (
-            <div className={`tutorial-coach-root${shopFocus ? ' fixed inset-0 z-[1200]' : ''}`} aria-live="polite">
+            <div className={`tutorial-coach-root${shopFocus ? ' fixed inset-0 z-[1200]' : ''}`} aria-live="polite" data-coach-mode={mode}>
                 {cutout ? (
                     <>
                         <svg className="tutorial-coach-mask" aria-hidden>
@@ -15385,9 +15471,22 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 ) : (
                     <div className="tutorial-coach-dim" />
                 )}
-                <button type="button" onClick={onSkip} className="tutorial-coach-skip absolute top-3 right-3 z-[660] px-3 py-1 border border-gray-600 bg-black/80 text-[10px] font-mono tracking-widest text-gray-300 hover:border-[#ff007f] hover:text-white">SKIP TUTORIAL</button>
-                {stepIndex > 0 && (
-                    <button type="button" onClick={onBack} className="absolute top-3 left-3 z-[660] px-3 py-1 border border-gray-600 bg-black/80 text-[10px] font-mono tracking-widest text-gray-300 hover:border-[#0df] hover:text-white">BACK</button>
+                {firstHand ? (
+                    <button
+                        type="button"
+                        data-layout-key="first-hand-skip-tips"
+                        onClick={onSkip}
+                        className="tutorial-coach-skip absolute top-3 right-3 z-[660] px-2 py-1 text-[11px] font-mono tracking-wide text-[#0df] underline underline-offset-2 hover:text-white bg-transparent border-0"
+                    >
+                        Skip tips
+                    </button>
+                ) : (
+                    <>
+                        <button type="button" onClick={onSkip} className="tutorial-coach-skip absolute top-3 right-3 z-[660] px-3 py-1 border border-gray-600 bg-black/80 text-[10px] font-mono tracking-widest text-gray-300 hover:border-[#ff007f] hover:text-white">SKIP TUTORIAL</button>
+                        {stepIndex > 0 && (
+                            <button type="button" onClick={onBack} className="absolute top-3 left-3 z-[660] px-3 py-1 border border-gray-600 bg-black/80 text-[10px] font-mono tracking-widest text-gray-300 hover:border-[#0df] hover:text-white">BACK</button>
+                        )}
+                    </>
                 )}
                 <div
                     ref={coachCardRef}
@@ -15396,7 +15495,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     style={coachCardNudge ? { marginTop: `${coachCardNudge}px` } : undefined}
                 >
                     <div className="flex items-center justify-between gap-3 mb-2">
-                        <div className="font-mono text-[10px] tracking-[.35em] text-[#0df]">FIXER ON THE WIRE</div>
+                        <div className="font-mono text-[10px] tracking-[.35em] text-[#0df]">{firstHand ? 'FIRST HAND' : 'FIXER ON THE WIRE'}</div>
                         <div className="flex gap-1.5" aria-hidden>
                             {Array.from({ length: stepCount }, (_, i) => (
                                 <span key={i} className={`tutorial-progress-dot${i === stepIndex ? ' active' : ''}`} />
@@ -15404,12 +15503,18 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                         </div>
                     </div>
                     <p className="font-mono text-sm text-gray-100 leading-relaxed">{step.caption}</p>
-                    <div className={`flex gap-2 ${needsAck ? 'mt-3' : 'mt-2'}`}>
-                        {needsAck && (
-                            <button type="button" data-layout-key="tutorial-coach-ack" onClick={onAck} className="gb-tappable-label flex-1 py-2 min-h-[var(--gb-min-tap)] bg-[#c78b16] text-black font-mono text-xs font-bold tracking-wider rounded hover:bg-[#d6b85c]">COPY THAT</button>
-                        )}
-                        <button type="button" data-layout-key="tutorial-coach-dismiss" onClick={onSkip} className={`gb-tappable-label ${needsAck ? 'flex-1' : 'w-full'} py-2 min-h-[var(--gb-min-tap)] border border-gray-600 text-gray-200 font-mono text-xs tracking-wider rounded hover:border-[#ff007f] hover:text-white`}>DISMISS</button>
-                    </div>
+                    {firstHand ? (
+                        <div className="mt-3">
+                            <button type="button" data-layout-key="tutorial-coach-ack" onClick={onAck} className="gb-tappable-label w-full py-2 min-h-[var(--gb-min-tap)] bg-[#c78b16] text-black font-mono text-xs font-bold tracking-wider rounded hover:bg-[#d6b85c]">OK</button>
+                        </div>
+                    ) : (
+                        <div className={`flex gap-2 ${needsAck ? 'mt-3' : 'mt-2'}`}>
+                            {needsAck && (
+                                <button type="button" data-layout-key="tutorial-coach-ack" onClick={onAck} className="gb-tappable-label flex-1 py-2 min-h-[var(--gb-min-tap)] bg-[#c78b16] text-black font-mono text-xs font-bold tracking-wider rounded hover:bg-[#d6b85c]">COPY THAT</button>
+                            )}
+                            <button type="button" data-layout-key="tutorial-coach-dismiss" onClick={onSkip} className={`gb-tappable-label ${needsAck ? 'flex-1' : 'w-full'} py-2 min-h-[var(--gb-min-tap)] border border-gray-600 text-gray-200 font-mono text-xs tracking-wider rounded hover:border-[#ff007f] hover:text-white`}>DISMISS</button>
+                        </div>
+                    )}
                 </div>
             </div>
         );
@@ -15548,11 +15653,12 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 if (typeInterval) window.clearInterval(typeInterval);
                 window.clearTimeout(holdTimer);
             };
-        }, [beat?.src, reducedMotion]);
+        }, [beat?.src, beat?.caption, beat?.arcId, reducedMotion]);
 
         useEffect(() => {
-            if (imageFailed) finish();
-        }, [imageFailed]);
+            // Caption-only beats (no art) should still hold; only bail early when art was expected and failed.
+            if (imageFailed && beat?.src) finish();
+        }, [imageFailed, beat?.src]);
 
         if (!beat) return null;
 
@@ -17715,8 +17821,10 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         const [showFirstRunOverlay, setShowFirstRunOverlay] = useState(false);
         const [showFirstRunTutorialChoice, setShowFirstRunTutorialChoice] = useState(false);
         const [tutorialActive, setTutorialActive] = useState(false);
+        const [guidedFirstHand, setGuidedFirstHand] = useState(false);
         const [tutorialStepIndex, setTutorialStepIndex] = useState(0);
         const tutorialActiveRef = useRef(false);
+        const guidedFirstHandRef = useRef(false);
         const tutorialStepRef = useRef(0);
         const tutorialPayoutCountRef = useRef(0);
         const [arcId, setArcId] = useState(GutterbonesStory?.DEFAULT_ARC_ID || 'witness');
@@ -18835,12 +18943,22 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         }, [tutorialActive]);
 
         useEffect(() => {
+            guidedFirstHandRef.current = guidedFirstHand;
+        }, [guidedFirstHand]);
+
+        useEffect(() => {
             tutorialStepRef.current = tutorialStepIndex;
         }, [tutorialStepIndex]);
 
         const tutorialStepDef = () => (
             tutorialActive && GutterbonesTutorial
                 ? GutterbonesTutorial.stepByIndex(tutorialStepIndex)
+                : null
+        );
+
+        const firstHandStepDef = () => (
+            guidedFirstHand && GutterbonesTutorial
+                ? GutterbonesTutorial.firstHandStepByIndex(tutorialStepIndex)
                 : null
         );
 
@@ -18862,6 +18980,19 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             if (typeof window.gutterbonesTrack === 'function') window.gutterbonesTrack('tutorial_complete');
         };
 
+        const completeGuidedFirstHand = () => {
+            setGuidedFirstHand(false);
+            setTutorialStepIndex(0);
+            patchSettings({ tutorialCompleted: true });
+            if (typeof window.gutterbonesTrack === 'function') window.gutterbonesTrack('tutorial_complete');
+        };
+
+        const skipGuidedTips = () => {
+            setGuidedFirstHand(false);
+            setTutorialStepIndex(0);
+            patchSettings({ skippedTips: true, tutorialCompleted: true });
+        };
+
         const exitTutorial = () => {
             setTutorialActive(false);
             setTutorialStepIndex(0);
@@ -18881,12 +19012,24 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             bumpTutorialStep();
         };
 
+        const notifyFirstHand = (action) => {
+            if (!guidedFirstHandRef.current || !GutterbonesTutorial) return;
+            const step = GutterbonesTutorial.firstHandStepByIndex(tutorialStepRef.current);
+            if (!step || !GutterbonesTutorial.advanceForFirstHand(step, action)) return;
+            const next = tutorialStepRef.current + 1;
+            if (next >= (GutterbonesTutorial.FIRST_HAND_STEPS?.length || 0)) {
+                completeGuidedFirstHand();
+                return;
+            }
+            setTutorialStepIndex(next);
+        };
+
         const coachOverlaysSuppressed = () => (
-            !!audioSettings.skippedAlleyIntro || !!audioSettings.tutorialCompleted
+            !!audioSettings.skippedAlleyIntro || !!audioSettings.tutorialCompleted || !!audioSettings.skippedTips
         );
 
         const maybeShowContextTip = (key, settingsKey) => {
-            if (tutorialActiveRef.current || coachOverlaysSuppressed()) return;
+            if (tutorialActiveRef.current || guidedFirstHandRef.current || coachOverlaysSuppressed()) return;
             setAudioSettings((prev) => {
                 if (prev[settingsKey]) return prev;
                 const hint = MECHANIC_HINTS[key];
@@ -18922,6 +19065,14 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             if (shopIdx >= 0) setTutorialStepIndex(shopIdx);
         }, [tutorialActive, phase]);
 
+        useEffect(() => {
+            if (!guidedFirstHand || !GutterbonesTutorial) return;
+            const step = GutterbonesTutorial.firstHandStepByIndex(tutorialStepIndex);
+            if (step?.focus === 'score-sheet') {
+                setMobileScoreSheetOpen(true);
+            }
+        }, [guidedFirstHand, tutorialStepIndex]);
+
         const replayTutorialRun = () => {
             setShowHelpOverlay(false);
             setShowSystemMenu(false);
@@ -18930,7 +19081,16 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         };
 
         const wantsFirstRunTutorialChoice = () => (
-            !hasSavedRun && meta.totalRuns === 0 && !audioSettings.tutorialCompleted && !audioSettings.skippedAlleyIntro
+            !hasSavedRun && meta.totalRuns === 0 && !audioSettings.tutorialCompleted && !audioSettings.skippedAlleyIntro && !audioSettings.skippedTips
+        );
+
+        /** Brand-new PLAY: skip lineup, Street Rat, short coach tips. */
+        const wantsGuidedFirstHand = () => (
+            !hasSavedRun
+            && meta.totalRuns === 0
+            && !audioSettings.tutorialCompleted
+            && !audioSettings.skippedAlleyIntro
+            && !audioSettings.skippedTips
         );
 
         const handleOfferContract = () => {
@@ -18940,6 +19100,16 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 return;
             }
             beginContract({ tutorial: false });
+        };
+
+        const handleTitlePlay = () => {
+            if (wantsGuidedFirstHand()) {
+                setPersonaIdx(0);
+                setPersona(PERSONAS[0]);
+                beginContract({ guidedFirstHand: true });
+                return;
+            }
+            setPhase('LINEUP');
         };
 
         useEffect(() => {
@@ -19331,7 +19501,8 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         }, []);
 
         const playStoryBeat = (panel, onDone) => {
-            if (!panel || !panel.src) {
+            // Caption-only panels (no art yet) still play — prologue once-per-arc needs this.
+            if (!panel || (!panel.src && !panel.caption)) {
                 onDone?.();
                 return;
             }
@@ -19346,6 +19517,17 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 onDone?.();
             };
             setStoryBeat(panel);
+        };
+
+        const markArcPrologueSeen = (id) => {
+            if (!id) return;
+            setAudioSettings((prev) => {
+                const seen = Array.isArray(prev.seenArcPrologues) ? prev.seenArcPrologues : [];
+                if (seen.includes(id)) return prev;
+                const next = { ...prev, seenArcPrologues: [...seen, id] };
+                saveSettingsState(next);
+                return next;
+            });
         };
 
         const serializeRun = (phaseOverride = phase) => ({
@@ -19968,8 +20150,8 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             persistRun(phase);
         }, [phase, runClosed, arcId, persona.id, personaIdx, round, score, target, hands, discards, pillRunBonus, gold, debt, stash, insaneContract, inventory, consumables, dice, kept, hasRolled, usedCats, handLevels, flowStreak, shopItems, shopRefreshes, gambleStake, activeWager, currentRouteEffect, nextShopTag, activeShopTag, routeModifiers, synergyState, categoryMarkedThisRound, blueprints, paths, activeBoss, selectedItem, carvingDie, swapMode, swapIdx, history, runStats, runModifierIds, runExclusiveShopIds, selectedShopPathId, dailyRunActive]);
 
-        const beginContract = ({ tutorial = false, daily = false } = {}) => {
-            const p = PERSONAS[personaIdx];
+        const beginContract = ({ tutorial = false, daily = false, guidedFirstHand: guidedHand = false } = {}) => {
+            const p = PERSONAS[guidedHand ? 0 : personaIdx];
             if (!meta.unlockedPersonaIds.includes(p.id)) return;
             setShowFirstRunTutorialChoice(false);
             setDailyShareBanner(null);
@@ -19997,6 +20179,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 runRandomRef.current = () => Math.random();
             }
             setTutorialActive(tutorial);
+            setGuidedFirstHand(!!guidedHand);
             setTutorialStepIndex(0);
             tutorialPayoutCountRef.current = 0;
             if (tutorial && GutterbonesTutorial) GutterbonesTutorial.resetRollCounter();
@@ -20019,6 +20202,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             runMetaAwardedRef.current = false;
             AudioSystem.init();
             AudioSystem.paper();
+            if (guidedHand) setPersonaIdx(0);
             setPersona(p);
             setRound(1);
             setScore(0);
@@ -20069,7 +20253,13 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             setRollingSlots(Array(5).fill(false));
             setKept([false,false,false,false,false]);
             setHistory([]);
-            setFixerLine(tutorial ? 'Tutorial round — listen to the fixer, then move.' : (arcMeta?.title ? `Story arc: ${arcMeta.title}. ${pickLine(FIXER_LINES.start)}` : pickLine(FIXER_LINES.start)));
+            setFixerLine(
+                tutorial
+                    ? 'Tutorial round — listen to the fixer, then move.'
+                    : (guidedHand
+                        ? 'First hand — the fixer will whisper the basics.'
+                        : (arcMeta?.title ? `Story arc: ${arcMeta.title}. ${pickLine(FIXER_LINES.start)}` : pickLine(FIXER_LINES.start)))
+            );
             setSoldItems([]);
             setRunExclusiveShopIds([]);
             setCarveSparks([]);
@@ -20098,9 +20288,11 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 if (
                     !e2eMode
                     && !tutorial
+                    && !guidedHand
                     && meta.totalRuns === 0
                     && !audioSettings.tutorialCompleted
                     && !audioSettings.skippedAlleyIntro
+                    && !audioSettings.skippedTips
                 ) {
                     setShowFirstRunOverlay(true);
                 }
@@ -20109,8 +20301,17 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 enterPlay();
                 return;
             }
+            const seenPrologues = Array.isArray(audioSettings.seenArcPrologues) ? audioSettings.seenArcPrologues : [];
+            const prologueAlreadySeen = seenPrologues.includes(runArcId);
+            if (prologueAlreadySeen) {
+                enterPlay();
+                return;
+            }
             const prologue = GutterbonesStory?.getProloguePanel?.(runArcId);
-            playStoryBeat(prologue, enterPlay);
+            playStoryBeat(prologue, () => {
+                markArcPrologueSeen(runArcId);
+                enterPlay();
+            });
         };
 
         const startRun = () => beginContract({ tutorial: false });
@@ -20708,6 +20909,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 ? runHandsRef.current
                 : hands;
             if (typeof notifyTutorial === 'function') notifyTutorial('payout');
+            if (typeof notifyFirstHand === 'function') notifyFirstHand('payout');
             if (typeof tutorialPayoutCountRef !== 'undefined') tutorialPayoutCountRef.current += 1;
             const mods = typeof runModifierIds !== 'undefined' ? runModifierIds : [];
             if (GutterbonesReplay && mods.includes('SACRIFICE_SLOT') && !modifierFlagsRef.current.sacrificeUsed) {
@@ -21307,6 +21509,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     });
                 }
                 if (typeof notifyTutorial === 'function') notifyTutorial('roll_settled');
+                if (typeof notifyFirstHand === 'function') notifyFirstHand('roll_settled');
                 if (!reducedMotion) setPayoutPostRollGen((g) => g + 1);
                 if (typeof maybeScheduleAlleyCritterAfterRoll === 'function') maybeScheduleAlleyCritterAfterRoll();
             }
@@ -23798,6 +24001,31 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     setTutorialStepIndex(1);
                     setPhase('PLAY');
                 },
+                openGuidedFirstHandCoach: (stepIndex = 0) => {
+                    const bones = Array.from({ length: 5 }, (_, i) => {
+                        const b = makeBone();
+                        b.value = [2, 2, 3, 4, 5][i] || 1;
+                        return b;
+                    });
+                    setDice(bones);
+                    setKept([false, false, false, false, false]);
+                    setRollingSlots(Array(5).fill(false));
+                    setHands(4);
+                    setDiscards(3);
+                    setScore(0);
+                    setTarget(28);
+                    setRound(1);
+                    setPersona(PERSONAS[0]);
+                    setPersonaIdx(0);
+                    setGuidedFirstHand(true);
+                    setTutorialActive(false);
+                    setTutorialStepIndex(stepIndex);
+                    setShowFirstRunOverlay(false);
+                    setStoryBeat(null);
+                    setHasRolled(stepIndex >= 1);
+                    setMobileScoreSheetOpen(stepIndex >= 3);
+                    setPhase('PLAY', { skipGuard: true });
+                },
                 openRecords: () => {
                     setPhase('LINEUP');
                     setShowRecordsPanel(true);
@@ -25411,7 +25639,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                             if (!snap || snap.tutorialActive) return '';
                             return `R${snap.round || 1}`;
                         })()}
-                        onPlay={() => setPhase('LINEUP')}
+                        onPlay={handleTitlePlay}
                         onContinue={() => resumeRun()}
                         onDaily={() => {
                             setPhase('LINEUP');
@@ -25508,7 +25736,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                         }}
                     />
                 )}
-                {showFirstRunOverlay && phase === 'PLAY' && !storyBeat && !tutorialActive && !coachOverlaysSuppressed() && (
+                {showFirstRunOverlay && phase === 'PLAY' && !storyBeat && !tutorialActive && !guidedFirstHand && !coachOverlaysSuppressed() && (
                     <FirstRunOverlay
                         onDismiss={() => {
                             setShowFirstRunOverlay(false);
@@ -25528,6 +25756,17 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                         canContinue={roundClearCanContinue}
                         payout={roundClearPayout}
                         jobRound={round}
+                    />
+                )}
+                {guidedFirstHand && phase === 'PLAY' && !storyBeat && (
+                    <TutorialCoachMark
+                        mode="firstHand"
+                        step={firstHandStepDef()}
+                        stepIndex={tutorialStepIndex}
+                        stepCount={GutterbonesTutorial?.FIRST_HAND_STEPS?.length || 1}
+                        reducedMotion={reducedMotion}
+                        onAck={() => notifyFirstHand('ack')}
+                        onSkip={skipGuidedTips}
                     />
                 )}
                 {tutorialActive && !coachOverlaysSuppressed() && (phase === 'PLAY' || phase === 'SHOP') && !storyBeat && (
@@ -26278,6 +26517,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                                             return n;
                                                         });
                                                         if (typeof notifyTutorial === 'function') notifyTutorial('hold_toggle');
+                                                        if (typeof notifyFirstHand === 'function') notifyFirstHand('hold_toggle');
                                                     }
                                                 }}
                                             />
