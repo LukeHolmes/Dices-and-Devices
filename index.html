@@ -871,6 +871,9 @@
         min-height: 0;
         overflow: hidden;
         min-height: var(--gb-min-tap);
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
     }
     @media (max-height: 500px) and (min-width: 720px) {
         #root-gutterbones .lineup-persona-card {
@@ -879,8 +882,22 @@
         }
     }
     #root-gutterbones .lineup-persona-card .lineup-portrait {
-        height: clamp(4.5rem, 14vmin, 7rem);
-        min-height: 4.75rem;
+        flex: 1 1 auto;
+        height: clamp(5.25rem, 22vmin, 12.5rem);
+        min-height: 5.25rem;
+        border-radius: 0.35rem;
+    }
+    #root-gutterbones .lineup-persona-card .lineup-portrait img {
+        width: 100%;
+        height: 100%;
+        max-height: none;
+        max-width: none;
+        object-fit: cover;
+        object-position: top center;
+    }
+    #root-gutterbones .lineup-persona-card .lineup-card-copy {
+        flex: 0 0 auto;
+        margin-top: auto;
     }
     #root-gutterbones .roll-ready-pulse {
         animation: none;
@@ -1409,8 +1426,9 @@
             justify-content: center;
             max-height: calc(100dvh - 2 * var(--gb-pad));
         }
-        #root-gutterbones [data-layout-key="title-screen"] .title-tagline {
-            display: none;
+        #root-gutterbones [data-layout-key="title-screen"] .title-hook {
+            font-size: 0.72rem;
+            letter-spacing: 0.1em;
         }
         #root-gutterbones .lineup-persona-grid {
             grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1977,6 +1995,250 @@
     #root-gutterbones .title-more-link:focus-visible {
         outline: 2px solid #d6b85c;
         outline-offset: 2px;
+    }
+    /* Title hook — short prologue caption above PLAY (replaces jargon tagline). */
+    #root-gutterbones .title-hook {
+        font-family: "Courier Prime", "Courier New", monospace;
+        font-size: clamp(0.78rem, 2.6vw, 1.05rem);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(240, 221, 154, 0.88);
+        text-shadow: 0 1px 0 rgba(0, 0, 0, 0.65), 0 0 18px rgba(0, 0, 0, 0.45);
+        margin: 0;
+        max-width: 22rem;
+        line-height: 1.35;
+    }
+    /* Attract-mode dice on title — decorative only; never intercepts clicks. */
+    #root-gutterbones .title-attract-layer {
+        position: absolute;
+        left: 50%;
+        bottom: max(6.5%, 3.25rem);
+        transform: translateX(-50%);
+        z-index: 1;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        gap: clamp(0.28rem, 1.4vw, 0.75rem);
+        pointer-events: none;
+        opacity: 0.52;
+        filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.7));
+    }
+    @media (min-width: 768px) {
+        #root-gutterbones .title-attract-layer {
+            bottom: 11%;
+            opacity: 0.58;
+        }
+    }
+    #root-gutterbones .title-attract-die {
+        width: clamp(2.15rem, 7.2vw, 3.85rem);
+        height: clamp(2.15rem, 7.2vw, 3.85rem);
+        transform: rotate(var(--attract-tilt, 0deg));
+        will-change: transform;
+    }
+    #root-gutterbones .title-attract-die img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+        user-select: none;
+        -webkit-user-drag: none;
+    }
+    #root-gutterbones .title-attract-die.is-tumbling {
+        animation: titleAttractToss 0.85s cubic-bezier(0.25, 0.6, 0.3, 1) both;
+        animation-delay: var(--attract-delay, 0ms);
+    }
+    #root-gutterbones .title-attract-die.is-tumbling img {
+        animation: titleAttractSpin 0.85s cubic-bezier(0.25, 0.6, 0.3, 1) both;
+        animation-delay: var(--attract-delay, 0ms);
+    }
+    @keyframes titleAttractToss {
+        0%   { transform: translate3d(0, 18px, 0) scale(0.86) rotate(calc(var(--attract-tilt, 0deg) - 12deg)); }
+        45%  { transform: translate3d(0, -10px, 0) scale(1.06) rotate(calc(var(--attract-tilt, 0deg) + 8deg)); }
+        100% { transform: translate3d(0, 0, 0) scale(1) rotate(var(--attract-tilt, 0deg)); }
+    }
+    @keyframes titleAttractSpin {
+        0%   { transform: rotate(-28deg) scale(0.92); }
+        55%  { transform: rotate(210deg) scale(1.04); }
+        100% { transform: rotate(calc(360deg + var(--attract-tilt, 0deg))) scale(1); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        #root-gutterbones .title-attract-die.is-tumbling,
+        #root-gutterbones .title-attract-die.is-tumbling img {
+            animation: none;
+        }
+    }
+    #root-gutterbones .title-play-cta.title-play-cta--no-motion,
+    #root-gutterbones .title-play-cta.title-play-cta--no-motion:hover,
+    #root-gutterbones .title-play-cta.title-play-cta--no-motion:active,
+    #root-gutterbones .title-play-cta.title-play-cta--no-motion.title-play-cta--pressing,
+    #root-gutterbones .lineup-start-cta.title-play-cta--no-motion,
+    #root-gutterbones .lineup-start-cta.title-play-cta--no-motion:hover,
+    #root-gutterbones .lineup-start-cta.title-play-cta--no-motion:active,
+    #root-gutterbones .lineup-start-cta.title-play-cta--no-motion.lineup-start-cta--pressing {
+        transition: none;
+        --title-rise: 0px;
+        --title-scale: 1;
+    }
+    #root-gutterbones .title-play-cta.title-play-cta--no-motion:active,
+    #root-gutterbones .title-play-cta.title-play-cta--no-motion.title-play-cta--pressing,
+    #root-gutterbones .lineup-start-cta.title-play-cta--no-motion:active,
+    #root-gutterbones .lineup-start-cta.title-play-cta--no-motion.lineup-start-cta--pressing {
+        filter: brightness(0.88);
+        --title-depth: 3px;
+    }
+    #root-gutterbones .title-secondary-btn.title-secondary-btn--pressing:not(:disabled) {
+        transform: translateY(3px);
+        box-shadow: 0 1px 0 #1a1208;
+        transition: none;
+    }
+    #root-gutterbones .title-secondary-btn.title-secondary-btn--no-motion,
+    #root-gutterbones .title-secondary-btn.title-secondary-btn--no-motion:active,
+    #root-gutterbones .title-secondary-btn.title-secondary-btn--no-motion.title-secondary-btn--pressing {
+        transform: none;
+        transition: none;
+    }
+    /* Lineup START — same red slam face as title PLAY. */
+    #root-gutterbones .lineup-start-cta {
+        --title-rise: 0px;
+        --title-depth: 7px;
+        --title-face-bright: 1;
+        --title-glow: 0.4;
+        --title-scale: 1;
+        --title-border: #6a1028;
+        --title-bevel: #2a0610;
+        position: relative;
+        isolation: isolate;
+        width: min(100%, 22rem);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 3.35rem;
+        padding: 0.65rem 1.1rem 0.7rem;
+        border-radius: 0.65rem;
+        border: 2px solid var(--title-border);
+        background:
+            linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.05) 28%, transparent 48%),
+            linear-gradient(180deg, #ff4a8e 0%, #d40a5a 46%, #7a0028 100%);
+        box-shadow:
+            0 var(--title-depth) 0 var(--title-bevel),
+            0 calc(var(--title-depth) + 8px) 18px rgba(0, 0, 0, 0.55),
+            0 0 22px rgba(255, 40, 110, calc(var(--title-glow) * 0.4)),
+            inset 0 1px 0 rgba(255, 220, 230, 0.4),
+            inset 0 -3px 6px rgba(40, 0, 16, 0.45);
+        color: #fff8f0;
+        font-family: "Anton", "Impact", "Arial Black", sans-serif;
+        font-style: italic;
+        font-weight: 400;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        font-size: clamp(1.35rem, 4.5vw, 2.05rem);
+        line-height: 1;
+        text-shadow: 0 2px 0 #3a0614, 0 3px 8px rgba(0, 0, 0, 0.55);
+        filter: brightness(var(--title-face-bright));
+        transform: translateY(var(--title-rise)) scale(var(--title-scale));
+        transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 110ms ease, filter 120ms ease, border-color 120ms ease;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+    }
+    #root-gutterbones .lineup-start-cta:hover:not(:disabled) {
+        --title-rise: -2px;
+        --title-depth: 9px;
+        --title-face-bright: 1.06;
+        --title-glow: 0.65;
+        --title-border: #8a1838;
+    }
+    #root-gutterbones .lineup-start-cta:active:not(:disabled),
+    #root-gutterbones .lineup-start-cta.lineup-start-cta--pressing:not(:disabled) {
+        --title-rise: 6px;
+        --title-depth: 1px;
+        --title-face-bright: 0.82;
+        --title-glow: 0.12;
+        --title-scale: 0.96;
+        --title-border: #3a0614;
+        filter: brightness(0.9);
+        transition: none;
+    }
+    #root-gutterbones .lineup-start-cta:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+        filter: grayscale(0.55);
+    }
+    #root-gutterbones .lineup-start-cta:focus-visible {
+        outline: 3px solid #d6b85c;
+        outline-offset: 3px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        #root-gutterbones .lineup-start-cta,
+        #root-gutterbones .lineup-start-cta:hover,
+        #root-gutterbones .lineup-start-cta:active,
+        #root-gutterbones .lineup-start-cta.lineup-start-cta--pressing {
+            transition: none;
+            --title-rise: 0px;
+            --title-scale: 1;
+        }
+    }
+    #root-gutterbones .lineup-meta-links {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 0.35rem 0.85rem;
+    }
+    #root-gutterbones .lineup-meta-link {
+        font-family: "Courier Prime", "Courier New", monospace;
+        font-size: 0.68rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(214, 184, 92, 0.75);
+        background: transparent;
+        border: none;
+        padding: 0.35rem 0.2rem;
+        min-height: 2.5rem;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        cursor: pointer;
+    }
+    #root-gutterbones .lineup-meta-link:hover {
+        color: #f0dd9a;
+    }
+    #root-gutterbones .lineup-meta-link:focus-visible {
+        outline: 2px solid #d6b85c;
+        outline-offset: 2px;
+    }
+    #root-gutterbones .lineup-advanced {
+        width: 100%;
+        border: 1px solid rgba(120, 110, 90, 0.45);
+        border-radius: 0.45rem;
+        background: rgba(0, 0, 0, 0.35);
+        overflow: hidden;
+    }
+    #root-gutterbones .lineup-advanced-toggle {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        min-height: 2.5rem;
+        padding: 0.45rem 0.75rem;
+        font-family: "Courier Prime", "Courier New", monospace;
+        font-size: 0.68rem;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(214, 184, 92, 0.8);
+        background: transparent;
+        border: none;
+        cursor: pointer;
+    }
+    #root-gutterbones .lineup-advanced-toggle:hover {
+        color: #f0dd9a;
+        background: rgba(255, 255, 255, 0.03);
+    }
+    #root-gutterbones .lineup-advanced-body {
+        padding: 0 0.65rem 0.65rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
     }
     #root-gutterbones .lineup-actions-slot {
         min-height: 2.75rem;
@@ -14900,7 +15162,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             <img
                 src={src}
                 alt={alt}
-                className="max-h-[7.75rem] w-auto max-w-[92%] object-contain object-bottom drop-shadow-[0_5px_14px_rgba(0,0,0,0.9)]"
+                className="w-full h-full object-cover object-top drop-shadow-[0_5px_14px_rgba(0,0,0,0.9)]"
                 onError={() => setFailed(true)}
             />
         );
@@ -16787,6 +17049,86 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         );
     };
 
+    const TITLE_ATTRACT_SETTLED = Object.freeze([6, 6, 6, 6, 6]);
+    const TITLE_HOOK_COPY = String(
+        GutterbonesStory?.getProloguePanel?.('witness')?.caption
+        || GutterbonesStory?.ARCS?.witness?.captions?.prologue
+        || '"Wrong alley. Wrong minute."'
+    ).replace(/^"|"$/g, '');
+
+    const fireMenuPressJuice = (reducedMotion) => {
+        if (!reducedMotion) {
+            try {
+                if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate(10);
+            } catch (_) { /* noop */ }
+        }
+        if (typeof AudioSystem !== 'undefined') {
+            if (typeof AudioSystem.metalClunk === 'function') AudioSystem.metalClunk();
+            else if (typeof AudioSystem.stampThunk === 'function') AudioSystem.stampThunk();
+            else if (typeof AudioSystem.paper === 'function') AudioSystem.paper();
+        }
+    };
+
+    const TitleAttractDice = ({ reducedMotion = false }) => {
+        const [faces, setFaces] = useState(() => [...TITLE_ATTRACT_SETTLED]);
+        const [tumbling, setTumbling] = useState(false);
+        useEffect(() => {
+            if (reducedMotion) {
+                setFaces([...TITLE_ATTRACT_SETTLED]);
+                setTumbling(false);
+                return undefined;
+            }
+            let cancelled = false;
+            const timers = [];
+            const later = (fn, ms) => {
+                const id = window.setTimeout(fn, ms);
+                timers.push(id);
+                return id;
+            };
+            const scrambleFaces = () => Array.from({ length: 5 }, () => 1 + Math.floor(Math.random() * 6));
+            const cycle = () => {
+                if (cancelled) return;
+                setTumbling(true);
+                let ticks = 0;
+                const tick = () => {
+                    if (cancelled) return;
+                    setFaces(scrambleFaces());
+                    ticks += 1;
+                    if (ticks < 7) later(tick, 95);
+                };
+                tick();
+                later(() => {
+                    if (cancelled) return;
+                    setFaces([...TITLE_ATTRACT_SETTLED]);
+                    setTumbling(false);
+                    later(cycle, 2400);
+                }, 900);
+            };
+            later(cycle, 700);
+            return () => {
+                cancelled = true;
+                timers.forEach((id) => window.clearTimeout(id));
+            };
+        }, [reducedMotion]);
+        const tilts = [-7, 4, -2, 6, -5];
+        return (
+            <div className="title-attract-layer" data-layout-key="title-attract-dice" aria-hidden="true">
+                {faces.map((value, i) => (
+                    <div
+                        key={`attract-die-${i}`}
+                        className={`title-attract-die${tumbling && !reducedMotion ? ' is-tumbling' : ''}`}
+                        style={{
+                            '--attract-tilt': `${tilts[i] || 0}deg`,
+                            '--attract-delay': `${i * 70}ms`
+                        }}
+                    >
+                        <img src={diceStandardFaceSrc(value)} alt="" draggable={false} decoding="async" />
+                    </div>
+                ))}
+            </div>
+        );
+    };
+
     const TitleScreen = ({
         onPlay,
         onContinue,
@@ -16799,25 +17141,30 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         dailyAvailable,
         hasSavedRun,
         audioMuted,
-        continueHint
+        continueHint,
+        reducedMotion = false
     }) => {
         const [playPressing, setPlayPressing] = useState(false);
+        const [secondaryPressKey, setSecondaryPressKey] = useState(null);
         const armPlayPress = (e) => {
             if (e.button != null && e.button !== 0) return;
             setPlayPressing(true);
-            try {
-                if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate(10);
-            } catch (_) { /* noop */ }
-            if (typeof AudioSystem !== 'undefined') {
-                if (typeof AudioSystem.metalClunk === 'function') AudioSystem.metalClunk();
-                else if (typeof AudioSystem.stampThunk === 'function') AudioSystem.stampThunk();
-                else if (typeof AudioSystem.paper === 'function') AudioSystem.paper();
-            }
+            fireMenuPressJuice(reducedMotion);
         };
         const releasePlayPress = () => setPlayPressing(false);
+        const armSecondaryPress = (key) => (e) => {
+            if (e.button != null && e.button !== 0) return;
+            setSecondaryPressKey(key);
+            fireMenuPressJuice(reducedMotion);
+        };
+        const releaseSecondaryPress = () => setSecondaryPressKey(null);
+        const secondaryClass = (key) => (
+            `title-secondary-btn${secondaryPressKey === key ? ' title-secondary-btn--pressing' : ''}${reducedMotion ? ' title-secondary-btn--no-motion' : ''}`
+        );
         return (
             <div className="gb-screen relative z-30 p-[var(--gb-pad)] items-center justify-center">
                 <div className="title-alley-backdrop scene-backdrop-fade" aria-hidden />
+                <TitleAttractDice reducedMotion={reducedMotion} />
                 <div className="title-corner-actions">
                     <button
                         type="button"
@@ -16844,8 +17191,8 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     <h1 data-layout-key="title-logo" className="gb-brand-title font-marker text-[#ff007f] italic animate-[flicker_4s_infinite]" style={{ fontSize: 'clamp(1.65rem, min(7.5vw, 6.5vmin), 3.5rem)' }}>
                         {GAME_BRANDING.displayName}
                     </h1>
-                    <p className="title-tagline font-mono text-sm text-[#d6b85c]/90 max-w-md leading-relaxed">
-                        Neon-noir dice hustle. Pick an operator, beat the quota, carve contraband, launder the heat.
+                    <p data-layout-key="title-hook" className="title-hook">
+                        {TITLE_HOOK_COPY}
                     </p>
                     <div className="title-actions-grid w-full">
                         <button
@@ -16858,7 +17205,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                             onPointerLeave={() => { if (playPressing) releasePlayPress(); }}
                             onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') armPlayPress(e); }}
                             onKeyUp={(e) => { if (e.key === 'Enter' || e.key === ' ') releasePlayPress(); }}
-                            className={`title-play-cta${playPressing ? ' title-play-cta--pressing' : ''}`}
+                            className={`title-play-cta${playPressing ? ' title-play-cta--pressing' : ''}${reducedMotion ? ' title-play-cta--no-motion' : ''}`}
                         >
                             <span>PLAY</span>
                         </button>
@@ -16867,19 +17214,51 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                 type="button"
                                 data-layout-key="title-continue"
                                 onClick={onContinue}
-                                className="title-secondary-btn title-continue-btn"
+                                onPointerDown={armSecondaryPress('continue')}
+                                onPointerUp={releaseSecondaryPress}
+                                onPointerCancel={releaseSecondaryPress}
+                                onPointerLeave={() => { if (secondaryPressKey === 'continue') releaseSecondaryPress(); }}
+                                className={`${secondaryClass('continue')} title-continue-btn`}
                             >
                                 CONTINUE{continueHint ? ` · ${continueHint}` : ''}
                             </button>
                         )}
                         <div className="title-secondary-row">
-                            <button type="button" data-layout-key="title-daily" onClick={onDaily} disabled={!dailyAvailable} className="title-secondary-btn">
+                            <button
+                                type="button"
+                                data-layout-key="title-daily"
+                                onClick={onDaily}
+                                disabled={!dailyAvailable}
+                                onPointerDown={armSecondaryPress('daily')}
+                                onPointerUp={releaseSecondaryPress}
+                                onPointerCancel={releaseSecondaryPress}
+                                onPointerLeave={() => { if (secondaryPressKey === 'daily') releaseSecondaryPress(); }}
+                                className={secondaryClass('daily')}
+                            >
                                 {dailyAvailable ? 'DAILY RUN' : 'DAILY DONE'}
                             </button>
-                            <button type="button" data-layout-key="title-howto" onClick={onTutorial} className="title-secondary-btn">
+                            <button
+                                type="button"
+                                data-layout-key="title-howto"
+                                onClick={onTutorial}
+                                onPointerDown={armSecondaryPress('howto')}
+                                onPointerUp={releaseSecondaryPress}
+                                onPointerCancel={releaseSecondaryPress}
+                                onPointerLeave={() => { if (secondaryPressKey === 'howto') releaseSecondaryPress(); }}
+                                className={secondaryClass('howto')}
+                            >
                                 HOW TO PLAY
                             </button>
-                            <button type="button" data-layout-key="title-records" onClick={onRecords} className="title-secondary-btn">
+                            <button
+                                type="button"
+                                data-layout-key="title-records"
+                                onClick={onRecords}
+                                onPointerDown={armSecondaryPress('records')}
+                                onPointerUp={releaseSecondaryPress}
+                                onPointerCancel={releaseSecondaryPress}
+                                onPointerLeave={() => { if (secondaryPressKey === 'records') releaseSecondaryPress(); }}
+                                className={secondaryClass('records')}
+                            >
                                 RECORDS
                             </button>
                         </div>
@@ -17319,6 +17698,8 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         const [audioSettings, setAudioSettings] = useState(() => loadSettingsState());
         const [showSettingsPanel, setShowSettingsPanel] = useState(false);
         const [showCreditsPanel, setShowCreditsPanel] = useState(false);
+        const [lineupAdvancedOpen, setLineupAdvancedOpen] = useState(false);
+        const [lineupStartPressing, setLineupStartPressing] = useState(false);
         const [showFirstRunOverlay, setShowFirstRunOverlay] = useState(false);
         const [showFirstRunTutorialChoice, setShowFirstRunTutorialChoice] = useState(false);
         const [tutorialActive, setTutorialActive] = useState(false);
@@ -25011,6 +25392,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                         dailyAvailable={!GutterbonesReplay || GutterbonesReplay.canStartDaily(meta)}
                         hasSavedRun={hasSavedRun}
                         audioMuted={!!audioSettings.audioMuted}
+                        reducedMotion={reducedMotion}
                         continueHint={(() => {
                             if (!hasSavedRun) return '';
                             const snap = loadSavedRun();
@@ -25345,70 +25727,87 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                 return (
                                     <button key={p.id} disabled={!unlocked} onClick={() => { if (!unlocked) return; AudioSystem.init(); AudioSystem.paper(); setPersonaIdx(i); }} className={`lineup-persona-card paper-card paper-lift relative bg-[#e8e6e1] text-black p-2 md:p-3 shadow-xl text-left transform transition-all ${selected ? 'rotate-0 ring-2 ring-[#ff007f] z-[2]' : i % 2 ? 'rotate-1 hover:rotate-0' : '-rotate-1 hover:rotate-0'} ${!unlocked ? 'grayscale opacity-60 cursor-not-allowed' : ''}`} style={{ '--paper-rot': selected ? '0deg' : (i % 2 ? '1deg' : '-1deg') }}>
                                         {selected && <span className="absolute top-1.5 right-1.5 z-10 border-2 border-[#be185d] text-[#be185d] bg-white/90 font-marker text-[10px] px-1.5 py-0.5 rotate-[-8deg] pointer-events-none">SELECTED</span>}
-                                        <div className="lineup-portrait bg-[#111] shadow-inner relative overflow-hidden flex items-end justify-center mb-2">
+                                        <div className="lineup-portrait bg-[#111] shadow-inner relative overflow-hidden flex items-end justify-center">
                                             <PersonaPortrait persona={p} variant="lineup" />
                                             <div className="absolute bottom-1 bg-white px-1.5 py-0.5 border border-black font-mono text-black text-[9px] font-bold truncate max-w-[95%]">N.Y.P.D. - {p.alias}</div>
                                         </div>
-                                        <div className="font-marker text-base md:text-lg leading-tight">{p.name}</div>
-                                        <div className="font-mono text-[9px] mt-1">Cash ${p.cash} · Pills {p.pills} · Plays {p.plays}</div>
-                                        <p className="text-[9px] mt-1 italic line-clamp-2 leading-snug">{p.quirk}</p>
+                                        <div className="lineup-card-copy">
+                                            <div className="font-marker text-base md:text-lg leading-tight">{p.name}</div>
+                                            <div className="font-mono text-[9px] mt-1">Cash ${p.cash} · Pills {p.pills} · Plays {p.plays}</div>
+                                            <p className="text-[9px] mt-1 italic line-clamp-2 leading-snug">{p.quirk}</p>
+                                        </div>
                                         {!unlocked && <div className="absolute inset-0 bg-black/75 text-gray-100 flex flex-col items-center justify-center p-2 text-center font-mono"><div className="text-[#ff007f] font-bold mb-1 tracking-widest text-xs">LOCKED</div><div className="text-[9px] text-[#d6b85c]">Safehouse · {unlock ? `$${unlock.cost}` : 'Unknown'}</div></div>}
                                     </button>
                                 );
                             })}
                         </div>
-                        <div data-layout-key="lineup-insane-contract" className={`shrink-0 w-full border rounded-lg px-2 py-1.5 md:px-3 md:py-2 ${insaneContract ? 'border-[#ff007f] bg-[#2a0017]/70' : 'border-gray-700 bg-black/40'}`}>
-                            <div className="flex items-center justify-between gap-2">
-                                <div className="min-w-0">
-                                    <div className="font-marker text-sm md:text-lg italic text-[#ff007f] leading-none">INSANE CONTRACT</div>
-                                    <div className="font-mono text-[9px] text-gray-300 truncate">Hardcore terms — optional.</div>
-                                </div>
-                                <button type="button" onClick={() => setInsaneContract(v => !v)} className={`shrink-0 min-h-[44px] px-3 py-1 border-2 font-mono text-[10px] tracking-wider ${insaneContract ? 'border-[#ff007f] bg-[#ff007f] text-black' : 'border-gray-600 bg-black/50 text-gray-200 hover:border-[#ff007f]'}`}>
-                                    {insaneContract ? 'ON' : 'OFF'}
-                                </button>
-                            </div>
-                            {insaneContract && (
-                                <div className="mt-1.5 flex flex-wrap gap-1 text-[9px] font-mono text-gray-200">
-                                    {INSANE_CONTRACT_RULES.slice(0, 4).map((rule) => (
-                                        <span key={rule} className="border border-gray-700 rounded px-1.5 py-0.5 bg-black/35">{rule}</span>
-                                    ))}
+                        <div data-layout-key="lineup-advanced" className="lineup-advanced shrink-0 mt-1">
+                            <button
+                                type="button"
+                                data-layout-key="lineup-advanced-toggle"
+                                className="lineup-advanced-toggle"
+                                aria-expanded={lineupAdvancedOpen}
+                                onClick={() => setLineupAdvancedOpen((v) => !v)}
+                            >
+                                <span>Advanced</span>
+                                <span aria-hidden>{lineupAdvancedOpen ? '▾' : '▸'}</span>
+                            </button>
+                            {lineupAdvancedOpen && (
+                                <div className="lineup-advanced-body" data-layout-key="lineup-advanced-body">
+                                    <div data-layout-key="lineup-insane-contract" className={`w-full border rounded-lg px-2 py-1.5 md:px-3 md:py-2 ${insaneContract ? 'border-[#ff007f] bg-[#2a0017]/70' : 'border-gray-700 bg-black/40'}`}>
+                                        <div className="flex items-center justify-between gap-2">
+                                            <div className="min-w-0">
+                                                <div className="font-marker text-sm md:text-lg italic text-[#ff007f] leading-none">INSANE CONTRACT</div>
+                                                <div className="font-mono text-[9px] text-gray-300 truncate">Hardcore terms — optional.</div>
+                                            </div>
+                                            <button type="button" onClick={() => setInsaneContract(v => !v)} className={`shrink-0 min-h-[44px] px-3 py-1 border-2 font-mono text-[10px] tracking-wider ${insaneContract ? 'border-[#ff007f] bg-[#ff007f] text-black' : 'border-gray-600 bg-black/50 text-gray-200 hover:border-[#ff007f]'}`}>
+                                                {insaneContract ? 'ON' : 'OFF'}
+                                            </button>
+                                        </div>
+                                        {insaneContract && (
+                                            <div className="mt-1.5 flex flex-wrap gap-1 text-[9px] font-mono text-gray-200">
+                                                {INSANE_CONTRACT_RULES.slice(0, 4).map((rule) => (
+                                                    <span key={rule} className="border border-gray-700 rounded px-1.5 py-0.5 bg-black/35">{rule}</span>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+                                    <div data-layout-key="lineup-full-sheet-opt" className={`w-full border rounded-lg px-2 py-1.5 md:px-3 md:py-2 ${meta.earlyFullSheetOptIn ? 'border-[#0df]/60 bg-cyan-950/25' : 'border-gray-700 bg-black/40'}`}>
+                                        <label className="flex items-start sm:items-center gap-2 cursor-pointer min-h-[44px] py-1">
+                                            <span className="relative shrink-0 flex items-center justify-center w-11 h-11 min-w-[44px] min-h-[44px]">
+                                                <input
+                                                    type="checkbox"
+                                                    data-layout-key="lineup-full-sheet-checkbox"
+                                                    checked={!!meta.earlyFullSheetOptIn}
+                                                    onChange={(e) => {
+                                                        const on = e.target.checked;
+                                                        AudioSystem.init();
+                                                        AudioSystem.paper();
+                                                        updateMeta((m) => ({ ...m, earlyFullSheetOptIn: on }));
+                                                    }}
+                                                    className="absolute inset-0 w-full h-full m-0 opacity-0 cursor-pointer"
+                                                />
+                                                <span
+                                                    aria-hidden
+                                                    className={`pointer-events-none flex items-center justify-center w-5 h-5 border-2 rounded-sm ${meta.earlyFullSheetOptIn ? 'border-[#0df] bg-[#0df]/25' : 'border-gray-500 bg-black/40'}`}
+                                                >
+                                                    {meta.earlyFullSheetOptIn && <span className="text-[#0df] text-xs leading-none">✓</span>}
+                                                </span>
+                                            </span>
+                                            <span className="font-mono text-[11px] md:text-xs text-gray-100 leading-snug select-none">
+                                                I know Yahtzee — show full payout sheet
+                                            </span>
+                                        </label>
+                                        <p className="font-mono text-[9px] text-gray-400 pl-8 sm:pl-8 leading-snug">
+                                            All 13 Matchbook rows from run one. Off keeps the gentle unlock for new hustlers.
+                                        </p>
+                                    </div>
                                 </div>
                             )}
                         </div>
-                        <div data-layout-key="lineup-full-sheet-opt" className={`shrink-0 w-full border rounded-lg px-2 py-1.5 md:px-3 md:py-2 mt-1 ${meta.earlyFullSheetOptIn ? 'border-[#0df]/60 bg-cyan-950/25' : 'border-gray-700 bg-black/40'}`}>
-                            <label className="flex items-start sm:items-center gap-2 cursor-pointer min-h-[44px] py-1">
-                                <span className="relative shrink-0 flex items-center justify-center w-11 h-11 min-w-[44px] min-h-[44px]">
-                                    <input
-                                        type="checkbox"
-                                        data-layout-key="lineup-full-sheet-checkbox"
-                                        checked={!!meta.earlyFullSheetOptIn}
-                                        onChange={(e) => {
-                                            const on = e.target.checked;
-                                            AudioSystem.init();
-                                            AudioSystem.paper();
-                                            updateMeta((m) => ({ ...m, earlyFullSheetOptIn: on }));
-                                        }}
-                                        className="absolute inset-0 w-full h-full m-0 opacity-0 cursor-pointer"
-                                    />
-                                    <span
-                                        aria-hidden
-                                        className={`pointer-events-none flex items-center justify-center w-5 h-5 border-2 rounded-sm ${meta.earlyFullSheetOptIn ? 'border-[#0df] bg-[#0df]/25' : 'border-gray-500 bg-black/40'}`}
-                                    >
-                                        {meta.earlyFullSheetOptIn && <span className="text-[#0df] text-xs leading-none">✓</span>}
-                                    </span>
-                                </span>
-                                <span className="font-mono text-[11px] md:text-xs text-gray-100 leading-snug select-none">
-                                    I know Yahtzee — show full payout sheet
-                                </span>
-                            </label>
-                            <p className="font-mono text-[9px] text-gray-400 pl-8 sm:pl-8 leading-snug">
-                                All 13 Matchbook rows from run one. Off keeps the gentle unlock for new hustlers.
-                            </p>
                         </div>
-                        </div>
-                        <div className="shrink-0 w-full max-w-6xl mx-auto pt-1 pb-0.5">
-                        <div className="flex flex-col sm:flex-row flex-wrap gap-1.5 justify-center">
-                            <div className="lineup-actions-slot w-full sm:w-auto flex flex-col items-center justify-center">
+                        <div className="shrink-0 w-full max-w-6xl mx-auto pt-1 pb-0.5 flex flex-col items-center gap-1.5">
+                            <div className="lineup-actions-slot w-full flex flex-col items-center justify-center">
                                 <button data-layout-key="lineup-resume" onClick={resumeRun} disabled={!hasSavedRun} className={`w-full sm:w-auto px-3 py-1.5 md:px-6 md:py-3 border-4 text-xs md:text-lg font-mono tracking-widest transition-all ${hasSavedRun ? 'bg-[#0df] border-[#064b52] text-black shadow-[0_5px_0_#064b52] hover:bg-cyan-200 active:translate-y-1 active:shadow-none' : 'invisible pointer-events-none border-transparent bg-transparent shadow-none h-0 p-0 border-0'}`} aria-hidden={!hasSavedRun}>
                                     RESUME SAVED RUN
                                 </button>
@@ -25419,27 +25818,29 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                     return <div className="font-mono text-[9px] text-[#0df]/90 mt-0.5 text-center">{op} · Round {snap.round || 1} · {snap.phase || 'PLAY'}</div>;
                                 })()}
                             </div>
-                            <button onClick={handleOfferContract} disabled={!selectedPersonaUnlocked} className="px-4 py-1.5 md:px-8 md:py-3 bg-[#c78b16] border-4 border-[#4a1111] text-[#121113] text-xs md:text-xl font-mono tracking-widest shadow-[0_5px_0_#4a1111] hover:bg-[#d6b85c] active:translate-y-1 active:shadow-none transition-all disabled:grayscale disabled:opacity-50">NEW RUN</button>
-                            {(audioSettings.tutorialCompleted || meta.totalRuns > 0) && (
-                                <button onClick={() => beginContract({ tutorial: true })} className="px-4 py-2 md:px-8 md:py-4 bg-[#2a0017] border-4 border-[#c78b16] text-[#d6b85c] text-sm md:text-xl font-mono tracking-widest hover:bg-[#3b0120] transition-all">LEARN THE HUSTLE</button>
-                            )}
                             <button
-                                onClick={() => beginContract({ daily: true })}
-                                disabled={GutterbonesReplay && !GutterbonesReplay.canStartDaily(meta)}
-                                className={`px-4 py-2 md:px-8 md:py-4 border-4 text-sm md:text-xl font-mono tracking-widest transition-all ${GutterbonesReplay && !GutterbonesReplay.canStartDaily(meta) ? 'bg-[#1a1a1a] border-gray-600 text-gray-500 cursor-not-allowed' : 'bg-[#0a1628] border-[#0df] text-[#0df] hover:bg-[#0f2038]'}`}
+                                type="button"
+                                data-layout-key="lineup-start"
+                                onClick={handleOfferContract}
+                                disabled={!selectedPersonaUnlocked}
+                                onPointerDown={(e) => {
+                                    if (e.button != null && e.button !== 0) return;
+                                    if (!selectedPersonaUnlocked) return;
+                                    setLineupStartPressing(true);
+                                    fireMenuPressJuice(reducedMotion);
+                                }}
+                                onPointerUp={() => setLineupStartPressing(false)}
+                                onPointerCancel={() => setLineupStartPressing(false)}
+                                onPointerLeave={() => { if (lineupStartPressing) setLineupStartPressing(false); }}
+                                className={`lineup-start-cta${lineupStartPressing ? ' lineup-start-cta--pressing' : ''}${reducedMotion ? ' title-play-cta--no-motion' : ''}`}
                             >
-                                {GutterbonesReplay && !GutterbonesReplay.canStartDaily(meta) ? 'DAILY DONE (UTC)' : 'DAILY RUN'}
+                                <span>START</span>
                             </button>
-                            <button onClick={() => { updateMeta((m) => ({ ...m, recordsViews: (m.recordsViews || 0) + 1 })); setShowRecordsPanel(true); }} className="px-4 py-2 md:px-8 md:py-4 bg-[#1a1a1a] border-4 border-[#0df]/60 text-gray-200 text-sm md:text-xl font-mono tracking-widest hover:border-[#0df] transition-all">RECORDS</button>
-                            <button onClick={() => { setLoreTab('personas'); setShowLorePanel(true); }} className="px-4 py-2 md:px-8 md:py-4 bg-[#2a0017] border-4 border-[#7a003d] text-[#ff9fcf] text-sm md:text-2xl font-mono tracking-widest hover:bg-[#3b0120] transition-all">CASE FILES</button>
-                            <button onClick={() => setPhase('SAFEHOUSE')} className="px-4 py-2 md:px-8 md:py-4 bg-[#1a1a1a] border-4 border-[#c78b16] text-[#d6b85c] text-sm md:text-2xl font-mono tracking-widest hover:bg-[#2a2114] transition-all">SAFEHOUSE</button>
-                            <button onClick={() => setShowSettingsPanel(true)} className="px-4 py-2 md:px-6 md:py-4 bg-black/50 border-4 border-gray-600 text-gray-200 text-sm md:text-lg font-mono tracking-widest hover:border-[#0df] transition-all">SETTINGS</button>
-                            <button onClick={() => setPhase('TITLE')} className="px-4 py-2 md:px-6 md:py-4 bg-black/40 border-4 border-gray-700 text-gray-400 text-sm md:text-lg font-mono tracking-widest hover:border-[#ff007f] transition-all">TITLE</button>
-                        </div>
-                        <div className="mt-2 font-mono text-[9px] tracking-[0.18em] text-[#d6b85c]/70 text-center">
-                            Website &amp; contact:{' '}
-                            <a href="https://lukeholmes.github.io/" target="_blank" rel="noopener noreferrer" className="text-[#0df] hover:text-white underline decoration-[#0df]/50 underline-offset-4">lukeholmes.github.io</a>
-                        </div>
+                            <div className="lineup-meta-links">
+                                <button type="button" data-layout-key="lineup-case-files" className="lineup-meta-link" onClick={() => { setLoreTab('personas'); setShowLorePanel(true); }}>CASE FILES</button>
+                                <button type="button" data-layout-key="lineup-safehouse" className="lineup-meta-link" onClick={() => setPhase('SAFEHOUSE')}>SAFEHOUSE</button>
+                                <button type="button" data-layout-key="lineup-back-title" className="lineup-meta-link" onClick={() => setPhase('TITLE')}>Back to title</button>
+                            </div>
                         </div>
                     </div>
                 )}

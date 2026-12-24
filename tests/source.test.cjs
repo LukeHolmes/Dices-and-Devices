@@ -188,6 +188,25 @@ test("Opening screens step 1 — title CTA structure + branded loading", () => {
   assert.match(html, /keep mugshot text readable/);
 });
 
+test("Opening screens step 2 — title hook, attract dice, lineup picker", () => {
+  assert.match(appSource, /Wrong alley\. Wrong minute\./);
+  assert.match(appSource, /data-layout-key="title-hook"/);
+  assert.match(appSource, /TitleAttractDice/);
+  assert.match(appSource, /data-layout-key="title-attract-dice"/);
+  assert.match(html, /@keyframes titleAttractToss/);
+  assert.match(appSource, /fireMenuPressJuice/);
+  assert.match(appSource, /data-layout-key="lineup-start"/);
+  assert.match(appSource, /lineup-start-cta/);
+  assert.match(appSource, /data-layout-key="lineup-advanced-toggle"/);
+  assert.match(appSource, /data-layout-key="lineup-back-title"/);
+  assert.match(appSource, /data-layout-key="lineup-case-files"/);
+  assert.match(appSource, /data-layout-key="lineup-safehouse"/);
+  // Duplicate title menus removed from lineup; daily/learn/records live on title.
+  assert.doesNotMatch(appSource, /data-layout-key="lineup-start"[\s\S]{0,2200}LEARN THE HUSTLE/);
+  assert.doesNotMatch(appSource, /data-layout-key="lineup-start"[\s\S]{0,2200}>DAILY RUN</);
+  assert.doesNotMatch(appSource, /data-layout-key="lineup-start"[\s\S]{0,2200}>RECORDS</);
+});
+
 test("Playtest 4 fixes (Oct 2026)", () => {
   assert.match(html, /rel="icon"[^>]+favicon\.ico/);
   assert.match(appSource, /CarvingDieTile/);
