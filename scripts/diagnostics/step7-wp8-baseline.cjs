@@ -12,7 +12,8 @@ const RUNS = path.join(ROOT, "diagnostics/tracking/runs");
 const OUT = path.join(ROOT, "diagnostics/tracking/step7/wp8");
 
 const SMOKE_RIDS = "0-9";
-const FULL_RIDS = "0-54,60-99";
+/** 1,000 unique eligible rids (holdouts 55–59 excluded). */
+const FULL_RIDS = "0-54,60-1004";
 
 function runSmoke() {
   const batchId = "STEP7-WP8-SMOKE10";
@@ -42,6 +43,26 @@ function runSmoke() {
     { cwd: ROOT, encoding: "utf8" },
   );
   return { ok: res.status === 0 && v.status === 0, batchId, csvPath, validator: jsonOut };
+}
+
+function dryRun1k() {
+  const batchId = "STEP7-WP8-BASELINE1000";
+  const res = spawnSync(
+    process.execPath,
+    [
+      BATCH,
+      "--baseline=main-measure",
+      `--rids=${FULL_RIDS}`,
+      "--replicate=1",
+      "--parallel=8",
+      "--max-steps=12000",
+      `--batch-id=${batchId}`,
+      "--experiment-id=EXP-STEP7-WP8-1K",
+      "--dry-run",
+    ],
+    { cwd: ROOT, encoding: "utf8", env: { ...process.env, SIM_SEED_GAME: "1" } },
+  );
+  return { ok: res.status === 0, stdout: res.stdout, stderr: res.stderr };
 }
 
 function run1k() {
@@ -105,8 +126,9 @@ function main() {
     report.baseline1k = run1k();
     report.pass = report.baseline1k.ok;
   } else {
-    report.note = "1k baseline not started (set STEP7_WP8_RUN_1K=1 when all gates green)";
-    report.pass = report.smoke.ok;
+    report.dryRun1k = dryRun1k();
+    report.note = "1k baseline not started (set STEP7_WP8_RUN_1K=1 when Luke approves)";
+    report.pass = report.smoke.ok && report.dryRun1k.ok;
   }
   write(report);
   process.exit(report.pass ? 0 : 1);
@@ -118,4 +140,5 @@ function write(report) {
   console.log(JSON.stringify(report, null, 2));
 }
 
+if (require.main === module) module.exports = { runSmoke, dryRun1k, run1k, FULL_RIDS };
 if (require.main === module) main();

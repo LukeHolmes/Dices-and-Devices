@@ -52,6 +52,8 @@ const {
 } = require(path.join(ROOT, "tests/helpers/run-results-csv.cjs"));
 const { buildTelemSidecarLine } = require(path.join(ROOT, "scripts/telem-sidecar.cjs"));
 const { buildPerRoundRows } = require(path.join(ROOT, "scripts/telem-per-round-v3.cjs"));
+const { buildPerRoundRowsV4 } = require(path.join(ROOT, "scripts/telem-per-round-v4.cjs"));
+const { buildScoringHandRows } = require(path.join(ROOT, "scripts/telem-scoring-hands-v1.cjs"));
 
 const BASELINES = {
   "c36f3b4-pre": {
@@ -84,6 +86,7 @@ const BASELINES = {
     ref: "HEAD",
     useHarnessRoot: true,
     measurePatchFile: "diagnostics/tracking/baselines/main-04ab519-sim-rng-measure-v2.patch",
+    telemPatchFile: "diagnostics/tracking/baselines/step8-telem-settlement-v4.patch",
     patchNote: "current main rules + harness shim (post #119); PROV v2 measure patch on rules worktree",
   },
   "quota-fix-arm": {
@@ -182,6 +185,8 @@ function parseArgs(argv) {
     else if (arg.startsWith("--job-id=")) out.jobId = arg.slice(9);
     else if (arg.startsWith("--holdout-approval-id=")) out.holdoutApprovalId = arg.slice(22);
     else if (arg === "--dry-run") out.dryRun = true;
+    else if (arg === "--resume") out.resume = true;
+    else if (arg.startsWith("--resume=")) out.resume = arg.slice(9) === "1" || arg.slice(9) === "true";
     else if (arg === "--no-worktree") out.worktreeAuto = false;
     else if (arg.startsWith("--strategy=")) out.strategy = arg.slice(11) || "builder";
     else if (arg.startsWith("--sim-policy-revision=")) out.simPolicyRevision = arg.slice(22);
@@ -211,6 +216,7 @@ Options:
   --strategy=NAME           Sim bot strategy (default builder)
   --sim-policy-revision=REV Override SIM_POLICY_REVISION (default phase-b-v1)
   --dry-run                 Validate plan only
+  --resume                  Append to existing batch with same attempt_id (validated)
   --no-worktree             Do not auto-create git worktrees for baselines
 `);
 }
@@ -237,6 +243,10 @@ function measurePatchFileForMeta(meta) {
   return meta.measurePatchFile || null;
 }
 
+function telemPatchFileForMeta(meta) {
+  return meta.telemPatchFile || null;
+}
+
 function measurePatchSha256(meta) {
   const rel = measurePatchFileForMeta(meta);
   if (!rel) return "";
@@ -249,8 +259,10 @@ function measurePatchSha256(meta) {
 function ensureMeasurePatchedMainWorktree(meta) {
   const head = (git(["rev-parse", "HEAD"]).stdout || "").trim();
   const patchRel = measurePatchFileForMeta(meta) || MEASURE_PATCH_V2;
+  const telemRel = telemPatchFileForMeta(meta);
   const { rulesStamp } = require(path.join(ROOT, "tests/sim/measurement-provenance.cjs"));
-  const stamp = rulesStamp({ rulesCommit: head, patchPath: path.join(ROOT, patchRel) }).stamp;
+  const stampCore = rulesStamp({ rulesCommit: head, patchPath: path.join(ROOT, patchRel) }).stamp;
+  const stamp = telemRel ? `${stampCore}|telem:${telemRel}` : stampCore;
   const wtDir = path.join(ROOT, ".worktrees", "main-measure-v2");
   const stampPath = path.join(wtDir, ".harness-baseline-stamp");
   if (fs.existsSync(path.join(wtDir, "index.html")) && fs.existsSync(stampPath)
@@ -263,6 +275,7 @@ function ensureMeasurePatchedMainWorktree(meta) {
   const add = git(["worktree", "add", "--detach", wtDir, head]);
   if (add.status !== 0) throw new Error(`worktree add main-measure-v2 failed: ${add.stderr}`);
   applyPatchInDir(patchRel, wtDir);
+  if (telemRel) applyPatchInDir(telemRel, wtDir);
   fs.writeFileSync(stampPath, stamp, "utf8");
   return wtDir;
 }
@@ -279,7 +292,7 @@ function ensureRulesRoot(baseline, explicitRoot, worktreeAuto) {
   const wtDir = path.join(ROOT, ".worktrees", baseline.replace(/[^a-zA-Z0-9_-]/g, "_"));
   const stampPath = path.join(wtDir, ".harness-baseline-stamp");
   const wantHtml = path.join(wtDir, "index.html");
-  const wantStamp = `${meta.ref}|${meta.patchFile || ""}|${meta.measurePatchFile || ""}|${meta.harnessPatchFile || ""}`;
+  const wantStamp = `${meta.ref}|${meta.patchFile || ""}|${meta.measurePatchFile || ""}|${meta.telemPatchFile || ""}|${meta.harnessPatchFile || ""}`;
   const headAtWt = fs.existsSync(wantHtml)
     ? (git(["-C", wtDir, "rev-parse", "HEAD"]).stdout || "").trim()
     : "";
@@ -313,6 +326,7 @@ function ensureRulesRoot(baseline, explicitRoot, worktreeAuto) {
     }
     if (meta.patchFile) applyPatchInDir(meta.patchFile, wtDir);
     if (meta.measurePatchFile) applyPatchInDir(meta.measurePatchFile, wtDir);
+    if (meta.telemPatchFile) applyPatchInDir(meta.telemPatchFile, wtDir);
     if (meta.harnessPatchFile) applyPatchInDir(meta.harnessPatchFile, wtDir);
     fs.writeFileSync(stampPath, wantStamp, "utf8");
   }
@@ -726,6 +740,11 @@ async function main() {
     attemptId,
     resume: args.resume === true || args.resume === "1",
   });
+  assertNewBatchOutput(telemPath, {
+    batchId: `${batchId}:telem-v2`,
+    attemptId,
+    resume: args.resume === true || args.resume === "1",
+  });
   const rows = rowsFromResults({
     results: allResults,
     args,
@@ -774,15 +793,62 @@ async function main() {
     ),
   );
   if (telemLines.length) {
-    fs.appendFileSync(telemPath, `${telemLines.join("\n")}\n`, "utf8");
+    if (args.resume === true || args.resume === "1") {
+      fs.appendFileSync(telemPath, `${telemLines.join("\n")}\n`, "utf8");
+    } else {
+      fs.writeFileSync(telemPath, `${telemLines.join("\n")}\n`, "utf8");
+    }
   }
 
   const telemV3Path = path.join(RUNS_DIR, `${batchId}.telem-v3-rounds.jsonl`);
+  assertNewBatchOutput(telemV3Path, {
+    batchId: `${batchId}:telem-v3`,
+    attemptId,
+    resume: args.resume === true || args.resume === "1",
+  });
   const telemV3Lines = allResults.flatMap((r) =>
-  buildPerRoundRows(r).map((row) => JSON.stringify(row)),
+    buildPerRoundRows(r).map((row) => JSON.stringify(row)),
   );
   if (telemV3Lines.length) {
-    fs.writeFileSync(telemV3Path, `${telemV3Lines.join("\n")}\n`, "utf8");
+    if (args.resume === true || args.resume === "1") {
+      fs.appendFileSync(telemV3Path, `${telemV3Lines.join("\n")}\n`, "utf8");
+    } else {
+      fs.writeFileSync(telemV3Path, `${telemV3Lines.join("\n")}\n`, "utf8");
+    }
+  }
+
+  const telemV4Path = path.join(RUNS_DIR, `${batchId}.telem-v4-rounds.jsonl`);
+  assertNewBatchOutput(telemV4Path, {
+    batchId: `${batchId}:telem-v4`,
+    attemptId,
+    resume: args.resume === true || args.resume === "1",
+  });
+  const telemV4Lines = allResults.flatMap((r) =>
+    buildPerRoundRowsV4(r).map((row) => JSON.stringify(row)),
+  );
+  if (telemV4Lines.length) {
+    if (args.resume === true || args.resume === "1") {
+      fs.appendFileSync(telemV4Path, `${telemV4Lines.join("\n")}\n`, "utf8");
+    } else {
+      fs.writeFileSync(telemV4Path, `${telemV4Lines.join("\n")}\n`, "utf8");
+    }
+  }
+
+  const telemHandsPath = path.join(RUNS_DIR, `${batchId}.telem-scoring-hands.jsonl`);
+  assertNewBatchOutput(telemHandsPath, {
+    batchId: `${batchId}:telem-hands`,
+    attemptId,
+    resume: args.resume === true || args.resume === "1",
+  });
+  const telemHandLines = allResults.flatMap((r) =>
+    buildScoringHandRows(r).map((row) => JSON.stringify(row)),
+  );
+  if (telemHandLines.length) {
+    if (args.resume === true || args.resume === "1") {
+      fs.appendFileSync(telemHandsPath, `${telemHandLines.join("\n")}\n`, "utf8");
+    } else {
+      fs.writeFileSync(telemHandsPath, `${telemHandLines.join("\n")}\n`, "utf8");
+    }
   }
 
   const summary = {
