@@ -1,10 +1,64 @@
-<div id="root-gutterbones" style="background:#121113;color:#d6b85c;">
-    <div id="gutterbones-loading" style="font-family:monospace;text-align:center;padding-top:100px;">LOADING…</div>
-</div>
-
+<!DOCTYPE html>
+<html lang="en" style="background:#121113;margin:0;height:100%;">
+<head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gutterbones 1977 — dice roguelike hustle</title>
+<style id="gutterbones-boot-critical">
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #121113; color: #d6b85c; overflow: hidden; }
+  #root-gutterbones { position: fixed; inset: 0; width: 100vw; height: 100dvh; background: #121113; color: #d6b85c; }
+  #gutterbones-loading {
+    position: absolute; inset: 0; z-index: 1;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.1rem;
+    background:
+      radial-gradient(ellipse at 50% 28%, rgba(122, 39, 49, 0.35) 0%, transparent 55%),
+      radial-gradient(circle at 50% 100%, rgba(0, 0, 0, 0.85) 0%, transparent 55%),
+      linear-gradient(180deg, #1a1214 0%, #121113 48%, #0a0809 100%);
+    font-family: "Courier New", Courier, monospace;
+    text-align: center;
+    padding: 1.5rem;
+    box-sizing: border-box;
+  }
+  #gutterbones-loading .gb-loading-wordmark {
+    font-family: Impact, "Arial Black", "Helvetica Neue", sans-serif;
+    font-style: italic; font-weight: 400; letter-spacing: 0.06em;
+    font-size: clamp(1.55rem, 7.5vw, 2.85rem); line-height: 1.05;
+    color: #ff2f7a; text-shadow: 0 2px 0 #3a0614, 0 0 22px rgba(255, 0, 127, 0.35);
+    margin: 0;
+  }
+  #gutterbones-loading .gb-loading-sub {
+    margin: 0; font-size: 0.72rem; letter-spacing: 0.22em; text-transform: uppercase;
+    color: rgba(214, 184, 92, 0.72);
+  }
+  #gutterbones-loading .gb-loading-dice {
+    display: inline-flex; gap: 0.45rem; align-items: center; justify-content: center;
+    min-height: 1.75rem;
+  }
+  #gutterbones-loading .gb-loading-die {
+    width: 0.85rem; height: 0.85rem; border-radius: 0.18rem;
+    border: 1.5px solid rgba(214, 184, 92, 0.55);
+    background: linear-gradient(145deg, #2a2118 0%, #121113 100%);
+    box-shadow: 0 2px 0 #0a0809, inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+  @keyframes gbLoadingRattle {
+    0%, 100% { transform: translateY(0) rotate(0deg); opacity: 0.85; }
+    25% { transform: translateY(-3px) rotate(-8deg); opacity: 1; }
+    50% { transform: translateY(1px) rotate(6deg); opacity: 0.9; }
+    75% { transform: translateY(-2px) rotate(-4deg); opacity: 1; }
+  }
+  @keyframes gbLoadingPulse {
+    0%, 100% { opacity: 0.45; transform: scale(0.92); }
+    50% { opacity: 1; transform: scale(1); }
+  }
+  #gutterbones-loading .gb-loading-die:nth-child(1) { animation: gbLoadingRattle 0.55s ease-in-out infinite; }
+  #gutterbones-loading .gb-loading-die:nth-child(2) { animation: gbLoadingRattle 0.55s ease-in-out 0.12s infinite; }
+  #gutterbones-loading .gb-loading-die:nth-child(3) { animation: gbLoadingRattle 0.55s ease-in-out 0.24s infinite; }
+  @media (prefers-reduced-motion: reduce) {
+    #gutterbones-loading .gb-loading-die {
+      animation: gbLoadingPulse 1.6s ease-in-out infinite !important;
+    }
+  }
+</style>
 <meta name="description" content="Gutterbones 1977: a neon-noir dice roguelike. Carve bones, beat quotas, launder heat, and escape the alley before the raid.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Gutterbones 1977">
@@ -38,13 +92,24 @@
 <link rel="preload" as="image" href="assets/art/dice/die-blank.webp">
 <link rel="preload" as="image" href="assets/art/look-and-feel/hand-front-spritesheet@2x.webp" media="(min-width: 768px), (min-resolution: 1.5dppx)">
 <link rel="preload" as="image" href="assets/art/dice/die-held.webp">
+<!-- Title + first hand only: alley. Other scene/boss art lazy-loads on first use. -->
 <link rel="preload" as="image" href="assets/art/scenes/alley-playfield.webp">
-<link rel="preload" as="image" href="assets/art/scenes/stairwell-descent.webp">
-<link rel="preload" as="image" href="assets/art/scenes/counting-cash.webp">
-<link rel="preload" as="image" href="assets/art/scenes/the-mod-bench.webp">
 <link rel="preload" as="font" href="assets/fonts/Anton-Regular.woff2" type="font/woff2" crossorigin>
 <link rel="preload" as="font" href="assets/fonts/CourierPrime-Regular.woff2" type="font/woff2" crossorigin>
 <link rel="preload" as="font" href="assets/fonts/CourierPrime-Bold.woff2" type="font/woff2" crossorigin>
+</head>
+<body style="background:#121113;margin:0;">
+<div id="root-gutterbones" style="background:#121113;color:#d6b85c;">
+    <div id="gutterbones-loading" role="status" aria-live="polite" aria-busy="true">
+        <p class="gb-loading-wordmark">GUTTERBONES 1977</p>
+        <p class="gb-loading-sub" id="gutterbones-loading-msg">LOADING…</p>
+        <div class="gb-loading-dice" aria-hidden="true">
+            <span class="gb-loading-die"></span>
+            <span class="gb-loading-die"></span>
+            <span class="gb-loading-die"></span>
+        </div>
+    </div>
+</div>
 <script>
 (function gutterbonesBootstrap() {
     var branding = Object.freeze({
@@ -54,8 +119,10 @@
         get loadingMessage() { return 'LOADING ' + this.displayName + '…'; }
     });
     window.__GUTTERBONES_BRANDING__ = branding;
-    var loadingEl = document.getElementById('gutterbones-loading');
-    if (loadingEl) loadingEl.textContent = branding.loadingMessage;
+    var loadingMsg = document.getElementById('gutterbones-loading-msg');
+    if (loadingMsg) loadingMsg.textContent = branding.loadingMessage;
+    var loadingWord = document.querySelector('#gutterbones-loading .gb-loading-wordmark');
+    if (loadingWord) loadingWord.textContent = branding.displayName;
 
     var params = new URLSearchParams(window.location.search);
     var host = window.location.hostname;
@@ -369,11 +436,18 @@
     #root-gutterbones .gb-screen-transition-out.gb-screen-transition-fast {
         animation: gbScreenOut 90ms ease-in forwards;
     }
+    /* Title ↔ PLAY / START gate (~400ms total: 180 out + 220 in) */
+    #root-gutterbones .gb-screen-transition-out.gb-screen-transition-titleplay {
+        animation: gbScreenOut 180ms ease-in forwards;
+    }
     #root-gutterbones .gb-screen-transition-in {
         animation: gbScreenIn 320ms ease-out forwards;
     }
     #root-gutterbones .gb-screen-transition-in.gb-screen-transition-fast {
         animation: gbScreenIn 120ms ease-out forwards;
+    }
+    #root-gutterbones .gb-screen-transition-in.gb-screen-transition-titleplay {
+        animation: gbScreenIn 220ms ease-out forwards;
     }
     #root-gutterbones .play-stash-column {
         max-height: 100%;
@@ -802,6 +876,9 @@
         min-height: 0;
         overflow: hidden;
         min-height: var(--gb-min-tap);
+        display: flex;
+        flex-direction: column;
+        gap: 0.35rem;
     }
     @media (max-height: 500px) and (min-width: 720px) {
         #root-gutterbones .lineup-persona-card {
@@ -810,8 +887,22 @@
         }
     }
     #root-gutterbones .lineup-persona-card .lineup-portrait {
-        height: clamp(4.5rem, 14vmin, 7rem);
-        min-height: 4.75rem;
+        flex: 1 1 auto;
+        height: clamp(5.25rem, 22vmin, 12.5rem);
+        min-height: 5.25rem;
+        border-radius: 0.35rem;
+    }
+    #root-gutterbones .lineup-persona-card .lineup-portrait img {
+        width: 100%;
+        height: 100%;
+        max-height: none;
+        max-width: none;
+        object-fit: cover;
+        object-position: top center;
+    }
+    #root-gutterbones .lineup-persona-card .lineup-card-copy {
+        flex: 0 0 auto;
+        margin-top: auto;
     }
     #root-gutterbones .roll-ready-pulse {
         animation: none;
@@ -1329,7 +1420,10 @@
             line-height: 1.05;
         }
         #root-gutterbones .title-actions-grid {
-            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.4rem;
+        }
+        #root-gutterbones .title-secondary-row {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 0.3rem;
         }
         #root-gutterbones [data-layout-key="title-screen"] {
@@ -1337,8 +1431,9 @@
             justify-content: center;
             max-height: calc(100dvh - 2 * var(--gb-pad));
         }
-        #root-gutterbones [data-layout-key="title-screen"] p.font-mono.text-sm {
-            display: none;
+        #root-gutterbones [data-layout-key="title-screen"] .title-hook {
+            font-size: 0.72rem;
+            letter-spacing: 0.1em;
         }
         #root-gutterbones .lineup-persona-grid {
             grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1668,13 +1763,499 @@
     }
     #root-gutterbones .title-actions-grid {
         width: 100%;
-        display: grid;
-        gap: 0.375rem;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.55rem;
         min-height: 0;
         flex-shrink: 0;
     }
     @media (min-width: 768px) {
-        #root-gutterbones .title-actions-grid { gap: 0.5rem; }
+        #root-gutterbones .title-actions-grid { gap: 0.65rem; }
+    }
+    #root-gutterbones .title-alley-backdrop {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 0;
+        background-color: #120608;
+        background-image:
+            linear-gradient(180deg, rgba(8, 6, 8, 0.78) 0%, rgba(12, 8, 10, 0.42) 38%, rgba(6, 4, 6, 0.88) 100%),
+            radial-gradient(circle at 50% 48%, rgba(122, 39, 49, 0.32) 0%, rgba(35, 10, 16, 0.55) 55%, rgba(10, 6, 8, 0.82) 100%),
+            url('assets/art/scenes/alley-playfield.webp');
+        background-size: cover, cover, cover;
+        background-position: center, center, center 52%;
+        background-repeat: no-repeat;
+    }
+    #root-gutterbones .title-corner-actions {
+        position: absolute;
+        top: max(0.55rem, env(safe-area-inset-top, 0px));
+        right: max(0.55rem, env(safe-area-inset-right, 0px));
+        z-index: 20;
+        display: flex;
+        gap: 0.4rem;
+    }
+    #root-gutterbones .title-icon-btn {
+        width: 2.75rem;
+        height: 2.75rem;
+        min-width: 44px;
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 2px solid rgba(199, 139, 22, 0.55);
+        border-radius: 0.45rem;
+        background: rgba(10, 8, 10, 0.72);
+        color: #d6b85c;
+        font-family: "Courier Prime", "Courier New", monospace;
+        font-size: 0.62rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        line-height: 1;
+        box-shadow: 0 3px 0 #1a1208, inset 0 1px 0 rgba(255, 230, 180, 0.12);
+        transition: transform 90ms ease, box-shadow 90ms ease, border-color 120ms ease, background 120ms ease;
+    }
+    #root-gutterbones .title-icon-btn:hover {
+        border-color: #c78b16;
+        background: rgba(24, 16, 12, 0.88);
+    }
+    #root-gutterbones .title-icon-btn:active {
+        transform: translateY(2px);
+        box-shadow: 0 1px 0 #1a1208;
+    }
+    #root-gutterbones .title-icon-btn:focus-visible {
+        outline: 2px solid #d6b85c;
+        outline-offset: 2px;
+    }
+    /* PLAY — reuse simplified ROLL 'EM single-red-face material (menu CTA). */
+    #root-gutterbones .title-play-cta {
+        --title-rise: 0px;
+        --title-depth: 7px;
+        --title-face-bright: 1;
+        --title-glow: 0.4;
+        --title-scale: 1;
+        --title-border: #6a1028;
+        --title-bevel: #2a0610;
+        position: relative;
+        isolation: isolate;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 3.65rem;
+        padding: 0.7rem 1.1rem 0.75rem;
+        border-radius: 0.65rem;
+        border: 2px solid var(--title-border);
+        background:
+            linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.05) 28%, transparent 48%),
+            linear-gradient(180deg, #ff4a8e 0%, #d40a5a 46%, #7a0028 100%);
+        box-shadow:
+            0 var(--title-depth) 0 var(--title-bevel),
+            0 calc(var(--title-depth) + 8px) 18px rgba(0, 0, 0, 0.55),
+            0 0 22px rgba(255, 40, 110, calc(var(--title-glow) * 0.4)),
+            inset 0 1px 0 rgba(255, 220, 230, 0.4),
+            inset 0 -3px 6px rgba(40, 0, 16, 0.45);
+        color: #fff8f0;
+        font-family: "Anton", "Impact", "Arial Black", sans-serif;
+        font-style: italic;
+        font-weight: 400;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        font-size: clamp(1.55rem, 5.2vw, 2.35rem);
+        line-height: 1;
+        text-shadow: 0 2px 0 #3a0614, 0 3px 8px rgba(0, 0, 0, 0.55);
+        filter: brightness(var(--title-face-bright));
+        transform: translateY(var(--title-rise)) scale(var(--title-scale));
+        transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 110ms ease, filter 120ms ease, border-color 120ms ease;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+    }
+    #root-gutterbones .title-play-cta::before {
+        content: "";
+        position: absolute;
+        inset: 0.28rem;
+        z-index: 0;
+        border-radius: 0.42rem;
+        border: 1px solid rgba(255, 180, 200, 0.22);
+        box-shadow:
+            inset 0 1px 0 rgba(255, 255, 255, 0.18),
+            inset 0 -2px 5px rgba(40, 0, 16, 0.35);
+        pointer-events: none;
+    }
+    #root-gutterbones .title-play-cta > span {
+        position: relative;
+        z-index: 1;
+    }
+    #root-gutterbones .title-play-cta:hover {
+        --title-rise: -2px;
+        --title-depth: 9px;
+        --title-face-bright: 1.06;
+        --title-glow: 0.65;
+        --title-border: #8a1838;
+    }
+    #root-gutterbones .title-play-cta:focus-visible {
+        outline: 3px solid #d6b85c;
+        outline-offset: 3px;
+    }
+    #root-gutterbones .title-play-cta:active,
+    #root-gutterbones .title-play-cta.title-play-cta--pressing {
+        --title-rise: 6px;
+        --title-depth: 1px;
+        --title-face-bright: 0.82;
+        --title-glow: 0.12;
+        --title-scale: 0.96;
+        --title-border: #3a0614;
+        filter: brightness(0.9);
+        transition: none;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        #root-gutterbones .title-play-cta,
+        #root-gutterbones .title-play-cta:hover,
+        #root-gutterbones .title-play-cta:active,
+        #root-gutterbones .title-play-cta.title-play-cta--pressing {
+            transition: none;
+            --title-rise: 0px;
+            --title-scale: 1;
+        }
+        #root-gutterbones .title-play-cta:active,
+        #root-gutterbones .title-play-cta.title-play-cta--pressing {
+            filter: brightness(0.88);
+            --title-depth: 3px;
+        }
+    }
+    #root-gutterbones .title-secondary-btn {
+        width: 100%;
+        min-height: 2.75rem;
+        padding: 0.55rem 0.85rem;
+        border-radius: 0.4rem;
+        border: 2px solid rgba(199, 139, 22, 0.55);
+        background:
+            linear-gradient(180deg, rgba(255, 230, 180, 0.06) 0%, transparent 40%),
+            linear-gradient(180deg, #1c1612 0%, #12100e 100%);
+        color: #e6d2a0;
+        font-family: "Courier Prime", "Courier New", monospace;
+        font-size: clamp(0.72rem, 2.4vw, 0.92rem);
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        box-shadow: 0 4px 0 #1a1208, inset 0 1px 0 rgba(255, 230, 180, 0.08);
+        transition: transform 90ms ease, box-shadow 90ms ease, border-color 120ms ease, background 120ms ease, color 120ms ease;
+    }
+    #root-gutterbones .title-secondary-btn:hover:not(:disabled) {
+        border-color: #c78b16;
+        color: #f3e2b4;
+        background:
+            linear-gradient(180deg, rgba(255, 230, 180, 0.1) 0%, transparent 42%),
+            linear-gradient(180deg, #241c14 0%, #16120e 100%);
+    }
+    #root-gutterbones .title-secondary-btn:active:not(:disabled) {
+        transform: translateY(3px);
+        box-shadow: 0 1px 0 #1a1208;
+    }
+    #root-gutterbones .title-secondary-btn:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+        border-color: rgba(120, 110, 90, 0.45);
+        color: #9a9080;
+    }
+    #root-gutterbones .title-secondary-btn:focus-visible {
+        outline: 2px solid #d6b85c;
+        outline-offset: 2px;
+    }
+    #root-gutterbones .title-continue-btn {
+        min-height: 2.55rem;
+        border-color: rgba(214, 184, 92, 0.7);
+        color: #f0dd9a;
+        font-size: clamp(0.68rem, 2.2vw, 0.85rem);
+        letter-spacing: 0.12em;
+    }
+    #root-gutterbones .title-secondary-row {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.4rem;
+    }
+    @media (max-width: 380px) {
+        #root-gutterbones .title-secondary-row {
+            grid-template-columns: 1fr;
+        }
+    }
+    #root-gutterbones .title-more-link {
+        font-family: "Courier Prime", "Courier New", monospace;
+        font-size: 0.68rem;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(214, 184, 92, 0.55);
+        background: transparent;
+        border: none;
+        padding: 0.35rem 0.5rem;
+        min-height: 2rem;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        cursor: pointer;
+    }
+    #root-gutterbones .title-more-link:hover {
+        color: rgba(230, 210, 150, 0.9);
+    }
+    #root-gutterbones .title-more-link:focus-visible {
+        outline: 2px solid #d6b85c;
+        outline-offset: 2px;
+    }
+    /* Title hook — short prologue caption above PLAY (replaces jargon tagline). */
+    #root-gutterbones .title-hook {
+        font-family: "Courier Prime", "Courier New", monospace;
+        font-size: clamp(0.78rem, 2.6vw, 1.05rem);
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(240, 221, 154, 0.88);
+        text-shadow: 0 1px 0 rgba(0, 0, 0, 0.65), 0 0 18px rgba(0, 0, 0, 0.45);
+        margin: 0;
+        max-width: 22rem;
+        line-height: 1.35;
+    }
+    /* Attract-mode dice on title — decorative only; never intercepts clicks. */
+    #root-gutterbones .title-attract-layer {
+        position: absolute;
+        left: 50%;
+        bottom: max(6.5%, 3.25rem);
+        transform: translateX(-50%);
+        z-index: 1;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        gap: clamp(0.28rem, 1.4vw, 0.75rem);
+        pointer-events: none;
+        opacity: 0.52;
+        filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.7));
+    }
+    @media (min-width: 768px) {
+        #root-gutterbones .title-attract-layer {
+            bottom: 11%;
+            opacity: 0.58;
+        }
+    }
+    #root-gutterbones .title-attract-die {
+        width: clamp(2.15rem, 7.2vw, 3.85rem);
+        height: clamp(2.15rem, 7.2vw, 3.85rem);
+        transform: rotate(var(--attract-tilt, 0deg));
+        will-change: transform;
+    }
+    /* Phones: attract dice were tiny at the bottom edge — larger, nearer PLAY, still non-blocking. */
+    @media (max-width: 767px) {
+        #root-gutterbones .title-attract-layer {
+            bottom: 16.5%;
+            opacity: 0.74;
+            gap: 0.38rem;
+        }
+        #root-gutterbones .title-attract-die {
+            width: clamp(2.9rem, 13vw, 3.4rem);
+            height: clamp(2.9rem, 13vw, 3.4rem);
+        }
+    }
+    #root-gutterbones .title-attract-die img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        display: block;
+        user-select: none;
+        -webkit-user-drag: none;
+    }
+    #root-gutterbones .title-attract-die.is-tumbling {
+        animation: titleAttractToss 0.85s cubic-bezier(0.25, 0.6, 0.3, 1) both;
+        animation-delay: var(--attract-delay, 0ms);
+    }
+    #root-gutterbones .title-attract-die.is-tumbling img {
+        animation: titleAttractSpin 0.85s cubic-bezier(0.25, 0.6, 0.3, 1) both;
+        animation-delay: var(--attract-delay, 0ms);
+    }
+    @keyframes titleAttractToss {
+        0%   { transform: translate3d(0, 18px, 0) scale(0.86) rotate(calc(var(--attract-tilt, 0deg) - 12deg)); }
+        45%  { transform: translate3d(0, -10px, 0) scale(1.06) rotate(calc(var(--attract-tilt, 0deg) + 8deg)); }
+        100% { transform: translate3d(0, 0, 0) scale(1) rotate(var(--attract-tilt, 0deg)); }
+    }
+    @keyframes titleAttractSpin {
+        0%   { transform: rotate(-28deg) scale(0.92); }
+        55%  { transform: rotate(210deg) scale(1.04); }
+        100% { transform: rotate(calc(360deg + var(--attract-tilt, 0deg))) scale(1); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        #root-gutterbones .title-attract-die.is-tumbling,
+        #root-gutterbones .title-attract-die.is-tumbling img {
+            animation: none;
+        }
+    }
+    #root-gutterbones .title-play-cta.title-play-cta--no-motion,
+    #root-gutterbones .title-play-cta.title-play-cta--no-motion:hover,
+    #root-gutterbones .title-play-cta.title-play-cta--no-motion:active,
+    #root-gutterbones .title-play-cta.title-play-cta--no-motion.title-play-cta--pressing,
+    #root-gutterbones .lineup-start-cta.title-play-cta--no-motion,
+    #root-gutterbones .lineup-start-cta.title-play-cta--no-motion:hover,
+    #root-gutterbones .lineup-start-cta.title-play-cta--no-motion:active,
+    #root-gutterbones .lineup-start-cta.title-play-cta--no-motion.lineup-start-cta--pressing {
+        transition: none;
+        --title-rise: 0px;
+        --title-scale: 1;
+    }
+    #root-gutterbones .title-play-cta.title-play-cta--no-motion:active,
+    #root-gutterbones .title-play-cta.title-play-cta--no-motion.title-play-cta--pressing,
+    #root-gutterbones .lineup-start-cta.title-play-cta--no-motion:active,
+    #root-gutterbones .lineup-start-cta.title-play-cta--no-motion.lineup-start-cta--pressing {
+        filter: brightness(0.88);
+        --title-depth: 3px;
+    }
+    #root-gutterbones .title-secondary-btn.title-secondary-btn--pressing:not(:disabled) {
+        transform: translateY(3px);
+        box-shadow: 0 1px 0 #1a1208;
+        transition: none;
+    }
+    #root-gutterbones .title-secondary-btn.title-secondary-btn--no-motion,
+    #root-gutterbones .title-secondary-btn.title-secondary-btn--no-motion:active,
+    #root-gutterbones .title-secondary-btn.title-secondary-btn--no-motion.title-secondary-btn--pressing {
+        transform: none;
+        transition: none;
+    }
+    /* Lineup START — same red slam face as title PLAY. */
+    #root-gutterbones .lineup-start-cta {
+        --title-rise: 0px;
+        --title-depth: 7px;
+        --title-face-bright: 1;
+        --title-glow: 0.4;
+        --title-scale: 1;
+        --title-border: #6a1028;
+        --title-bevel: #2a0610;
+        position: relative;
+        isolation: isolate;
+        width: min(100%, 22rem);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 3.35rem;
+        padding: 0.65rem 1.1rem 0.7rem;
+        border-radius: 0.65rem;
+        border: 2px solid var(--title-border);
+        background:
+            linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.05) 28%, transparent 48%),
+            linear-gradient(180deg, #ff4a8e 0%, #d40a5a 46%, #7a0028 100%);
+        box-shadow:
+            0 var(--title-depth) 0 var(--title-bevel),
+            0 calc(var(--title-depth) + 8px) 18px rgba(0, 0, 0, 0.55),
+            0 0 22px rgba(255, 40, 110, calc(var(--title-glow) * 0.4)),
+            inset 0 1px 0 rgba(255, 220, 230, 0.4),
+            inset 0 -3px 6px rgba(40, 0, 16, 0.45);
+        color: #fff8f0;
+        font-family: "Anton", "Impact", "Arial Black", sans-serif;
+        font-style: italic;
+        font-weight: 400;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        font-size: clamp(1.35rem, 4.5vw, 2.05rem);
+        line-height: 1;
+        text-shadow: 0 2px 0 #3a0614, 0 3px 8px rgba(0, 0, 0, 0.55);
+        filter: brightness(var(--title-face-bright));
+        transform: translateY(var(--title-rise)) scale(var(--title-scale));
+        transition: transform 110ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 110ms ease, filter 120ms ease, border-color 120ms ease;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+    }
+    #root-gutterbones .lineup-start-cta:hover:not(:disabled) {
+        --title-rise: -2px;
+        --title-depth: 9px;
+        --title-face-bright: 1.06;
+        --title-glow: 0.65;
+        --title-border: #8a1838;
+    }
+    #root-gutterbones .lineup-start-cta:active:not(:disabled),
+    #root-gutterbones .lineup-start-cta.lineup-start-cta--pressing:not(:disabled) {
+        --title-rise: 6px;
+        --title-depth: 1px;
+        --title-face-bright: 0.82;
+        --title-glow: 0.12;
+        --title-scale: 0.96;
+        --title-border: #3a0614;
+        filter: brightness(0.9);
+        transition: none;
+    }
+    #root-gutterbones .lineup-start-cta:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+        filter: grayscale(0.55);
+    }
+    #root-gutterbones .lineup-start-cta:focus-visible {
+        outline: 3px solid #d6b85c;
+        outline-offset: 3px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        #root-gutterbones .lineup-start-cta,
+        #root-gutterbones .lineup-start-cta:hover,
+        #root-gutterbones .lineup-start-cta:active,
+        #root-gutterbones .lineup-start-cta.lineup-start-cta--pressing {
+            transition: none;
+            --title-rise: 0px;
+            --title-scale: 1;
+        }
+    }
+    #root-gutterbones .lineup-meta-links {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: center;
+        gap: 0.35rem 0.85rem;
+    }
+    #root-gutterbones .lineup-meta-link {
+        font-family: "Courier Prime", "Courier New", monospace;
+        font-size: 0.68rem;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: rgba(214, 184, 92, 0.75);
+        background: transparent;
+        border: none;
+        padding: 0.35rem 0.2rem;
+        min-height: 2.5rem;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        cursor: pointer;
+    }
+    #root-gutterbones .lineup-meta-link:hover {
+        color: #f0dd9a;
+    }
+    #root-gutterbones .lineup-meta-link:focus-visible {
+        outline: 2px solid #d6b85c;
+        outline-offset: 2px;
+    }
+    #root-gutterbones .lineup-advanced {
+        width: 100%;
+        border: 1px solid rgba(120, 110, 90, 0.45);
+        border-radius: 0.45rem;
+        background: rgba(0, 0, 0, 0.35);
+        overflow: hidden;
+    }
+    #root-gutterbones .lineup-advanced-toggle {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        min-height: 2.5rem;
+        padding: 0.45rem 0.75rem;
+        font-family: "Courier Prime", "Courier New", monospace;
+        font-size: 0.68rem;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(214, 184, 92, 0.8);
+        background: transparent;
+        border: none;
+        cursor: pointer;
+    }
+    #root-gutterbones .lineup-advanced-toggle:hover {
+        color: #f0dd9a;
+        background: rgba(255, 255, 255, 0.03);
+    }
+    #root-gutterbones .lineup-advanced-body {
+        padding: 0 0.65rem 0.65rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
     }
     #root-gutterbones .lineup-actions-slot {
         min-height: 2.75rem;
@@ -3259,7 +3840,7 @@
       z-index: 0;
       background-image:
         linear-gradient(180deg, rgba(4, 2, 8, 0.82) 0%, rgba(12, 4, 8, 0.65) 50%, rgba(2, 1, 6, 0.88) 100%),
-        url('assets/scenes/boss-turf-pressure.png');
+        url('assets/art/scenes/boss-turf-pressure.webp');
       background-size: cover;
       background-position: center 42%;
       background-repeat: no-repeat;
@@ -8523,6 +9104,7 @@
             min-height: 2.1rem !important;
             padding: 0.35rem 1.35rem !important;
         }
+    }
     @media (max-width: 414px) {
         #root-gutterbones[data-look-and-feel="1"] .look-and-feel-ambient {
             display: none !important;
@@ -8709,14 +9291,84 @@
       scroll-snap-type: x mandatory;
       -webkit-overflow-scrolling: touch;
       padding-bottom: 0.25rem;
+      align-items: stretch;
     }
     #root-gutterbones [data-layout-key="lineup-grid"] .lineup-persona-card {
       scroll-snap-align: start;
       min-width: 9.5rem;
+      display: flex;
+      flex-direction: column;
+      height: auto;
+      min-height: 100%;
+      overflow: visible;
     }
     #root-gutterbones .gb-screen:has([data-layout-key="lineup-grid"]) {
       overflow-y: auto;
       overflow-x: hidden;
+    }
+  }
+  /* Phone portrait (360–430): keep mugshot text readable — don't clip name/stats/quirk. */
+  @media (max-width: 430px) {
+    #root-gutterbones[data-phase="LINEUP"] .gb-screen > .flex-1.min-h-0 {
+      overflow: visible !important;
+      flex: 0 0 auto !important;
+      min-height: auto !important;
+    }
+    #root-gutterbones [data-layout-key="lineup-grid"].lineup-persona-grid {
+      flex: 0 0 auto;
+      min-height: 13.75rem;
+      height: auto;
+      grid-auto-columns: minmax(10.5rem, 78vw);
+      overflow-x: auto;
+      overflow-y: visible;
+      align-items: start;
+      padding-bottom: 0.55rem;
+    }
+    #root-gutterbones [data-layout-key="lineup-grid"] .lineup-persona-card {
+      min-width: 10.5rem;
+      width: auto;
+      min-height: 13.25rem;
+      height: auto;
+      max-height: none;
+      overflow: visible !important;
+      padding: 0.45rem 0.5rem 0.6rem !important;
+      box-sizing: border-box;
+    }
+    #root-gutterbones [data-layout-key="lineup-grid"] .lineup-persona-card .lineup-portrait {
+      height: 4rem !important;
+      min-height: 4rem !important;
+      max-height: 4rem !important;
+      margin-bottom: 0.4rem !important;
+      flex: 0 0 auto;
+    }
+    #root-gutterbones [data-layout-key="lineup-grid"] .lineup-persona-card .lineup-portrait img {
+      max-height: 3.85rem !important;
+    }
+    #root-gutterbones [data-layout-key="lineup-grid"] .lineup-persona-card .font-marker {
+      display: block !important;
+      font-size: 0.95rem !important;
+      line-height: 1.15;
+      flex: 0 0 auto;
+      overflow: visible;
+    }
+    #root-gutterbones [data-layout-key="lineup-grid"] .lineup-persona-card .font-mono {
+      display: block !important;
+      font-size: 9px !important;
+      line-height: 1.3;
+      flex: 0 0 auto;
+      white-space: normal;
+      overflow: visible;
+    }
+    #root-gutterbones [data-layout-key="lineup-grid"] .lineup-persona-card > p {
+      display: -webkit-box !important;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      font-size: 9px !important;
+      line-height: 1.3;
+      margin-top: 0.25rem;
+      flex: 0 0 auto;
+      max-height: 2.5em;
     }
   }
   @media (max-height: 500px) and (min-width: 720px) {
@@ -10237,6 +10889,34 @@ const GutterbonesTutorial = (() => {
         openingSniffSlot: 3
     });
 
+    /** Short guided first hand for brand-new PLAY (not the full tutorial run). */
+    const FIRST_HAND_STEPS = Object.freeze([
+        {
+            id: 'first_roll',
+            advance: 'roll_settled',
+            focus: 'roll-btn',
+            caption: "Hit ROLL 'EM — throw all five bones onto the alley table."
+        },
+        {
+            id: 'first_hold',
+            advance: 'hold_toggle',
+            focus: 'dice-lane',
+            caption: 'Tap a die to lock it. Kept faces stay put on the next throw.'
+        },
+        {
+            id: 'first_reroll',
+            advance: 'roll_settled',
+            focus: 'roll-btn',
+            caption: 'Roll again. Only the loose bones spin — your locks ride along.'
+        },
+        {
+            id: 'first_score',
+            advance: 'payout',
+            focus: 'score-sheet',
+            caption: 'Pick a payout row to bank the heat. That scores your first hand.'
+        }
+    ]);
+
     let rollCounter = 0;
 
     const resetRollCounter = () => { rollCounter = 0; };
@@ -10259,6 +10939,10 @@ const GutterbonesTutorial = (() => {
 
     const stepByIndex = (i) => STEPS[Math.max(0, Math.min(i, STEPS.length - 1))];
 
+    const firstHandStepByIndex = (i) => (
+        FIRST_HAND_STEPS[Math.max(0, Math.min(i, FIRST_HAND_STEPS.length - 1))]
+    );
+
     const advanceForAction = (step, action) => {
         if (!step) return false;
         if (step.advance === action) return true;
@@ -10266,8 +10950,16 @@ const GutterbonesTutorial = (() => {
         return false;
     };
 
+    /** First-hand tips: OK (ack) always advances; matching game actions also advance. */
+    const advanceForFirstHand = (step, action) => {
+        if (!step) return false;
+        if (action === 'ack') return true;
+        return advanceForAction(step, action);
+    };
+
     return Object.freeze({
         STEPS,
+        FIRST_HAND_STEPS,
         ROLL_TABLE,
         TUNING,
         resetRollCounter,
@@ -10275,7 +10967,9 @@ const GutterbonesTutorial = (() => {
         valueForSlot,
         resolveSettledValues,
         stepByIndex,
-        advanceForAction
+        firstHandStepByIndex,
+        advanceForAction,
+        advanceForFirstHand
     });
 })();
 </script>
@@ -12376,12 +13070,12 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
     };
 
     const BOSSES = {
-        BOUNCER: { id: 'BOUNCER', name: 'THE BOUNCER', desc: 'Quota +50%', color: 'text-gray-300', applyTarget: t => Math.floor(t * 1.5), portraitSrc: 'assets/bosses/bouncer.png', portraitAlt: 'The Bouncer' },
-        LOAN_SHARK: { id: 'LOAN_SHARK', name: 'THE LOAN SHARK', desc: '-$2 per roll', color: 'text-red-500', portraitSrc: 'assets/bosses/loan-shark.png', portraitAlt: 'The Loan Shark' },
-        JUNKIE: { id: 'JUNKIE', name: 'THE JUNKIE', desc: 'All 6s roll as 1s', color: 'text-[#ff007f]', portraitSrc: 'assets/bosses/junkie.png', portraitAlt: 'The Junkie' },
-        CROOKED_COP: { id: 'CROOKED_COP', name: 'CROOKED COP', desc: 'Hardware dampened (55%)', color: 'text-blue-400', portraitSrc: 'assets/bosses/crooked-cop.png', portraitAlt: 'Crooked Cop' },
-        INFORMANT: { id: 'INFORMANT', name: 'THE INFORMANT', desc: 'Stash frozen', color: 'text-yellow-400', portraitSrc: 'assets/bosses/informant.png', portraitAlt: 'The Informant' },
-        THE_RAID: { id: 'THE_RAID', name: 'THE RAID', desc: 'Final job. Quota ×1.38 (~+38%). Pills cost $2. Clear R10 to escape — beating this boss does not end the run.', color: 'text-red-600 animate-pulse', applyTarget: t => Math.floor(t * 1.5), portraitSrc: 'assets/bosses/the-raid.png', portraitAlt: 'The Raid' }
+        BOUNCER: { id: 'BOUNCER', name: 'THE BOUNCER', desc: 'Quota +50%', color: 'text-gray-300', applyTarget: t => Math.floor(t * 1.5), portraitSrc: 'assets/art/bosses/bouncer.webp', portraitAlt: 'The Bouncer' },
+        LOAN_SHARK: { id: 'LOAN_SHARK', name: 'THE LOAN SHARK', desc: '-$2 per roll', color: 'text-red-500', portraitSrc: 'assets/art/bosses/loan-shark.webp', portraitAlt: 'The Loan Shark' },
+        JUNKIE: { id: 'JUNKIE', name: 'THE JUNKIE', desc: 'All 6s roll as 1s', color: 'text-[#ff007f]', portraitSrc: 'assets/art/bosses/junkie.webp', portraitAlt: 'The Junkie' },
+        CROOKED_COP: { id: 'CROOKED_COP', name: 'CROOKED COP', desc: 'Hardware dampened (55%)', color: 'text-blue-400', portraitSrc: 'assets/art/bosses/crooked-cop.webp', portraitAlt: 'Crooked Cop' },
+        INFORMANT: { id: 'INFORMANT', name: 'THE INFORMANT', desc: 'Stash frozen', color: 'text-yellow-400', portraitSrc: 'assets/art/bosses/informant.webp', portraitAlt: 'The Informant' },
+        THE_RAID: { id: 'THE_RAID', name: 'THE RAID', desc: 'Final job. Quota ×1.38 (~+38%). Pills cost $2. Clear R10 to escape — beating this boss does not end the run.', color: 'text-red-600 animate-pulse', applyTarget: t => Math.floor(t * 1.5), portraitSrc: 'assets/art/bosses/the-raid.webp', portraitAlt: 'The Raid' }
     };
 
     const PATHS = [
@@ -12792,6 +13486,8 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         seenHelpDossier: false,
         tutorialCompleted: false,
         skippedAlleyIntro: false,
+        skippedTips: false,
+        seenArcPrologues: [],
         tipSeenShop: false,
         tipSeenCarving: false,
         tipSeenRoute: false,
@@ -12833,6 +13529,10 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             seenHelpDossier: !!stored.seenHelpDossier,
             tutorialCompleted: !!stored.tutorialCompleted,
             skippedAlleyIntro: !!stored.skippedAlleyIntro,
+            skippedTips: !!stored.skippedTips,
+            seenArcPrologues: Array.isArray(stored.seenArcPrologues)
+                ? stored.seenArcPrologues.filter((id) => typeof id === 'string')
+                : [],
             tipSeenShop: !!stored.tipSeenShop,
             tipSeenCarving: !!stored.tipSeenCarving,
             tipSeenRoute: !!stored.tipSeenRoute,
@@ -12857,6 +13557,10 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             seenHelpDossier: !!settings.seenHelpDossier,
             tutorialCompleted: !!settings.tutorialCompleted,
             skippedAlleyIntro: !!settings.skippedAlleyIntro,
+            skippedTips: !!settings.skippedTips,
+            seenArcPrologues: Array.isArray(settings.seenArcPrologues)
+                ? settings.seenArcPrologues.filter((id) => typeof id === 'string')
+                : [],
             tipSeenShop: !!settings.tipSeenShop,
             tipSeenCarving: !!settings.tipSeenCarving,
             tipSeenRoute: !!settings.tipSeenRoute,
@@ -13123,27 +13827,52 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         if (typeof value === 'number' && value >= 1 && value <= 6) return DICE_ART.faces[value];
         return DICE_ART.faces.blank;
     };
-    const SCENE_BACKDROP_URLS = [
-        'assets/art/scenes/alley-playfield.webp',
-        'assets/art/scenes/stairwell-descent.webp',
-        'assets/art/scenes/counting-cash.webp',
-        'assets/art/scenes/the-mod-bench.webp',
-        'assets/art/scenes/gamble-double-or-nothing.webp',
-        'assets/art/scenes/busted.webp',
-        'assets/art/scenes/the-escape.webp',
-        'assets/scenes/boss-turf-pressure.png'
-    ];
+    /** Title + first-hand need alley only. Other scenes/boss art warm on first phase use. */
+    const SCENE_ART = Object.freeze({
+        alley: 'assets/art/scenes/alley-playfield.webp',
+        stairwell: 'assets/art/scenes/stairwell-descent.webp',
+        shop: 'assets/art/scenes/counting-cash.webp',
+        carving: 'assets/art/scenes/the-mod-bench.webp',
+        gamble: 'assets/art/scenes/gamble-double-or-nothing.webp',
+        busted: 'assets/art/scenes/busted.webp',
+        escape: 'assets/art/scenes/the-escape.webp',
+        bossTurf: 'assets/art/scenes/boss-turf-pressure.webp',
+        safehouse: 'assets/art/scenes/nightclub-backroom.webp'
+    });
+    const SCENE_ART_BY_PHASE = Object.freeze({
+        TITLE: ['alley'],
+        PLAY: ['alley'],
+        LINEUP: ['stairwell'],
+        SAFEHOUSE: ['stairwell', 'safehouse'],
+        SHOP: ['shop'],
+        CARVING: ['carving'],
+        GAMBLE: ['gamble'],
+        RAP_SHEET: ['busted'],
+        VICTORY: ['escape']
+    });
+    const sceneArtWarmed = new Set();
+    const warmSceneArt = (keys) => {
+        (keys || []).forEach((key) => {
+            const src = SCENE_ART[key];
+            if (!src || sceneArtWarmed.has(src)) return;
+            sceneArtWarmed.add(src);
+            const img = new Image();
+            img.src = src;
+        });
+    };
+    const warmSceneArtForPhase = (phaseName) => {
+        warmSceneArt(SCENE_ART_BY_PHASE[phaseName] || []);
+    };
     const preloadDiceArt = () => {
         Object.values(DICE_ART.faces).forEach((src) => {
             const img = new Image();
             img.src = src;
         });
     };
-    const preloadSceneArt = () => {
-        SCENE_BACKDROP_URLS.forEach((src) => {
-            const img = new Image();
-            img.src = src;
-        });
+    /** Boot: dice + alley only. Boss turf / shop / etc. wait until first use. */
+    const preloadBootArt = () => {
+        preloadDiceArt();
+        warmSceneArt(['alley']);
     };
 
     const resolveDieAfterRoll = (d, i, { tutRollIdx = null, dailyRunActive = false, runRandomFn = Math.random, junkieBoss = false } = {}) => {
@@ -14128,6 +14857,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 )}
                 <div
                     data-layout-key="play-mobile-score-sheet"
+                    data-tutorial="score-sheet"
                     className={`mobile-score-sheet md:hidden matchbook-ledger text-gray-900 font-mono ${open ? 'mobile-score-sheet--expanded' : 'mobile-score-sheet--collapsed'}${scoreReady ? ' mobile-score-sheet--score-ready' : ''}`}
                     onTouchStart={onTouchStart}
                     onTouchMove={onTouchMove}
@@ -14527,7 +15257,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             <img
                 src={src}
                 alt={alt}
-                className="max-h-[7.75rem] w-auto max-w-[92%] object-contain object-bottom drop-shadow-[0_5px_14px_rgba(0,0,0,0.9)]"
+                className="w-full h-full object-cover object-top drop-shadow-[0_5px_14px_rgba(0,0,0,0.9)]"
                 onError={() => setFailed(true)}
             />
         );
@@ -14634,7 +15364,8 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         </div>
     );
 
-    const TutorialCoachMark = ({ step, stepIndex = 0, stepCount = 1, onAck, onSkip, onBack, reducedMotion }) => {
+    const TutorialCoachMark = ({ step, stepIndex = 0, stepCount = 1, onAck, onSkip, onBack, reducedMotion, mode = 'tutorial' }) => {
+        const firstHand = mode === 'firstHand';
         const [spot, setSpot] = useState(null);
         const [captionVisible, setCaptionVisible] = useState(false);
         const coachCardRef = useRef(null);
@@ -14646,16 +15377,27 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         }, [step?.id, reducedMotion]);
         useEffect(() => {
             if (!step) return undefined;
+            const pickScoreSheetEl = () => {
+                const candidates = Array.from(document.querySelectorAll('[data-tutorial="score-sheet"], [data-tutorial="payout-sheet"]'));
+                const visible = candidates.find((el) => {
+                    const r = el.getBoundingClientRect();
+                    return r.width > 8 && r.height > 8;
+                });
+                return visible || null;
+            };
             const sel = {
                 'roll-btn': '[data-tutorial="roll-btn"]',
                 'dice-lane': '[data-tutorial="dice-lane"]',
                 'payout-sheet': '[data-tutorial="payout-sheet"]',
+                'score-sheet': null,
                 'heat-quota': '[data-tutorial="heat-quota"]',
                 'shop-panel': '[data-tutorial="shop-panel"]',
                 'shop-routes': '[data-layout-key="shop-routes-panel"]'
             }[step.focus];
             const measure = () => {
-                const el = sel ? document.querySelector(sel) : null;
+                const el = step.focus === 'score-sheet'
+                    ? pickScoreSheetEl()
+                    : (sel ? document.querySelector(sel) : null);
                 if (!el) {
                     setSpot(null);
                     return;
@@ -14682,6 +15424,25 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 let dy = 0;
                 if (r.bottom > vh - pad) dy = vh - pad - r.bottom;
                 if (r.top + dy < pad) dy += pad - (r.top + dy);
+                // Keep the tip card clear of the highlighted target.
+                if (spot && spot.height > 0) {
+                    const cutTop = Math.max(0, spot.top - pad);
+                    const cutBottom = cutTop + spot.height + pad * 2;
+                    const cardTop = r.top + dy;
+                    const cardBottom = r.bottom + dy;
+                    const overlaps = cardTop < cutBottom && cardBottom > cutTop;
+                    if (overlaps) {
+                        const spaceAbove = cutTop - pad;
+                        const spaceBelow = vh - pad - cutBottom;
+                        if (spaceAbove >= r.height || spaceAbove >= spaceBelow) {
+                            dy += (cutTop - pad - r.height) - cardTop;
+                        } else {
+                            dy += (cutBottom + pad) - cardTop;
+                        }
+                        if (r.top + dy < pad) dy = pad - r.top;
+                        if (r.bottom + dy > vh - pad) dy = vh - pad - r.bottom;
+                    }
+                }
                 setCoachCardNudge(Math.abs(dy) > 0.5 ? dy : 0);
             };
             clamp();
@@ -14693,7 +15454,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             };
         }, [step?.id, spot, captionVisible]);
         if (!step) return null;
-        const needsAck = step.advance === 'ack';
+        const needsAck = firstHand || step.advance === 'ack';
         const pad = 10;
         const shortViewport = typeof window !== 'undefined' && window.innerHeight < 450;
         const cutout = spot && spot.width > 0 && spot.height > 0
@@ -14706,9 +15467,11 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             : null;
         const hudFocus = step.focus === 'heat-quota' || step.focus === 'roll-btn';
         const shopFocus = step.focus === 'shop-panel' || step.focus === 'shop-routes';
-        const captionOnTop = shopFocus || shortViewport
+        const scoreFocus = step.focus === 'score-sheet' || step.focus === 'payout-sheet';
+        const diceFocus = step.focus === 'dice-lane';
+        const captionOnTop = shopFocus || shortViewport || (firstHand && (scoreFocus || diceFocus))
             ? true
-            : (hudFocus || (cutout && cutout.top + cutout.height > (typeof window !== 'undefined' ? window.innerHeight * 0.48 : 400)));
+            : (hudFocus || scoreFocus || (cutout && cutout.top + cutout.height > (typeof window !== 'undefined' ? window.innerHeight * 0.48 : 400)));
         const cardClass = shopFocus
             ? 'tutorial-coach-card fixed top-[max(0.35rem,env(safe-area-inset-top))] left-[max(0.75rem,env(safe-area-inset-left))] right-[max(0.75rem,env(safe-area-inset-right))] md:left-1/2 md:-translate-x-1/2 md:max-w-md md:right-auto md:w-[min(24rem,calc(100vw-1.5rem))]'
             : captionOnTop
@@ -14716,7 +15479,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             : 'tutorial-coach-card absolute bottom-[max(0.75rem,env(safe-area-inset-bottom))] left-3 right-3 md:left-auto md:right-6 md:max-w-md';
         const maskId = 'gb-tutorial-spot-mask';
         const coachTree = (
-            <div className={`tutorial-coach-root${shopFocus ? ' fixed inset-0 z-[1200]' : ''}`} aria-live="polite">
+            <div className={`tutorial-coach-root${shopFocus ? ' fixed inset-0 z-[1200]' : ''}`} aria-live="polite" data-coach-mode={mode}>
                 {cutout ? (
                     <>
                         <svg className="tutorial-coach-mask" aria-hidden>
@@ -14738,9 +15501,22 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 ) : (
                     <div className="tutorial-coach-dim" />
                 )}
-                <button type="button" onClick={onSkip} className="tutorial-coach-skip absolute top-3 right-3 z-[660] px-3 py-1 border border-gray-600 bg-black/80 text-[10px] font-mono tracking-widest text-gray-300 hover:border-[#ff007f] hover:text-white">SKIP TUTORIAL</button>
-                {stepIndex > 0 && (
-                    <button type="button" onClick={onBack} className="absolute top-3 left-3 z-[660] px-3 py-1 border border-gray-600 bg-black/80 text-[10px] font-mono tracking-widest text-gray-300 hover:border-[#0df] hover:text-white">BACK</button>
+                {firstHand ? (
+                    <button
+                        type="button"
+                        data-layout-key="first-hand-skip-tips"
+                        onClick={onSkip}
+                        className="tutorial-coach-skip absolute top-3 right-3 z-[660] px-2 py-1 text-[11px] font-mono tracking-wide text-[#0df] underline underline-offset-2 hover:text-white bg-transparent border-0"
+                    >
+                        Skip tips
+                    </button>
+                ) : (
+                    <>
+                        <button type="button" onClick={onSkip} className="tutorial-coach-skip absolute top-3 right-3 z-[660] px-3 py-1 border border-gray-600 bg-black/80 text-[10px] font-mono tracking-widest text-gray-300 hover:border-[#ff007f] hover:text-white">SKIP TUTORIAL</button>
+                        {stepIndex > 0 && (
+                            <button type="button" onClick={onBack} className="absolute top-3 left-3 z-[660] px-3 py-1 border border-gray-600 bg-black/80 text-[10px] font-mono tracking-widest text-gray-300 hover:border-[#0df] hover:text-white">BACK</button>
+                        )}
+                    </>
                 )}
                 <div
                     ref={coachCardRef}
@@ -14749,7 +15525,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     style={coachCardNudge ? { marginTop: `${coachCardNudge}px` } : undefined}
                 >
                     <div className="flex items-center justify-between gap-3 mb-2">
-                        <div className="font-mono text-[10px] tracking-[.35em] text-[#0df]">FIXER ON THE WIRE</div>
+                        <div className="font-mono text-[10px] tracking-[.35em] text-[#0df]">{firstHand ? 'FIRST HAND' : 'FIXER ON THE WIRE'}</div>
                         <div className="flex gap-1.5" aria-hidden>
                             {Array.from({ length: stepCount }, (_, i) => (
                                 <span key={i} className={`tutorial-progress-dot${i === stepIndex ? ' active' : ''}`} />
@@ -14757,12 +15533,18 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                         </div>
                     </div>
                     <p className="font-mono text-sm text-gray-100 leading-relaxed">{step.caption}</p>
-                    <div className={`flex gap-2 ${needsAck ? 'mt-3' : 'mt-2'}`}>
-                        {needsAck && (
-                            <button type="button" data-layout-key="tutorial-coach-ack" onClick={onAck} className="gb-tappable-label flex-1 py-2 min-h-[var(--gb-min-tap)] bg-[#c78b16] text-black font-mono text-xs font-bold tracking-wider rounded hover:bg-[#d6b85c]">COPY THAT</button>
-                        )}
-                        <button type="button" data-layout-key="tutorial-coach-dismiss" onClick={onSkip} className={`gb-tappable-label ${needsAck ? 'flex-1' : 'w-full'} py-2 min-h-[var(--gb-min-tap)] border border-gray-600 text-gray-200 font-mono text-xs tracking-wider rounded hover:border-[#ff007f] hover:text-white`}>DISMISS</button>
-                    </div>
+                    {firstHand ? (
+                        <div className="mt-3">
+                            <button type="button" data-layout-key="tutorial-coach-ack" onClick={onAck} className="gb-tappable-label w-full py-2 min-h-[var(--gb-min-tap)] bg-[#c78b16] text-black font-mono text-xs font-bold tracking-wider rounded hover:bg-[#d6b85c]">OK</button>
+                        </div>
+                    ) : (
+                        <div className={`flex gap-2 ${needsAck ? 'mt-3' : 'mt-2'}`}>
+                            {needsAck && (
+                                <button type="button" data-layout-key="tutorial-coach-ack" onClick={onAck} className="gb-tappable-label flex-1 py-2 min-h-[var(--gb-min-tap)] bg-[#c78b16] text-black font-mono text-xs font-bold tracking-wider rounded hover:bg-[#d6b85c]">COPY THAT</button>
+                            )}
+                            <button type="button" data-layout-key="tutorial-coach-dismiss" onClick={onSkip} className={`gb-tappable-label ${needsAck ? 'flex-1' : 'w-full'} py-2 min-h-[var(--gb-min-tap)] border border-gray-600 text-gray-200 font-mono text-xs tracking-wider rounded hover:border-[#ff007f] hover:text-white`}>DISMISS</button>
+                        </div>
+                    )}
                 </div>
             </div>
         );
@@ -14901,11 +15683,12 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 if (typeInterval) window.clearInterval(typeInterval);
                 window.clearTimeout(holdTimer);
             };
-        }, [beat?.src, reducedMotion]);
+        }, [beat?.src, beat?.caption, beat?.arcId, reducedMotion]);
 
         useEffect(() => {
-            if (imageFailed) finish();
-        }, [imageFailed]);
+            // Caption-only beats (no art) should still hold; only bail early when art was expected and failed.
+            if (imageFailed && beat?.src) finish();
+        }, [imageFailed, beat?.src]);
 
         if (!beat) return null;
 
@@ -16414,42 +17197,234 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         );
     };
 
+    const TITLE_ATTRACT_SETTLED = Object.freeze([6, 6, 6, 6, 6]);
+    const TITLE_HOOK_COPY = String(
+        GutterbonesStory?.getProloguePanel?.('witness')?.caption
+        || GutterbonesStory?.ARCS?.witness?.captions?.prologue
+        || '"Wrong alley. Wrong minute."'
+    ).replace(/^"|"$/g, '');
+
+    const fireMenuPressJuice = (reducedMotion) => {
+        if (!reducedMotion) {
+            try {
+                if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate(10);
+            } catch (_) { /* noop */ }
+        }
+        if (typeof AudioSystem !== 'undefined') {
+            if (typeof AudioSystem.metalClunk === 'function') AudioSystem.metalClunk();
+            else if (typeof AudioSystem.stampThunk === 'function') AudioSystem.stampThunk();
+            else if (typeof AudioSystem.paper === 'function') AudioSystem.paper();
+        }
+    };
+
+    const TitleAttractDice = ({ reducedMotion = false }) => {
+        const [faces, setFaces] = useState(() => [...TITLE_ATTRACT_SETTLED]);
+        const [tumbling, setTumbling] = useState(false);
+        useEffect(() => {
+            if (reducedMotion) {
+                setFaces([...TITLE_ATTRACT_SETTLED]);
+                setTumbling(false);
+                return undefined;
+            }
+            let cancelled = false;
+            const timers = [];
+            const later = (fn, ms) => {
+                const id = window.setTimeout(fn, ms);
+                timers.push(id);
+                return id;
+            };
+            const scrambleFaces = () => Array.from({ length: 5 }, () => 1 + Math.floor(Math.random() * 6));
+            const cycle = () => {
+                if (cancelled) return;
+                setTumbling(true);
+                let ticks = 0;
+                const tick = () => {
+                    if (cancelled) return;
+                    setFaces(scrambleFaces());
+                    ticks += 1;
+                    if (ticks < 7) later(tick, 95);
+                };
+                tick();
+                later(() => {
+                    if (cancelled) return;
+                    setFaces([...TITLE_ATTRACT_SETTLED]);
+                    setTumbling(false);
+                    later(cycle, 2400);
+                }, 900);
+            };
+            later(cycle, 700);
+            return () => {
+                cancelled = true;
+                timers.forEach((id) => window.clearTimeout(id));
+            };
+        }, [reducedMotion]);
+        const tilts = [-7, 4, -2, 6, -5];
+        return (
+            <div className="title-attract-layer" data-layout-key="title-attract-dice" aria-hidden="true">
+                {faces.map((value, i) => (
+                    <div
+                        key={`attract-die-${i}`}
+                        className={`title-attract-die${tumbling && !reducedMotion ? ' is-tumbling' : ''}`}
+                        style={{
+                            '--attract-tilt': `${tilts[i] || 0}deg`,
+                            '--attract-delay': `${i * 70}ms`
+                        }}
+                    >
+                        <img src={diceStandardFaceSrc(value)} alt="" draggable={false} decoding="async" />
+                    </div>
+                ))}
+            </div>
+        );
+    };
+
     const TitleScreen = ({
         onPlay,
+        onContinue,
         onDaily,
         onTutorial,
         onRecords,
         onSettings,
         onCredits,
-        dailyAvailable
-    }) => (
-        <div className="gb-screen relative z-30 p-[var(--gb-pad)] items-center justify-center">
-            <div className="meta-stairwell-backdrop" aria-hidden />
-            <div data-layout-key="title-screen" className="relative z-10 w-full max-w-lg max-h-full text-center flex flex-col items-center gap-3 md:gap-6 overflow-hidden">
-                <h1 data-layout-key="title-logo" className="gb-brand-title font-marker text-[#ff007f] italic animate-[flicker_4s_infinite]" style={{ fontSize: 'clamp(1.65rem, min(7.5vw, 6.5vmin), 3.5rem)' }}>
-                    {GAME_BRANDING.displayName}
-                </h1>
-                <p className="font-mono text-sm text-[#d6b85c]/90 max-w-md leading-relaxed">
-                    Neon-noir dice hustle. Pick an operator, beat the quota, carve contraband, launder the heat.
-                </p>
-                <div className="title-actions-grid font-mono text-xs sm:text-sm md:text-base tracking-widest">
-                    <button onClick={onPlay} className="w-full py-2 md:py-3 bg-[#c78b16] border-4 border-[#4a1111] text-[#121113] shadow-[0_5px_0_#4a1111] hover:bg-[#d6b85c] active:translate-y-1 active:shadow-none">PLAY</button>
-                    <button onClick={onDaily} disabled={!dailyAvailable} className={`w-full py-3 border-4 active:translate-y-0.5 ${dailyAvailable ? 'bg-[#0a1628] border-[#0df] text-[#0df] hover:bg-[#0f2038] active:shadow-none' : 'bg-[#1a1a1a] border-gray-600 text-gray-300 cursor-not-allowed'}`}>
-                        {dailyAvailable ? 'DAILY RUN' : 'DAILY DONE (UTC)'}
+        onToggleMute,
+        dailyAvailable,
+        hasSavedRun,
+        audioMuted,
+        continueHint,
+        reducedMotion = false
+    }) => {
+        const [playPressing, setPlayPressing] = useState(false);
+        const [secondaryPressKey, setSecondaryPressKey] = useState(null);
+        const armPlayPress = (e) => {
+            if (e.button != null && e.button !== 0) return;
+            setPlayPressing(true);
+            fireMenuPressJuice(reducedMotion);
+        };
+        const releasePlayPress = () => setPlayPressing(false);
+        const armSecondaryPress = (key) => (e) => {
+            if (e.button != null && e.button !== 0) return;
+            setSecondaryPressKey(key);
+            fireMenuPressJuice(reducedMotion);
+        };
+        const releaseSecondaryPress = () => setSecondaryPressKey(null);
+        const secondaryClass = (key) => (
+            `title-secondary-btn${secondaryPressKey === key ? ' title-secondary-btn--pressing' : ''}${reducedMotion ? ' title-secondary-btn--no-motion' : ''}`
+        );
+        return (
+            <div className="gb-screen relative z-30 p-[var(--gb-pad)] items-center justify-center">
+                <div className="title-alley-backdrop scene-backdrop-fade" aria-hidden />
+                <TitleAttractDice reducedMotion={reducedMotion} />
+                <div className="title-corner-actions">
+                    <button
+                        type="button"
+                        data-layout-key="title-mute"
+                        className="title-icon-btn"
+                        aria-label={audioMuted ? 'Unmute sound' : 'Mute sound'}
+                        title={audioMuted ? 'Unmute' : 'Mute'}
+                        onClick={onToggleMute}
+                    >
+                        {audioMuted ? 'MUTE' : 'SND'}
                     </button>
-                    <button onClick={onTutorial} className="w-full py-3 bg-[#2a0017] border-4 border-[#c78b16] text-[#d6b85c] hover:bg-[#3b0120] active:translate-y-0.5">TUTORIAL</button>
-                    <button onClick={onRecords} className="w-full py-3 bg-[#1a1a1a] border-4 border-[#0df]/60 text-gray-100 hover:border-[#0df] active:translate-y-0.5">RECORDS / UNLOCKS</button>
-                    <button onClick={onSettings} className="w-full py-3 bg-black/60 border-4 border-gray-600 text-gray-100 hover:border-[#0df] active:translate-y-0.5">SETTINGS</button>
-                    <button onClick={onCredits} className="w-full py-3 bg-black/40 border-4 border-gray-700 text-gray-300 hover:border-[#ff007f] active:translate-y-0.5">CREDITS</button>
+                    <button
+                        type="button"
+                        data-layout-key="title-settings"
+                        className="title-icon-btn"
+                        aria-label="Settings"
+                        title="Settings"
+                        onClick={onSettings}
+                    >
+                        SET
+                    </button>
                 </div>
-                <div className="font-mono text-xs tracking-[0.12em] text-[#d6b85c]/60">
-                    <a href="https://lukeholmes.github.io/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[32px] px-1 text-[#0df] hover:text-white underline underline-offset-4">lukeholmes.github.io</a>
-                    {' · '}
-                    <a href="https://coldforge.tech/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[32px] px-1 text-[#0df] hover:text-white underline underline-offset-4">coldforge.tech</a>
+                <div data-layout-key="title-screen" className="relative z-10 w-full max-w-lg max-h-full text-center flex flex-col items-center gap-3 md:gap-5 overflow-hidden">
+                    <h1 data-layout-key="title-logo" className="gb-brand-title font-marker text-[#ff007f] italic animate-[flicker_4s_infinite]" style={{ fontSize: 'clamp(1.65rem, min(7.5vw, 6.5vmin), 3.5rem)' }}>
+                        {GAME_BRANDING.displayName}
+                    </h1>
+                    <p data-layout-key="title-hook" className="title-hook">
+                        {TITLE_HOOK_COPY}
+                    </p>
+                    <div className="title-actions-grid w-full">
+                        <button
+                            type="button"
+                            data-layout-key="title-play"
+                            onClick={onPlay}
+                            onPointerDown={armPlayPress}
+                            onPointerUp={releasePlayPress}
+                            onPointerCancel={releasePlayPress}
+                            onPointerLeave={() => { if (playPressing) releasePlayPress(); }}
+                            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') armPlayPress(e); }}
+                            onKeyUp={(e) => { if (e.key === 'Enter' || e.key === ' ') releasePlayPress(); }}
+                            className={`title-play-cta${playPressing ? ' title-play-cta--pressing' : ''}${reducedMotion ? ' title-play-cta--no-motion' : ''}`}
+                        >
+                            <span>PLAY</span>
+                        </button>
+                        {hasSavedRun && (
+                            <button
+                                type="button"
+                                data-layout-key="title-continue"
+                                onClick={onContinue}
+                                onPointerDown={armSecondaryPress('continue')}
+                                onPointerUp={releaseSecondaryPress}
+                                onPointerCancel={releaseSecondaryPress}
+                                onPointerLeave={() => { if (secondaryPressKey === 'continue') releaseSecondaryPress(); }}
+                                className={`${secondaryClass('continue')} title-continue-btn`}
+                            >
+                                CONTINUE{continueHint ? ` · ${continueHint}` : ''}
+                            </button>
+                        )}
+                        <div className="title-secondary-row">
+                            <button
+                                type="button"
+                                data-layout-key="title-daily"
+                                onClick={onDaily}
+                                disabled={!dailyAvailable}
+                                onPointerDown={armSecondaryPress('daily')}
+                                onPointerUp={releaseSecondaryPress}
+                                onPointerCancel={releaseSecondaryPress}
+                                onPointerLeave={() => { if (secondaryPressKey === 'daily') releaseSecondaryPress(); }}
+                                className={secondaryClass('daily')}
+                            >
+                                {dailyAvailable ? 'DAILY RUN' : 'DAILY DONE'}
+                            </button>
+                            <button
+                                type="button"
+                                data-layout-key="title-howto"
+                                onClick={onTutorial}
+                                onPointerDown={armSecondaryPress('howto')}
+                                onPointerUp={releaseSecondaryPress}
+                                onPointerCancel={releaseSecondaryPress}
+                                onPointerLeave={() => { if (secondaryPressKey === 'howto') releaseSecondaryPress(); }}
+                                className={secondaryClass('howto')}
+                            >
+                                HOW TO PLAY
+                            </button>
+                            <button
+                                type="button"
+                                data-layout-key="title-records"
+                                onClick={onRecords}
+                                onPointerDown={armSecondaryPress('records')}
+                                onPointerUp={releaseSecondaryPress}
+                                onPointerCancel={releaseSecondaryPress}
+                                onPointerLeave={() => { if (secondaryPressKey === 'records') releaseSecondaryPress(); }}
+                                className={secondaryClass('records')}
+                            >
+                                RECORDS
+                            </button>
+                        </div>
+                    </div>
+                    <div className="flex flex-col items-center gap-1 mt-1">
+                        <button type="button" data-layout-key="title-credits" className="title-more-link" onClick={onCredits}>
+                            More · Credits
+                        </button>
+                        <div className="font-mono text-[10px] tracking-[0.12em] text-[#d6b85c]/45">
+                            <a href="https://lukeholmes.github.io/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[28px] px-1 text-[#d6b85c]/70 hover:text-[#f0dd9a] underline underline-offset-4">lukeholmes.github.io</a>
+                            {' · '}
+                            <a href="https://coldforge.tech/" target="_blank" rel="noopener noreferrer" className="inline-flex items-center min-h-[28px] px-1 text-[#d6b85c]/70 hover:text-[#f0dd9a] underline underline-offset-4">coldforge.tech</a>
+                        </div>
+                    </div>
                 </div>
             </div>
-        </div>
-    );
+        );
+    };
 
     const GameSettingsPanel = ({
         settings,
@@ -16782,6 +17757,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         const lastHandRecoveryWatchdogRef = useRef(null);
         const roundClearContinueQueuedRef = useRef(false);
         const [screenTransitionFast, setScreenTransitionFast] = useState(false);
+        const [screenTransitionTitlePlay, setScreenTransitionTitlePlay] = useState(false);
         const [synergyChainBanner, setSynergyChainBanner] = useState(null);
         const shopRewardGrantedRef = useRef(null);
         const e2ePendingDiceRef = useRef(null);
@@ -16871,11 +17847,15 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         const [audioSettings, setAudioSettings] = useState(() => loadSettingsState());
         const [showSettingsPanel, setShowSettingsPanel] = useState(false);
         const [showCreditsPanel, setShowCreditsPanel] = useState(false);
+        const [lineupAdvancedOpen, setLineupAdvancedOpen] = useState(false);
+        const [lineupStartPressing, setLineupStartPressing] = useState(false);
         const [showFirstRunOverlay, setShowFirstRunOverlay] = useState(false);
         const [showFirstRunTutorialChoice, setShowFirstRunTutorialChoice] = useState(false);
         const [tutorialActive, setTutorialActive] = useState(false);
+        const [guidedFirstHand, setGuidedFirstHand] = useState(false);
         const [tutorialStepIndex, setTutorialStepIndex] = useState(0);
         const tutorialActiveRef = useRef(false);
+        const guidedFirstHandRef = useRef(false);
         const tutorialStepRef = useRef(0);
         const tutorialPayoutCountRef = useRef(0);
         const [arcId, setArcId] = useState(GutterbonesStory?.DEFAULT_ARC_ID || 'witness');
@@ -16932,6 +17912,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         const alleyCritterTimerRef = useRef(null);
         const rollsSinceCritterRef = useRef(0);
         const [screenTransition, setScreenTransition] = useState(null);
+        const quickRollIdleInviteRef = useRef(false);
         const [lossExplanation, setLossExplanation] = useState(null);
         const [showSystemMenu, setShowSystemMenu] = useState(false);
         const [showHelpOverlay, setShowHelpOverlay] = useState(false);
@@ -17309,24 +18290,44 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             jobRoundBumpGuardRef.current = null;
         };
 
-        const runPhaseTransition = (nextPhase, { waitHeatMs = 0, fast = false } = {}) => {
+        const runPhaseTransition = (nextPhase, { waitHeatMs = 0, fast = false, titleGate = false, onEntered = null } = {}) => {
             const seq = ++phaseTransitionSeqRef.current;
-            const outMs = fast || screenTransitionFast ? (reducedMotion ? 80 : 90) : (reducedMotion ? 150 : 260);
-            const inMs = fast || screenTransitionFast ? (reducedMotion ? 90 : 120) : (reducedMotion ? 150 : 320);
             roundEndTransitionArmedRef.current = false;
             clearLastHandRecoveryWatchdog();
+            // Title ↔ PLAY: plain cut under reduced motion; otherwise ~400ms (180 out + 220 in).
+            if (titleGate && reducedMotion) {
+                clearTransientJuice();
+                dismissScoreOverlays(true);
+                setScreenTransition(null);
+                setScreenTransitionFast(false);
+                setScreenTransitionTitlePlay(false);
+                setPhase(nextPhase);
+                warmSceneArtForPhase(nextPhase);
+                onEntered?.();
+                return;
+            }
+            const outMs = titleGate
+                ? 180
+                : (fast || screenTransitionFast ? (reducedMotion ? 80 : 90) : (reducedMotion ? 150 : 260));
+            const inMs = titleGate
+                ? 220
+                : (fast || screenTransitionFast ? (reducedMotion ? 90 : 120) : (reducedMotion ? 150 : 320));
             if (fast) setScreenTransitionFast(true);
+            if (titleGate) setScreenTransitionTitlePlay(true);
             setScreenTransition('out');
             scheduleTimeout(() => {
                 if (seq !== phaseTransitionSeqRef.current) return;
                 clearTransientJuice();
                 dismissScoreOverlays(true);
                 setPhase(nextPhase);
+                warmSceneArtForPhase(nextPhase);
                 setScreenTransition('in');
                 scheduleTimeout(() => {
                     if (seq !== phaseTransitionSeqRef.current) return;
                     setScreenTransition(null);
                     setScreenTransitionFast(false);
+                    setScreenTransitionTitlePlay(false);
+                    onEntered?.();
                 }, inMs);
             }, outMs + (waitHeatMs || 0));
         };
@@ -17443,6 +18444,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             pendingPhaseTransitionRef.current = null;
             setScreenTransition(null);
             setScreenTransitionFast(false);
+            setScreenTransitionTitlePlay(false);
             setPhase('SHOP');
         };
 
@@ -17451,6 +18453,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 pendingPhaseTransitionRef.current = null;
                 setScreenTransition(null);
                 setScreenTransitionFast(false);
+                setScreenTransitionTitlePlay(false);
                 setPhase(nextPhase);
                 return;
             }
@@ -17994,12 +18997,22 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         }, [tutorialActive]);
 
         useEffect(() => {
+            guidedFirstHandRef.current = guidedFirstHand;
+        }, [guidedFirstHand]);
+
+        useEffect(() => {
             tutorialStepRef.current = tutorialStepIndex;
         }, [tutorialStepIndex]);
 
         const tutorialStepDef = () => (
             tutorialActive && GutterbonesTutorial
                 ? GutterbonesTutorial.stepByIndex(tutorialStepIndex)
+                : null
+        );
+
+        const firstHandStepDef = () => (
+            guidedFirstHand && GutterbonesTutorial
+                ? GutterbonesTutorial.firstHandStepByIndex(tutorialStepIndex)
                 : null
         );
 
@@ -18021,6 +19034,19 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             if (typeof window.gutterbonesTrack === 'function') window.gutterbonesTrack('tutorial_complete');
         };
 
+        const completeGuidedFirstHand = () => {
+            setGuidedFirstHand(false);
+            setTutorialStepIndex(0);
+            patchSettings({ tutorialCompleted: true });
+            if (typeof window.gutterbonesTrack === 'function') window.gutterbonesTrack('tutorial_complete');
+        };
+
+        const skipGuidedTips = () => {
+            setGuidedFirstHand(false);
+            setTutorialStepIndex(0);
+            patchSettings({ skippedTips: true, tutorialCompleted: true });
+        };
+
         const exitTutorial = () => {
             setTutorialActive(false);
             setTutorialStepIndex(0);
@@ -18040,12 +19066,24 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             bumpTutorialStep();
         };
 
+        const notifyFirstHand = (action) => {
+            if (!guidedFirstHandRef.current || !GutterbonesTutorial) return;
+            const step = GutterbonesTutorial.firstHandStepByIndex(tutorialStepRef.current);
+            if (!step || !GutterbonesTutorial.advanceForFirstHand(step, action)) return;
+            const next = tutorialStepRef.current + 1;
+            if (next >= (GutterbonesTutorial.FIRST_HAND_STEPS?.length || 0)) {
+                completeGuidedFirstHand();
+                return;
+            }
+            setTutorialStepIndex(next);
+        };
+
         const coachOverlaysSuppressed = () => (
-            !!audioSettings.skippedAlleyIntro || !!audioSettings.tutorialCompleted
+            !!audioSettings.skippedAlleyIntro || !!audioSettings.tutorialCompleted || !!audioSettings.skippedTips
         );
 
         const maybeShowContextTip = (key, settingsKey) => {
-            if (tutorialActiveRef.current || coachOverlaysSuppressed()) return;
+            if (tutorialActiveRef.current || guidedFirstHandRef.current || coachOverlaysSuppressed()) return;
             setAudioSettings((prev) => {
                 if (prev[settingsKey]) return prev;
                 const hint = MECHANIC_HINTS[key];
@@ -18081,6 +19119,14 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             if (shopIdx >= 0) setTutorialStepIndex(shopIdx);
         }, [tutorialActive, phase]);
 
+        useEffect(() => {
+            if (!guidedFirstHand || !GutterbonesTutorial) return;
+            const step = GutterbonesTutorial.firstHandStepByIndex(tutorialStepIndex);
+            if (step?.focus === 'score-sheet') {
+                setMobileScoreSheetOpen(true);
+            }
+        }, [guidedFirstHand, tutorialStepIndex]);
+
         const replayTutorialRun = () => {
             setShowHelpOverlay(false);
             setShowSystemMenu(false);
@@ -18089,7 +19135,16 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         };
 
         const wantsFirstRunTutorialChoice = () => (
-            !hasSavedRun && meta.totalRuns === 0 && !audioSettings.tutorialCompleted && !audioSettings.skippedAlleyIntro
+            !hasSavedRun && meta.totalRuns === 0 && !audioSettings.tutorialCompleted && !audioSettings.skippedAlleyIntro && !audioSettings.skippedTips
+        );
+
+        /** Brand-new PLAY: skip lineup, Street Rat, short coach tips. */
+        const wantsGuidedFirstHand = () => (
+            !hasSavedRun
+            && meta.totalRuns === 0
+            && !audioSettings.tutorialCompleted
+            && !audioSettings.skippedAlleyIntro
+            && !audioSettings.skippedTips
         );
 
         const handleOfferContract = () => {
@@ -18099,6 +19154,16 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 return;
             }
             beginContract({ tutorial: false });
+        };
+
+        const handleTitlePlay = () => {
+            if (wantsGuidedFirstHand()) {
+                setPersonaIdx(0);
+                setPersona(PERSONAS[0]);
+                beginContract({ guidedFirstHand: true });
+                return;
+            }
+            setPhase('LINEUP');
         };
 
         useEffect(() => {
@@ -18202,9 +19267,13 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         }, []);
 
         useEffect(() => {
-            preloadDiceArt();
-            preloadSceneArt();
+            preloadBootArt();
         }, []);
+
+        useEffect(() => {
+            warmSceneArtForPhase(phase);
+            if (bossIntro) warmSceneArt(['bossTurf']);
+        }, [phase, bossIntro]);
 
         useEffect(() => {
             if (meta.earlyFullSheetOptIn) return;
@@ -18490,7 +19559,8 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         }, []);
 
         const playStoryBeat = (panel, onDone) => {
-            if (!panel || !panel.src) {
+            // Caption-only panels (no art yet) still play — prologue once-per-arc needs this.
+            if (!panel || (!panel.src && !panel.caption)) {
                 onDone?.();
                 return;
             }
@@ -18505,6 +19575,17 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 onDone?.();
             };
             setStoryBeat(panel);
+        };
+
+        const markArcPrologueSeen = (id) => {
+            if (!id) return;
+            setAudioSettings((prev) => {
+                const seen = Array.isArray(prev.seenArcPrologues) ? prev.seenArcPrologues : [];
+                if (seen.includes(id)) return prev;
+                const next = { ...prev, seenArcPrologues: [...seen, id] };
+                saveSettingsState(next);
+                return next;
+            });
         };
 
         const serializeRun = (phaseOverride = phase) => ({
@@ -19127,8 +20208,8 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             persistRun(phase);
         }, [phase, runClosed, arcId, persona.id, personaIdx, round, score, target, hands, discards, pillRunBonus, gold, debt, stash, insaneContract, inventory, consumables, dice, kept, hasRolled, usedCats, handLevels, flowStreak, shopItems, shopRefreshes, gambleStake, activeWager, currentRouteEffect, nextShopTag, activeShopTag, routeModifiers, synergyState, categoryMarkedThisRound, blueprints, paths, activeBoss, selectedItem, carvingDie, swapMode, swapIdx, history, runStats, runModifierIds, runExclusiveShopIds, selectedShopPathId, dailyRunActive]);
 
-        const beginContract = ({ tutorial = false, daily = false } = {}) => {
-            const p = PERSONAS[personaIdx];
+        const beginContract = ({ tutorial = false, daily = false, guidedFirstHand: guidedHand = false } = {}) => {
+            const p = PERSONAS[guidedHand ? 0 : personaIdx];
             if (!meta.unlockedPersonaIds.includes(p.id)) return;
             setShowFirstRunTutorialChoice(false);
             setDailyShareBanner(null);
@@ -19156,6 +20237,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 runRandomRef.current = () => Math.random();
             }
             setTutorialActive(tutorial);
+            setGuidedFirstHand(!!guidedHand);
             setTutorialStepIndex(0);
             tutorialPayoutCountRef.current = 0;
             if (tutorial && GutterbonesTutorial) GutterbonesTutorial.resetRollCounter();
@@ -19178,6 +20260,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             runMetaAwardedRef.current = false;
             AudioSystem.init();
             AudioSystem.paper();
+            if (guidedHand) setPersonaIdx(0);
             setPersona(p);
             setRound(1);
             setScore(0);
@@ -19228,7 +20311,13 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             setRollingSlots(Array(5).fill(false));
             setKept([false,false,false,false,false]);
             setHistory([]);
-            setFixerLine(tutorial ? 'Tutorial round — listen to the fixer, then move.' : (arcMeta?.title ? `Story arc: ${arcMeta.title}. ${pickLine(FIXER_LINES.start)}` : pickLine(FIXER_LINES.start)));
+            setFixerLine(
+                tutorial
+                    ? 'Tutorial round — listen to the fixer, then move.'
+                    : (guidedHand
+                        ? 'First hand — the fixer will whisper the basics.'
+                        : (arcMeta?.title ? `Story arc: ${arcMeta.title}. ${pickLine(FIXER_LINES.start)}` : pickLine(FIXER_LINES.start)))
+            );
             setSoldItems([]);
             setRunExclusiveShopIds([]);
             setCarveSparks([]);
@@ -19251,25 +20340,46 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 if (meta.purchasedUpgradeIds.includes('fixer-network')) {
                     grantBlueprint(pickRandomBlueprintId());
                 }
-                setPhase('PLAY');
                 const e2eMode = typeof window !== 'undefined'
                     && new URLSearchParams(window.location.search).get('e2e') === '1';
                 if (
                     !e2eMode
                     && !tutorial
+                    && !guidedHand
                     && meta.totalRuns === 0
                     && !audioSettings.tutorialCompleted
                     && !audioSettings.skippedAlleyIntro
+                    && !audioSettings.skippedTips
                 ) {
                     setShowFirstRunOverlay(true);
+                }
+                const fromMenuGate = phase === 'TITLE' || phase === 'LINEUP' || phase === 'SAFEHOUSE';
+                // Flag before PLAY mounts so the roll-idle effect uses a short delay (not 2.5s).
+                if (fromMenuGate && !reducedMotion) {
+                    quickRollIdleInviteRef.current = true;
+                }
+                if (fromMenuGate) {
+                    runPhaseTransition('PLAY', { titleGate: true });
+                } else {
+                    setPhase('PLAY');
+                    warmSceneArtForPhase('PLAY');
                 }
             };
             if (tutorial) {
                 enterPlay();
                 return;
             }
+            const seenPrologues = Array.isArray(audioSettings.seenArcPrologues) ? audioSettings.seenArcPrologues : [];
+            const prologueAlreadySeen = seenPrologues.includes(runArcId);
+            if (prologueAlreadySeen) {
+                enterPlay();
+                return;
+            }
             const prologue = GutterbonesStory?.getProloguePanel?.(runArcId);
-            playStoryBeat(prologue, enterPlay);
+            playStoryBeat(prologue, () => {
+                markArcPrologueSeen(runArcId);
+                enterPlay();
+            });
         };
 
         const startRun = () => beginContract({ tutorial: false });
@@ -19446,10 +20556,12 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         const armRollIdleInvite = () => {
             clearRollIdleInvite();
             if (reducedMotion || phase !== 'PLAY') return;
+            const delay = quickRollIdleInviteRef.current ? 120 : 2500;
+            quickRollIdleInviteRef.current = false;
             rollIdleTimerRef.current = setTimeout(() => {
                 rollIdleTimerRef.current = null;
                 setRollIdleInvite(true);
-            }, 2500);
+            }, delay);
         };
         useEffect(() => {
             if (!rollReady || reducedMotion || rolling || swapMode) {
@@ -19867,6 +20979,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 ? runHandsRef.current
                 : hands;
             if (typeof notifyTutorial === 'function') notifyTutorial('payout');
+            if (typeof notifyFirstHand === 'function') notifyFirstHand('payout');
             if (typeof tutorialPayoutCountRef !== 'undefined') tutorialPayoutCountRef.current += 1;
             const mods = typeof runModifierIds !== 'undefined' ? runModifierIds : [];
             if (GutterbonesReplay && mods.includes('SACRIFICE_SLOT') && !modifierFlagsRef.current.sacrificeUsed) {
@@ -20466,6 +21579,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     });
                 }
                 if (typeof notifyTutorial === 'function') notifyTutorial('roll_settled');
+                if (typeof notifyFirstHand === 'function') notifyFirstHand('roll_settled');
                 if (!reducedMotion) setPayoutPostRollGen((g) => g + 1);
                 if (typeof maybeScheduleAlleyCritterAfterRoll === 'function') maybeScheduleAlleyCritterAfterRoll();
             }
@@ -20531,6 +21645,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             phaseTransitionSeqRef.current += 1;
             setScreenTransition(null);
             setScreenTransitionFast(false);
+            setScreenTransitionTitlePlay(false);
             setGambleStake(0);
             generateShop();
             shopAdvanceLockRef.current = false;
@@ -21523,6 +22638,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             phaseTransitionSeqRef.current += 1;
             setScreenTransition(null);
             setScreenTransitionFast(false);
+            setScreenTransitionTitlePlay(false);
             pendingPhaseTransitionRef.current = null;
         };
 
@@ -22956,6 +24072,31 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     setTutorialActive(true);
                     setTutorialStepIndex(1);
                     setPhase('PLAY');
+                },
+                openGuidedFirstHandCoach: (stepIndex = 0) => {
+                    const bones = Array.from({ length: 5 }, (_, i) => {
+                        const b = makeBone();
+                        b.value = [2, 2, 3, 4, 5][i] || 1;
+                        return b;
+                    });
+                    setDice(bones);
+                    setKept([false, false, false, false, false]);
+                    setRollingSlots(Array(5).fill(false));
+                    setHands(4);
+                    setDiscards(3);
+                    setScore(0);
+                    setTarget(28);
+                    setRound(1);
+                    setPersona(PERSONAS[0]);
+                    setPersonaIdx(0);
+                    setGuidedFirstHand(true);
+                    setTutorialActive(false);
+                    setTutorialStepIndex(stepIndex);
+                    setShowFirstRunOverlay(false);
+                    setStoryBeat(null);
+                    setHasRolled(stepIndex >= 1);
+                    setMobileScoreSheetOpen(stepIndex >= 3);
+                    setPhase('PLAY', { skipGuard: true });
                 },
                 openRecords: () => {
                     setPhase('LINEUP');
@@ -24546,7 +25687,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         return (
             <div className={`w-full h-[100dvh] max-h-[100dvh] bg-[#121113] text-[#d6b85c] overflow-hidden relative selection:bg-[#ff007f] selection:text-white touch-manipulation select-none ${bossKick ? 'boss-kick' : ''}`}>
                 <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,#262422_1px,transparent_1px),linear-gradient(180deg,rgba(255,0,127,0.05)_0%,rgba(0,221,255,0.05)_100%)] bg-[length:4px_4px,100%_100%] pointer-events-none z-0"></div>
-                {(phase === 'TITLE' || phase === 'LINEUP' || phase === 'SAFEHOUSE') && <div className="meta-stairwell-backdrop scene-backdrop-fade" aria-hidden />}
+                {(phase === 'LINEUP' || phase === 'SAFEHOUSE') && <div className="meta-stairwell-backdrop scene-backdrop-fade" aria-hidden />}
                 {showSettingsPanel && (
                     <GameSettingsPanel
                         settings={audioSettings}
@@ -24561,7 +25702,17 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 {phase === 'TITLE' && (
                     <TitleScreen
                         dailyAvailable={!GutterbonesReplay || GutterbonesReplay.canStartDaily(meta)}
-                        onPlay={() => setPhase('LINEUP')}
+                        hasSavedRun={hasSavedRun}
+                        audioMuted={!!audioSettings.audioMuted}
+                        reducedMotion={reducedMotion}
+                        continueHint={(() => {
+                            if (!hasSavedRun) return '';
+                            const snap = loadSavedRun();
+                            if (!snap || snap.tutorialActive) return '';
+                            return `R${snap.round || 1}`;
+                        })()}
+                        onPlay={handleTitlePlay}
+                        onContinue={() => resumeRun()}
                         onDaily={() => {
                             setPhase('LINEUP');
                             scheduleTimeout(() => beginContract({ daily: true }), 0);
@@ -24577,6 +25728,10 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                         }}
                         onSettings={() => setShowSettingsPanel(true)}
                         onCredits={() => setShowCreditsPanel(true)}
+                        onToggleMute={() => {
+                            const nextMuted = !audioSettings.audioMuted;
+                            applyAudioSettings({ ...audioSettings, audioMuted: nextMuted });
+                        }}
                     />
                 )}
                 <div className="ambient-grain"></div>
@@ -24606,6 +25761,8 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                     shopAdvanceLockRef.current = false;
                                     setShopAdvancing(false);
                                     setScreenTransition(null);
+                                    setScreenTransitionFast(false);
+                                    setScreenTransitionTitlePlay(false);
                                     setScoreOverlayCanDismiss(true);
                                     scoreOverlayEarlyDismissRef.current = true;
                                     dismissScoreOverlays(true);
@@ -24653,7 +25810,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                         }}
                     />
                 )}
-                {showFirstRunOverlay && phase === 'PLAY' && !storyBeat && !tutorialActive && !coachOverlaysSuppressed() && (
+                {showFirstRunOverlay && phase === 'PLAY' && !storyBeat && !tutorialActive && !guidedFirstHand && !coachOverlaysSuppressed() && (
                     <FirstRunOverlay
                         onDismiss={() => {
                             setShowFirstRunOverlay(false);
@@ -24673,6 +25830,17 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                         canContinue={roundClearCanContinue}
                         payout={roundClearPayout}
                         jobRound={round}
+                    />
+                )}
+                {guidedFirstHand && phase === 'PLAY' && !storyBeat && (
+                    <TutorialCoachMark
+                        mode="firstHand"
+                        step={firstHandStepDef()}
+                        stepIndex={tutorialStepIndex}
+                        stepCount={GutterbonesTutorial?.FIRST_HAND_STEPS?.length || 1}
+                        reducedMotion={reducedMotion}
+                        onAck={() => notifyFirstHand('ack')}
+                        onSkip={skipGuidedTips}
                     />
                 )}
                 {tutorialActive && !coachOverlaysSuppressed() && (phase === 'PLAY' || phase === 'SHOP') && !storyBeat && (
@@ -24860,7 +26028,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 {cinematic && <div className="cinematic-iris"></div>}
                 {cinematic === 'bust' && <div className="cinematic-siren"></div>}
 
-                <div className={`gb-app-shell${screenTransition === 'out' ? ` gb-screen-transition-out${screenTransitionFast ? ' gb-screen-transition-fast' : ''}` : screenTransition === 'in' ? ` gb-screen-transition-in${screenTransitionFast ? ' gb-screen-transition-fast' : ''}` : ''}`}>
+                <div className={`gb-app-shell${screenTransition === 'out' ? ` gb-screen-transition-out${screenTransitionTitlePlay ? ' gb-screen-transition-titleplay' : screenTransitionFast ? ' gb-screen-transition-fast' : ''}` : screenTransition === 'in' ? ` gb-screen-transition-in${screenTransitionTitlePlay ? ' gb-screen-transition-titleplay' : screenTransitionFast ? ' gb-screen-transition-fast' : ''}` : ''}`}>
                 {phase === 'LINEUP' && (
                     <div className="gb-screen relative z-20 p-[var(--gb-pad)] min-h-0">
                         <div className="shrink-0 text-center pt-0.5">
@@ -24884,70 +26052,87 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                 return (
                                     <button key={p.id} disabled={!unlocked} onClick={() => { if (!unlocked) return; AudioSystem.init(); AudioSystem.paper(); setPersonaIdx(i); }} className={`lineup-persona-card paper-card paper-lift relative bg-[#e8e6e1] text-black p-2 md:p-3 shadow-xl text-left transform transition-all ${selected ? 'rotate-0 ring-2 ring-[#ff007f] z-[2]' : i % 2 ? 'rotate-1 hover:rotate-0' : '-rotate-1 hover:rotate-0'} ${!unlocked ? 'grayscale opacity-60 cursor-not-allowed' : ''}`} style={{ '--paper-rot': selected ? '0deg' : (i % 2 ? '1deg' : '-1deg') }}>
                                         {selected && <span className="absolute top-1.5 right-1.5 z-10 border-2 border-[#be185d] text-[#be185d] bg-white/90 font-marker text-[10px] px-1.5 py-0.5 rotate-[-8deg] pointer-events-none">SELECTED</span>}
-                                        <div className="lineup-portrait bg-[#111] shadow-inner relative overflow-hidden flex items-end justify-center mb-2">
+                                        <div className="lineup-portrait bg-[#111] shadow-inner relative overflow-hidden flex items-end justify-center">
                                             <PersonaPortrait persona={p} variant="lineup" />
                                             <div className="absolute bottom-1 bg-white px-1.5 py-0.5 border border-black font-mono text-black text-[9px] font-bold truncate max-w-[95%]">N.Y.P.D. - {p.alias}</div>
                                         </div>
-                                        <div className="font-marker text-base md:text-lg leading-tight">{p.name}</div>
-                                        <div className="font-mono text-[9px] mt-1">Cash ${p.cash} · Pills {p.pills} · Plays {p.plays}</div>
-                                        <p className="text-[9px] mt-1 italic line-clamp-2 leading-snug">{p.quirk}</p>
+                                        <div className="lineup-card-copy">
+                                            <div className="font-marker text-base md:text-lg leading-tight">{p.name}</div>
+                                            <div className="font-mono text-[9px] mt-1">Cash ${p.cash} · Pills {p.pills} · Plays {p.plays}</div>
+                                            <p className="text-[9px] mt-1 italic line-clamp-2 leading-snug">{p.quirk}</p>
+                                        </div>
                                         {!unlocked && <div className="absolute inset-0 bg-black/75 text-gray-100 flex flex-col items-center justify-center p-2 text-center font-mono"><div className="text-[#ff007f] font-bold mb-1 tracking-widest text-xs">LOCKED</div><div className="text-[9px] text-[#d6b85c]">Safehouse · {unlock ? `$${unlock.cost}` : 'Unknown'}</div></div>}
                                     </button>
                                 );
                             })}
                         </div>
-                        <div data-layout-key="lineup-insane-contract" className={`shrink-0 w-full border rounded-lg px-2 py-1.5 md:px-3 md:py-2 ${insaneContract ? 'border-[#ff007f] bg-[#2a0017]/70' : 'border-gray-700 bg-black/40'}`}>
-                            <div className="flex items-center justify-between gap-2">
-                                <div className="min-w-0">
-                                    <div className="font-marker text-sm md:text-lg italic text-[#ff007f] leading-none">INSANE CONTRACT</div>
-                                    <div className="font-mono text-[9px] text-gray-300 truncate">Hardcore terms — optional.</div>
-                                </div>
-                                <button type="button" onClick={() => setInsaneContract(v => !v)} className={`shrink-0 min-h-[44px] px-3 py-1 border-2 font-mono text-[10px] tracking-wider ${insaneContract ? 'border-[#ff007f] bg-[#ff007f] text-black' : 'border-gray-600 bg-black/50 text-gray-200 hover:border-[#ff007f]'}`}>
-                                    {insaneContract ? 'ON' : 'OFF'}
-                                </button>
-                            </div>
-                            {insaneContract && (
-                                <div className="mt-1.5 flex flex-wrap gap-1 text-[9px] font-mono text-gray-200">
-                                    {INSANE_CONTRACT_RULES.slice(0, 4).map((rule) => (
-                                        <span key={rule} className="border border-gray-700 rounded px-1.5 py-0.5 bg-black/35">{rule}</span>
-                                    ))}
+                        <div data-layout-key="lineup-advanced" className="lineup-advanced shrink-0 mt-1">
+                            <button
+                                type="button"
+                                data-layout-key="lineup-advanced-toggle"
+                                className="lineup-advanced-toggle"
+                                aria-expanded={lineupAdvancedOpen}
+                                onClick={() => setLineupAdvancedOpen((v) => !v)}
+                            >
+                                <span>Advanced</span>
+                                <span aria-hidden>{lineupAdvancedOpen ? '▾' : '▸'}</span>
+                            </button>
+                            {lineupAdvancedOpen && (
+                                <div className="lineup-advanced-body" data-layout-key="lineup-advanced-body">
+                                    <div data-layout-key="lineup-insane-contract" className={`w-full border rounded-lg px-2 py-1.5 md:px-3 md:py-2 ${insaneContract ? 'border-[#ff007f] bg-[#2a0017]/70' : 'border-gray-700 bg-black/40'}`}>
+                                        <div className="flex items-center justify-between gap-2">
+                                            <div className="min-w-0">
+                                                <div className="font-marker text-sm md:text-lg italic text-[#ff007f] leading-none">INSANE CONTRACT</div>
+                                                <div className="font-mono text-[9px] text-gray-300 truncate">Hardcore terms — optional.</div>
+                                            </div>
+                                            <button type="button" onClick={() => setInsaneContract(v => !v)} className={`shrink-0 min-h-[44px] px-3 py-1 border-2 font-mono text-[10px] tracking-wider ${insaneContract ? 'border-[#ff007f] bg-[#ff007f] text-black' : 'border-gray-600 bg-black/50 text-gray-200 hover:border-[#ff007f]'}`}>
+                                                {insaneContract ? 'ON' : 'OFF'}
+                                            </button>
+                                        </div>
+                                        {insaneContract && (
+                                            <div className="mt-1.5 flex flex-wrap gap-1 text-[9px] font-mono text-gray-200">
+                                                {INSANE_CONTRACT_RULES.slice(0, 4).map((rule) => (
+                                                    <span key={rule} className="border border-gray-700 rounded px-1.5 py-0.5 bg-black/35">{rule}</span>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </div>
+                                    <div data-layout-key="lineup-full-sheet-opt" className={`w-full border rounded-lg px-2 py-1.5 md:px-3 md:py-2 ${meta.earlyFullSheetOptIn ? 'border-[#0df]/60 bg-cyan-950/25' : 'border-gray-700 bg-black/40'}`}>
+                                        <label className="flex items-start sm:items-center gap-2 cursor-pointer min-h-[44px] py-1">
+                                            <span className="relative shrink-0 flex items-center justify-center w-11 h-11 min-w-[44px] min-h-[44px]">
+                                                <input
+                                                    type="checkbox"
+                                                    data-layout-key="lineup-full-sheet-checkbox"
+                                                    checked={!!meta.earlyFullSheetOptIn}
+                                                    onChange={(e) => {
+                                                        const on = e.target.checked;
+                                                        AudioSystem.init();
+                                                        AudioSystem.paper();
+                                                        updateMeta((m) => ({ ...m, earlyFullSheetOptIn: on }));
+                                                    }}
+                                                    className="absolute inset-0 w-full h-full m-0 opacity-0 cursor-pointer"
+                                                />
+                                                <span
+                                                    aria-hidden
+                                                    className={`pointer-events-none flex items-center justify-center w-5 h-5 border-2 rounded-sm ${meta.earlyFullSheetOptIn ? 'border-[#0df] bg-[#0df]/25' : 'border-gray-500 bg-black/40'}`}
+                                                >
+                                                    {meta.earlyFullSheetOptIn && <span className="text-[#0df] text-xs leading-none">✓</span>}
+                                                </span>
+                                            </span>
+                                            <span className="font-mono text-[11px] md:text-xs text-gray-100 leading-snug select-none">
+                                                I know Yahtzee — show full payout sheet
+                                            </span>
+                                        </label>
+                                        <p className="font-mono text-[9px] text-gray-400 pl-8 sm:pl-8 leading-snug">
+                                            All 13 Matchbook rows from run one. Off keeps the gentle unlock for new hustlers.
+                                        </p>
+                                    </div>
                                 </div>
                             )}
                         </div>
-                        <div data-layout-key="lineup-full-sheet-opt" className={`shrink-0 w-full border rounded-lg px-2 py-1.5 md:px-3 md:py-2 mt-1 ${meta.earlyFullSheetOptIn ? 'border-[#0df]/60 bg-cyan-950/25' : 'border-gray-700 bg-black/40'}`}>
-                            <label className="flex items-start sm:items-center gap-2 cursor-pointer min-h-[44px] py-1">
-                                <span className="relative shrink-0 flex items-center justify-center w-11 h-11 min-w-[44px] min-h-[44px]">
-                                    <input
-                                        type="checkbox"
-                                        data-layout-key="lineup-full-sheet-checkbox"
-                                        checked={!!meta.earlyFullSheetOptIn}
-                                        onChange={(e) => {
-                                            const on = e.target.checked;
-                                            AudioSystem.init();
-                                            AudioSystem.paper();
-                                            updateMeta((m) => ({ ...m, earlyFullSheetOptIn: on }));
-                                        }}
-                                        className="absolute inset-0 w-full h-full m-0 opacity-0 cursor-pointer"
-                                    />
-                                    <span
-                                        aria-hidden
-                                        className={`pointer-events-none flex items-center justify-center w-5 h-5 border-2 rounded-sm ${meta.earlyFullSheetOptIn ? 'border-[#0df] bg-[#0df]/25' : 'border-gray-500 bg-black/40'}`}
-                                    >
-                                        {meta.earlyFullSheetOptIn && <span className="text-[#0df] text-xs leading-none">✓</span>}
-                                    </span>
-                                </span>
-                                <span className="font-mono text-[11px] md:text-xs text-gray-100 leading-snug select-none">
-                                    I know Yahtzee — show full payout sheet
-                                </span>
-                            </label>
-                            <p className="font-mono text-[9px] text-gray-400 pl-8 sm:pl-8 leading-snug">
-                                All 13 Matchbook rows from run one. Off keeps the gentle unlock for new hustlers.
-                            </p>
                         </div>
-                        </div>
-                        <div className="shrink-0 w-full max-w-6xl mx-auto pt-1 pb-0.5">
-                        <div className="flex flex-col sm:flex-row flex-wrap gap-1.5 justify-center">
-                            <div className="lineup-actions-slot w-full sm:w-auto flex flex-col items-center justify-center">
+                        <div className="shrink-0 w-full max-w-6xl mx-auto pt-1 pb-0.5 flex flex-col items-center gap-1.5">
+                            <div className="lineup-actions-slot w-full flex flex-col items-center justify-center">
                                 <button data-layout-key="lineup-resume" onClick={resumeRun} disabled={!hasSavedRun} className={`w-full sm:w-auto px-3 py-1.5 md:px-6 md:py-3 border-4 text-xs md:text-lg font-mono tracking-widest transition-all ${hasSavedRun ? 'bg-[#0df] border-[#064b52] text-black shadow-[0_5px_0_#064b52] hover:bg-cyan-200 active:translate-y-1 active:shadow-none' : 'invisible pointer-events-none border-transparent bg-transparent shadow-none h-0 p-0 border-0'}`} aria-hidden={!hasSavedRun}>
                                     RESUME SAVED RUN
                                 </button>
@@ -24958,27 +26143,29 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                     return <div className="font-mono text-[9px] text-[#0df]/90 mt-0.5 text-center">{op} · Round {snap.round || 1} · {snap.phase || 'PLAY'}</div>;
                                 })()}
                             </div>
-                            <button onClick={handleOfferContract} disabled={!selectedPersonaUnlocked} className="px-4 py-1.5 md:px-8 md:py-3 bg-[#c78b16] border-4 border-[#4a1111] text-[#121113] text-xs md:text-xl font-mono tracking-widest shadow-[0_5px_0_#4a1111] hover:bg-[#d6b85c] active:translate-y-1 active:shadow-none transition-all disabled:grayscale disabled:opacity-50">NEW RUN</button>
-                            {(audioSettings.tutorialCompleted || meta.totalRuns > 0) && (
-                                <button onClick={() => beginContract({ tutorial: true })} className="px-4 py-2 md:px-8 md:py-4 bg-[#2a0017] border-4 border-[#c78b16] text-[#d6b85c] text-sm md:text-xl font-mono tracking-widest hover:bg-[#3b0120] transition-all">LEARN THE HUSTLE</button>
-                            )}
                             <button
-                                onClick={() => beginContract({ daily: true })}
-                                disabled={GutterbonesReplay && !GutterbonesReplay.canStartDaily(meta)}
-                                className={`px-4 py-2 md:px-8 md:py-4 border-4 text-sm md:text-xl font-mono tracking-widest transition-all ${GutterbonesReplay && !GutterbonesReplay.canStartDaily(meta) ? 'bg-[#1a1a1a] border-gray-600 text-gray-500 cursor-not-allowed' : 'bg-[#0a1628] border-[#0df] text-[#0df] hover:bg-[#0f2038]'}`}
+                                type="button"
+                                data-layout-key="lineup-start"
+                                onClick={handleOfferContract}
+                                disabled={!selectedPersonaUnlocked}
+                                onPointerDown={(e) => {
+                                    if (e.button != null && e.button !== 0) return;
+                                    if (!selectedPersonaUnlocked) return;
+                                    setLineupStartPressing(true);
+                                    fireMenuPressJuice(reducedMotion);
+                                }}
+                                onPointerUp={() => setLineupStartPressing(false)}
+                                onPointerCancel={() => setLineupStartPressing(false)}
+                                onPointerLeave={() => { if (lineupStartPressing) setLineupStartPressing(false); }}
+                                className={`lineup-start-cta${lineupStartPressing ? ' lineup-start-cta--pressing' : ''}${reducedMotion ? ' title-play-cta--no-motion' : ''}`}
                             >
-                                {GutterbonesReplay && !GutterbonesReplay.canStartDaily(meta) ? 'DAILY DONE (UTC)' : 'DAILY RUN'}
+                                <span>START</span>
                             </button>
-                            <button onClick={() => { updateMeta((m) => ({ ...m, recordsViews: (m.recordsViews || 0) + 1 })); setShowRecordsPanel(true); }} className="px-4 py-2 md:px-8 md:py-4 bg-[#1a1a1a] border-4 border-[#0df]/60 text-gray-200 text-sm md:text-xl font-mono tracking-widest hover:border-[#0df] transition-all">RECORDS</button>
-                            <button onClick={() => { setLoreTab('personas'); setShowLorePanel(true); }} className="px-4 py-2 md:px-8 md:py-4 bg-[#2a0017] border-4 border-[#7a003d] text-[#ff9fcf] text-sm md:text-2xl font-mono tracking-widest hover:bg-[#3b0120] transition-all">CASE FILES</button>
-                            <button onClick={() => setPhase('SAFEHOUSE')} className="px-4 py-2 md:px-8 md:py-4 bg-[#1a1a1a] border-4 border-[#c78b16] text-[#d6b85c] text-sm md:text-2xl font-mono tracking-widest hover:bg-[#2a2114] transition-all">SAFEHOUSE</button>
-                            <button onClick={() => setShowSettingsPanel(true)} className="px-4 py-2 md:px-6 md:py-4 bg-black/50 border-4 border-gray-600 text-gray-200 text-sm md:text-lg font-mono tracking-widest hover:border-[#0df] transition-all">SETTINGS</button>
-                            <button onClick={() => setPhase('TITLE')} className="px-4 py-2 md:px-6 md:py-4 bg-black/40 border-4 border-gray-700 text-gray-400 text-sm md:text-lg font-mono tracking-widest hover:border-[#ff007f] transition-all">TITLE</button>
-                        </div>
-                        <div className="mt-2 font-mono text-[9px] tracking-[0.18em] text-[#d6b85c]/70 text-center">
-                            Website &amp; contact:{' '}
-                            <a href="https://lukeholmes.github.io/" target="_blank" rel="noopener noreferrer" className="text-[#0df] hover:text-white underline decoration-[#0df]/50 underline-offset-4">lukeholmes.github.io</a>
-                        </div>
+                            <div className="lineup-meta-links">
+                                <button type="button" data-layout-key="lineup-case-files" className="lineup-meta-link" onClick={() => { setLoreTab('personas'); setShowLorePanel(true); }}>CASE FILES</button>
+                                <button type="button" data-layout-key="lineup-safehouse" className="lineup-meta-link" onClick={() => setPhase('SAFEHOUSE')}>SAFEHOUSE</button>
+                                <button type="button" data-layout-key="lineup-back-title" className="lineup-meta-link" onClick={() => runPhaseTransition('TITLE', { titleGate: true })}>Back to title</button>
+                            </div>
                         </div>
                     </div>
                 )}
@@ -25404,6 +26591,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                                             return n;
                                                         });
                                                         if (typeof notifyTutorial === 'function') notifyTutorial('hold_toggle');
+                                                        if (typeof notifyFirstHand === 'function') notifyFirstHand('hold_toggle');
                                                     }
                                                 }}
                                             />
@@ -26270,3 +27458,5 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
     const root = ReactDOM.createRoot(document.getElementById('root-gutterbones'));
     root.render(<App />);
 </script>
+</body>
+</html>

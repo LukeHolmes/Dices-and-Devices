@@ -217,7 +217,7 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
         const c = U.map((n, k) => (n.includes("N.Y.P.D.") ? k : -1)).filter((x) => x >= 0);
         if (c.length) return c[Math.floor(rng() * c.length)];
       }
-      return find("NEW RUN");
+      return find("START", "NEW RUN");
     }
     if (ph === "RAP_SHEET" || ph === "VICTORY") return null;
     let k = find("CONTINUE", "NEXT", "GOT IT", "DISMISS");

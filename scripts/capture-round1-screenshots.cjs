@@ -42,7 +42,8 @@ async function main() {
     await page.locator('button:has-text("PLAY")').first().click({ force: true, timeout: 5000 });
     await page.waitForTimeout(800);
     await page.screenshot({ path: path.join(OUT, `round1-lineup-${vp.name}.png`) });
-    await page.locator('button:has-text("NEW RUN")').first().click({ force: true });
+    const start = page.locator('[data-layout-key="lineup-start"], button:has-text("START"), button:has-text("NEW RUN")').first();
+    await start.click({ force: true });
     await page.waitForTimeout(1500);
     try {
       await page.locator('button:has-text("SKIP")').first().click({ force: true, timeout: 2000 });

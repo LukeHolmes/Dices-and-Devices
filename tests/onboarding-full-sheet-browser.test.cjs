@@ -59,6 +59,8 @@ test("e2e — full sheet checkbox visible on lineup (fresh profile)", async () =
   try {
     await page.setViewportSize({ width: 1280, height: 690 });
     await freshLineup(page);
+    await page.locator('[data-layout-key="lineup-advanced-toggle"]').click();
+    await page.waitForSelector('[data-layout-key="lineup-full-sheet-opt"]', { timeout: 5_000 });
     const box = await page.locator('[data-layout-key="lineup-full-sheet-opt"]').boundingBox();
     assert.ok(box && box.height >= 44, `checkbox row height ${box?.height}`);
     const checked = await page.locator('[data-layout-key="lineup-full-sheet-checkbox"]').isChecked();
@@ -74,6 +76,8 @@ test("e2e — ticking full sheet unlocks gated payout rows on run 0", async () =
   try {
     await page.setViewportSize({ width: 1280, height: 690 });
     await freshLineup(page);
+    await page.locator('[data-layout-key="lineup-advanced-toggle"]').click();
+    await page.waitForSelector('[data-layout-key="lineup-full-sheet-checkbox"]', { timeout: 5_000 });
     await page.locator('[data-layout-key="lineup-full-sheet-checkbox"]').click({ force: true });
     const seeded = await page.evaluate(() => window.__GB_LAYOUT_AUDIT__.seedPlayBlood6());
     assert.equal(seeded, true);
