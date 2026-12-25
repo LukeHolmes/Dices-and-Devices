@@ -1,4 +1,14 @@
 async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFallbacks, traceSteps }) {
+  // PROV-01: seed 0 is legal; only unusable input falls back to 1. Inlined because this
+  // file is serialised into the page and cannot require a module.
+  const normaliseSeed = (value) => {
+    if (value === null || value === undefined || value === "") return 1;
+    const n = Number(value);
+    if (!Number.isFinite(n)) return 1;
+    const i = Math.trunc(n);
+    if (i < 0 || i > 0xffffffff) return 1;
+    return i >>> 0;
+  };
   const awaitClock = Boolean(window.__GB_SIM_AWAIT_CLOCK__);
   const stepTrace = window.__GB_SIM_STEP_TRACE__ || (window.__GB_SIM_STEP_TRACE__ = []);
   const tracingSteps = Boolean(traceSteps) || Array.isArray(window.__GB_SIM_STEP_TRACE__);
@@ -35,18 +45,37 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
     }
     return false;
   };
+  const playLocksSnapshot = () => {
+    const locks = window.__GB_E2E__?.getPlayLocks?.();
+    return locks
+      ? {
+          rolling: !!locks.rolling,
+          rollLocked: !!locks.rollLocked,
+          payoutInputLock: !!locks.payoutInputLock,
+          hasRolled: !!locks.hasRolled,
+        }
+      : null;
+  };
+  const playTransitionPending = () => {
+    const locks = playLocksSnapshot();
+    if (locks?.rolling || locks?.rollLocked || locks?.payoutInputLock) return true;
+    const dbg = window.__GB_E2E__?.debugStuck?.();
+    if (dbg?.pendingFinalize) return true;
+    const st = window.__GB_E2E__?.getState?.();
+    if (st?.roundClearVisible) return true;
+    if (
+      document.querySelector('[data-layout-key="score-breakdown-overlay"]')
+      || document.querySelector('[data-layout-key="score-resolution-overlay"]')
+    ) return true;
+    return false;
+  };
   const waitPlayUnlocked = async () => {
-    if (!seededBuilder) return;
-    await spinUntil(() => {
-      const locks = window.__GB_E2E__?.getPlayLocks?.();
-      return !locks?.rolling && !locks?.rollLocked;
-    }, 320);
+    if (!seededBuilder && !awaitClock) return;
+    await spinUntil(() => !playTransitionPending(), 480);
   };
   const harnessQuiescent = () => {
     if (window.__GB_SIM_CLOCK_RESOLVE__) return false;
-    const locks = window.__GB_E2E__?.getPlayLocks?.();
-    if (locks?.rolling || locks?.rollLocked) return false;
-    return true;
+    return !playTransitionPending();
   };
   const awaitHarnessQuiescence = async () => {
     if (!awaitClock) return;
@@ -58,6 +87,52 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
       return c.phase === s.phase;
     }, 96);
     await yieldClock(16);
+  };
+
+  /**
+   * Decision transaction (2026-12-11, step 4).
+   *
+   * Root cause of the 32/95 divergence: the bot decided while a scheduled phase transition
+   * (the round-clear gamble offer) was still in flight. Whether the next poll observed PLAY or
+   * GAMBLE depended on how far the virtual clock had advanced, so the same canonical state
+   * produced different accepted actions.
+   *
+   * Settle rule: the canonical state hash AND phase must be unchanged across consecutive
+   * clock ticks, with no pending clock callback, before a decision may be taken. No fixed sleep.
+   */
+  const profile = (window.__GB_SIM_PROFILE__ = window.__GB_SIM_PROFILE__ || {
+    settleIters: 0,
+    settleCaps: 0,
+    settleCalls: 0,
+    staleRejections: 0,
+    steps: 0,
+    pumpEvaluations: 0,
+    clockAdvances: 0,
+    clockDrains: 0,
+  });
+  const reportSteps = (loopStep) => (tracingSteps ? stepTrace.length : loopStep);
+
+  const settleForDecision = async () => {
+    if (!awaitClock) {
+      await spinUntil(harnessQuiescent, 240);
+      return;
+    }
+    profile.settleCalls += 1;
+    let prev = null;
+    let stable = 0;
+    for (let i = 0; i < 120; i += 1) {
+      profile.settleIters += 1;
+      const c = canonicalState();
+      const sig = `${hashCanonical(c)}|${c?.phase ?? ""}|${c?.score ?? ""}|${c?.hands ?? ""}`;
+      if (sig === prev) stable += 1;
+      else { stable = 0; prev = sig; }
+      if (stable >= 4 && harnessQuiescent()) return;
+      await yieldClock(16);
+    }
+    profile.settleCaps += 1;
+    if (awaitClock) {
+      await spinUntil(() => harnessQuiescent(), 96);
+    }
   };
 
   const mergeSimState = (raw, canonical) => {
@@ -83,7 +158,7 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   };
-  const rng = mulberry32((Number(seed) || 1) >>> 0);
+  const rng = mulberry32(normaliseSeed(seed));
 
   if (typeof window.__GB_SIM_APPLY_BASE_STORAGE__ === "function") {
     window.__GB_SIM_APPLY_BASE_STORAGE__();
@@ -155,8 +230,38 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
   };
 
   let traceEntry = null;
+  const bossIntroUp = () =>
+    !!(document.querySelector('[data-layout-key="boss-intro-overlay"]')
+      || window.__GB_E2E__?.isBossIntroVisible?.());
+
+  const transitionProbe = () => {
+    const dbg = window.__GB_E2E__?.debugStuck?.();
+    return {
+      playLocks: playLocksSnapshot(),
+      pendingClock: Boolean(window.__GB_SIM_CLOCK_RESOLVE__),
+      pendingFinalize: dbg?.pendingFinalize ?? null,
+      roundClearVisible: !!(window.__GB_E2E__?.getState?.()?.roundClearVisible),
+      overlays: {
+        scoreBreakdown: !!document.querySelector('[data-layout-key="score-breakdown-overlay"]'),
+        scoreResolution: !!document.querySelector('[data-layout-key="score-resolution-overlay"]'),
+        payoutRain: !!document.querySelector(".gb-payout-rain"),
+        bossIntro: bossIntroUp(),
+      },
+      settleIters: profile.settleIters,
+      settleCalls: profile.settleCalls,
+    };
+  };
+
+  const abandonStepTrace = () => {
+    if (!tracingSteps) return;
+    if (traceEntry) stepTrace.pop();
+    traceEntry = null;
+    profile.steps = Math.max(0, (profile.steps || 1) - 1);
+  };
+
   const openStepTrace = (snap, step) => {
     if (!tracingSteps) return;
+    const probe = transitionProbe();
     traceEntry = {
       step,
       stateHash: hashCanonical(snap.canonical),
@@ -171,6 +276,13 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
       rngDraws: window.__GB_SIM_RNG_DRAW_COUNT__ || 0,
       cosmeticRngDraws: window.__GB_SIM_COSMETIC_DRAW_COUNT__ || 0,
       lastGameDrawSite: window.__GB_SIM_LAST_GAME_DRAW_SITE__ || null,
+      ...probe,
+      // Decision-input capture (WP2, 2026-12-11): the exact candidate set the policy saw.
+      // Two runs of the same seed must present the same candidates here before any
+      // divergence downstream can be called a rules effect.
+      candidateCount: snap.btn.length,
+      candidates: snap.btn.map((b) => `${b.lk}|${b.t}`),
+      btnKeys: snap.btn.map((b) => b.lk),
     };
     stepTrace.push(traceEntry);
   };
@@ -186,10 +298,6 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
   };
 
   const isCatRow = (b) => /\bLV\d/i.test(b.t) || (b.lk && b.lk.startsWith("payout-row-") && b.pr && b.pr !== "more");
-
-  const bossIntroUp = () =>
-    !!(document.querySelector('[data-layout-key="boss-intro-overlay"]')
-      || window.__GB_E2E__?.isBossIntroVisible?.());
 
   const chooseInner = (btn, ph, st) => {
     const U = btn.map((b) => b.t.toUpperCase());
@@ -430,7 +538,15 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
     await pause(120);
     window.__GB_E2E__.skipIntroOverlays?.();
   } catch (e) {
-    return { stuck: true, reason: "boot_failed", detail: String(e), seed, strategy, steps: 0, maxRound: 1 };
+    return {
+      stuck: true,
+      reason: "boot_failed",
+      detail: String((e && (e.stack || e.message)) || e).slice(0, 900),
+      seed,
+      strategy,
+      steps: 0,
+      maxRound: 1,
+    };
   }
   if (awaitClock) {
     if (typeof window.__GB_SIM_RESET_COSMETIC_STREAM__ === "function") {
@@ -443,15 +559,18 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
 
   let lastPhaseForClock = null;
   for (let step = 0; step < maxSteps; step++) {
-    await awaitHarnessQuiescence();
+    await settleForDecision();
     const snap = takeSnapshot();
+    const decisionHash = hashCanonical(snap.canonical);
+    let dispatchedThisStep = false;
+    profile.steps += 1;
     const st = mergeSimState(snap.st, snap.canonical);
     const btn = snap.btn;
     const ph = (st && st.phase) || snap.canonical?.phase || "?";
     const syncRound = snap.canonical?.round ?? st?.round;
     if (ph && ph !== "?") window.__GB_SIM_PHASE__ = ph;
     if (syncRound != null) window.__GB_SIM_ROUND__ = syncRound;
-    openStepTrace(snap, step);
+    openStepTrace(snap, stepTrace.length);
     let stepAction = "pending";
     const tagStep = (label) => {
       stepAction = label;
@@ -473,7 +592,7 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
         phase: ph,
         seed,
         strategy,
-        steps: step,
+        steps: reportSteps(step),
       };
     }
     if (st && st.round != null) lastRound = st.round;
@@ -486,7 +605,7 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
         phase: ph,
         seed,
         strategy,
-        steps: step + 1,
+        steps: reportSteps(step + 1),
       };
     }
 
@@ -513,7 +632,8 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
 
     if (st?.roundClearVisible) {
       window.__GB_E2E__?.finishRoundClear?.();
-      await pause(120);
+      await waitPlayUnlocked();
+      abandonStepTrace();
       continue;
     }
 
@@ -521,13 +641,15 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
       const boundary = window.__GB_SIM_TELEM__?.roundEvents?.findLast((e) =>
         e.kind === "round_cleared" || e.kind === "round_play_start");
       if (ph === "SHOP" && boundary?.kind === "round_play_start" && boundary.round === st.round) {
-        await pause(90);
+        await waitPlayUnlocked();
+        abandonStepTrace();
         continue;
       }
       if (ph === "PLAY" && (boundary?.kind === "round_cleared" || window.__GB_E2E__.debugStuck?.().pendingFinalize)) {
         window.__GB_E2E__.dismissOverlays?.();
         window.__GB_E2E__.skipIntroOverlays?.();
-        await pause(100);
+        await waitPlayUnlocked();
+        abandonStepTrace();
         continue;
       }
     }
@@ -587,10 +709,19 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
     if (started && ph === "PLAY" && st && st.hands === 0 && st.score >= st.target) {
       window.__GB_E2E__?.advanceRunPhase?.();
       window.__GB_E2E__?.dismissOverlays?.();
-      await pause(120);
+      await waitPlayUnlocked();
+      abandonStepTrace();
       continue;
     }
     if (started && ph === "PLAY" && st && st.hands === 0 && st.score < st.target) {
+      if (seededBuilder || awaitClock) {
+        await spinUntil(() => {
+          const p = window.__GB_E2E__?.getState?.()?.phase;
+          return p === "RAP_SHEET" || p === "VICTORY";
+        }, 480);
+        abandonStepTrace();
+        continue;
+      }
       window.__GB_E2E__.recoverLastHand?.();
       window.__GB_E2E__.dismissOverlays?.();
       await pause(160);
@@ -623,7 +754,7 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
           phase: ph,
           seed,
           strategy,
-          steps: step,
+          steps: reportSteps(step),
         };
       }
       stuck = 0;
@@ -642,9 +773,9 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
       ) {
         window.__GB_E2E__?.dismissOverlays?.();
       }
-      const locks = window.__GB_E2E__?.getPlayLocks?.();
-      if (locks?.rolling || locks?.rollLocked) {
+      if (playTransitionPending()) {
         await waitPlayUnlocked();
+        abandonStepTrace();
         continue;
       }
       if (!window.__GB_E2E__?.getHasRolled?.()) {
@@ -683,7 +814,8 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
         continue;
       }
       if (bossIntroUp()) {
-        await pause(60);
+        await waitPlayUnlocked();
+        abandonStepTrace();
         continue;
       }
     }
@@ -695,7 +827,20 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
       const b = document.querySelector('[data-pt="' + pick + '"]');
       if (b) b.click();
     }
-    if (pick != null) tagStep(`click:${btn[pick]?.lk || pick}:${btn[pick]?.t || ""}`);
+    if (pick != null) {
+      // Stale-snapshot rejection: if the authoritative state moved while the policy was
+      // evaluating, this decision is discarded instead of dispatched against old input.
+      const currentHash = hashCanonical(canonicalState());
+      if (currentHash !== decisionHash) {
+        profile.staleRejections += 1;
+        tagStep("stale_snapshot_rejected");
+        pick = null;
+      }
+    }
+    if (pick != null && !dispatchedThisStep) {
+      dispatchedThisStep = true;
+      tagStep(`click:${btn[pick]?.lk || pick}:${btn[pick]?.t || ""}`);
+    }
     else tagStep(ph === "PLAY" ? "e2e:play_fallback" : "noop");
     if (seededBuilder) await spin(16);
     else await pause(strategy === "rapid" ? 25 : strategy === "greedy" ? 45 : 32);
@@ -719,7 +864,7 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
       phase: afterForfeit.phase,
       seed,
       strategy,
-      steps: maxSteps,
+      steps: reportSteps(maxSteps),
       detail: "budget_cap_forfeit_victory_escape",
       preForfeitPhase: preForfeit?.phase,
     };
@@ -734,7 +879,7 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
       phase: afterForfeit.phase,
       seed,
       strategy,
-      steps: maxSteps,
+      steps: reportSteps(maxSteps),
       detail: "budget_cap_forfeit_rap_sheet",
       preForfeitPhase: preForfeit?.phase,
     };
@@ -751,7 +896,7 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
     phase: final.phase,
     seed,
     strategy,
-    steps: maxSteps,
+    steps: reportSteps(maxSteps),
     preForfeitPhase: preForfeit?.phase,
   };
 }
