@@ -477,7 +477,7 @@ test("HUD polish — status bar, roll pips, warrant, contextual controls", async
     const shuffle = await page.evaluate(() => window.__GB_LAYOUT_AUDIT__.shuffleControlDisplayed());
     const rollBtn = await page.evaluate(() => window.__GB_LAYOUT_AUDIT__.rollControlDisplayed());
     assert.equal(shuffle, false, "shuffle should hide when score-ready");
-    assert.equal(rollBtn, false, "roll should hide when score-ready");
+    assert.equal(rollBtn, true, "roll stays visible when score-ready (primary ROLL 'EM)");
     const scoreLabel = await page.locator(".mobile-score-sheet-open").textContent();
     assert.match(scoreLabel || "", /SCORE NOW/i);
     const spent = await page.evaluate(() => window.__GB_LAYOUT_AUDIT__.spentProgramCount());

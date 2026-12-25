@@ -1,5 +1,7 @@
 "use strict";
 
+const { normaliseSeed } = require("./measurement-provenance.cjs");
+
 const SIM_VIRTUAL_STEP_MS = Number(process.env.SIM_VIRTUAL_STEP_MS || 16);
 
 function clockModeActive() {
@@ -16,6 +18,8 @@ async function ensurePlaywrightClock(context) {
 
 async function drainClockCallbacks(page) {
   await page.evaluate(() => {
+    const prof = window.__GB_SIM_PROFILE__;
+    if (prof) prof.clockDrains = (prof.clockDrains || 0) + 1;
     const done = window.__GB_SIM_CLOCK_RESOLVE__;
     if (done) {
       window.__GB_SIM_CLOCK_RESOLVE__ = null;
@@ -75,6 +79,11 @@ async function reloadWithClock(page, options = {}) {
   return res;
 }
 
+function pumpCombinedMode() {
+  return process.env.SIM_PUMP_COMBINED === "1" || process.env.SIM_PUMP_COMBINED === "true";
+}
+
+/** Default: legacy two-evaluate pump (pre–Step 7). Combined opt-in for WP3 A/B only. */
 async function pumpVirtualClock(page, botPromise, { maxSteps }) {
   const ctx = page.context();
   let settled = false;
@@ -82,24 +91,42 @@ async function pumpVirtualClock(page, botPromise, { maxSteps }) {
     settled = true;
   });
   const budget = Math.max(8000, maxSteps * 128);
+  const combined = pumpCombinedMode();
   for (let tick = 0; tick < budget && !settled; tick += 1) {
-    const snap = await page.evaluate(() => ({
-      pending: window.__GB_SIM_PENDING_CLOCK_MS__ || 0,
-      armed: Boolean(window.__GB_SIM_CLOCK_RESOLVE__),
-    }));
+    const snap = combined
+      ? await page.evaluate(() => {
+        const prof = window.__GB_SIM_PROFILE__;
+        if (prof) prof.pumpEvaluations = (prof.pumpEvaluations || 0) + 1;
+        const armed = Boolean(window.__GB_SIM_CLOCK_RESOLVE__);
+        const pending = window.__GB_SIM_PENDING_CLOCK_MS__ || 0;
+        if (armed) window.__GB_SIM_PENDING_CLOCK_MS__ = 0;
+        return { pending, armed };
+      })
+      : await page.evaluate(() => ({
+        pending: window.__GB_SIM_PENDING_CLOCK_MS__ || 0,
+        armed: Boolean(window.__GB_SIM_CLOCK_RESOLVE__),
+      }));
     if (!snap.armed) {
-      await new Promise((r) => setTimeout(r, 1));
+      // Yield to the page without wall-clock backoff (DEF-M-SERIAL-REPLICATE-VARIANCE).
+      await page.evaluate(() => new Promise((resolve) => {
+        queueMicrotask(resolve);
+      }));
       continue;
     }
-    await page.evaluate(() => {
-      window.__GB_SIM_PENDING_CLOCK_MS__ = 0;
-    });
+    if (!combined) {
+      await page.evaluate(() => {
+        window.__GB_SIM_PENDING_CLOCK_MS__ = 0;
+        const prof = window.__GB_SIM_PROFILE__;
+        if (prof) prof.pumpEvaluations = (prof.pumpEvaluations || 0) + 1;
+      });
+    }
     if (snap.pending <= 0) {
       await drainClockCallbacks(page);
       continue;
     }
     const advance = Math.max(SIM_VIRTUAL_STEP_MS, snap.pending);
     await ctx.clock.runFor(advance);
+    page.__gbClockAdvances = (page.__gbClockAdvances || 0) + 1;
     await drainClockCallbacks(page);
   }
   return await botPromise;
@@ -203,7 +230,12 @@ async function prepareSimRunStart(page, gameSeed) {
     e2e.__simStartWrapped = true;
     e2e.startNewRun = function simWrappedStartNewRun() {
       if (typeof window.__GB_SIM_UNLOCK_GAME_RNG__ === "function") {
-        window.__GB_SIM_GAME_SEED__ = (Number(seed) || 1) >>> 0;
+        // NOTE: this function body runs *inside the page*. It must not reference any
+        // Node-scope helper — a `normaliseSeed(seed)` call here produced
+        // "ReferenceError: normaliseSeed is not defined" and made every run boot_failed
+        // (BAL-016, 2026-12-11). Keep the normalisation inline.
+        const n = Number(seed);
+        window.__GB_SIM_GAME_SEED__ = (Number.isFinite(n) && n >= 0 && n <= 0xffffffff) ? (n >>> 0) : 1;
         window.__GB_SIM_UNLOCK_GAME_RNG__();
         if (typeof window.__GB_SIM_RESET_COSMETIC_STREAM__ === "function") {
           window.__GB_SIM_RESET_COSMETIC_STREAM__();

@@ -198,7 +198,7 @@ def choose_inner(btn,ph,strategy,rng,st,log):
     if strategy=='edge' and rng.random()<0.25:
       c=[k for k,n in enumerate(U) if 'N.Y.P.D.' in n]
       if c: return rng.choice(c)
-    return find('NEW RUN')
+    return find('START') if find('START') is not None else find('NEW RUN')
   if ph in('RAP_SHEET','VICTORY'): return None
   k=find('CONTINUE','NEXT','GOT IT','DISMISS')
   if k is not None and ph!='SHOP': return k

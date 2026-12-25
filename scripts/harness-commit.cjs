@@ -3,6 +3,7 @@
 const crypto = require("node:crypto");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
+const { untrackedDigest } = require("../tests/sim/measurement-provenance.cjs");
 
 const DEFAULT_ROOT = path.join(__dirname, "..");
 
@@ -10,13 +11,8 @@ function git(cmd, cwd) {
   return spawnSync("git", cmd, {
     cwd,
     encoding: "utf8",
-    maxBuffer: 16 * 1024 * 1024,
+    maxBuffer: 32 * 1024 * 1024,
   });
-}
-
-/** Clean git HEAD for harness code (stable across arms in one orchestrated run). */
-function harnessCommit(root = DEFAULT_ROOT) {
-  return harnessStamp(root).commit;
 }
 
 /**
@@ -27,20 +23,35 @@ function harnessStamp(root = DEFAULT_ROOT) {
   if (!head) {
     return { commit: "", harness_worktree_dirty: "0", harness_worktree_fingerprint: "" };
   }
-  const porcelain = (git(["status", "--porcelain"], root).stdout || "").trim();
-  if (!porcelain) {
+  const status = git(["status", "--porcelain", "-z", "-uall"], root).stdout || "";
+  const entries = status.split("\0").filter(Boolean);
+  if (!entries.length) {
     return { commit: head, harness_worktree_dirty: "0", harness_worktree_fingerprint: "" };
   }
   const diff = git(["diff", "HEAD"], root).stdout || "";
-  const hash = crypto.createHash("sha256").update(`${diff}\n---\n${porcelain}`).digest("hex").slice(0, 16);
+  const untracked = untrackedDigest(root);
+  const hash = crypto
+    .createHash("sha256")
+    .update(`${diff}\n---\n${entries.join("\n")}\n---\n${untracked}`)
+    .digest("hex")
+    .slice(0, 16);
   return { commit: head, harness_worktree_dirty: "1", harness_worktree_fingerprint: hash };
 }
 
-/** Legacy combined stamp (deprecated for paired batches). */
-function harnessCommitLegacyDirty(root = DEFAULT_ROOT) {
+/**
+ * Git HEAD, or HEAD+w{16} when the working tree differs from HEAD (measurement harness stamp).
+ *
+ * PROV-02 (2026-12-11): the stamp must cover the *contents* of untracked files, not just
+ * their names.
+ */
+function harnessCommit(root = DEFAULT_ROOT) {
   const stamp = harnessStamp(root);
   if (stamp.harness_worktree_dirty !== "1") return stamp.commit;
   return `${stamp.commit}+w${stamp.harness_worktree_fingerprint}`;
+}
+
+function harnessCommitLegacyDirty(root = DEFAULT_ROOT) {
+  return harnessCommit(root);
 }
 
 module.exports = { harnessCommit, harnessStamp, harnessCommitLegacyDirty, git };

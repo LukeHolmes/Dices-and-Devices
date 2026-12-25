@@ -35,7 +35,7 @@ function chooseInner(btn, ph, strategy, rng, st, log) {
       const c = U.map((n, k) => (n.includes("N.Y.P.D.") ? k : -1)).filter((k) => k >= 0);
       if (c.length) return c[Math.floor(rng() * c.length)];
     }
-    return find("NEW RUN");
+    return find("START", "NEW RUN");
   }
   if (ph === "RAP_SHEET" || ph === "VICTORY") return null;
   let k = find("CONTINUE", "NEXT", "GOT IT", "DISMISS");

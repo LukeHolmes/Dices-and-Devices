@@ -39,7 +39,7 @@ async function runRepro(page, maxWaitSec = 25) {
   await page.goto(`${baseUrl}/index.html?e2e=1`, { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => window.__GB_E2E__, { timeout: 45_000 });
   await page.waitForTimeout(1500);
-  for (const t of ["PLAY", "NEW RUN", "SKIP — STRAIGHT TO THE ALLEY"]) {
+  for (const t of ["PLAY", "START", "NEW RUN", "SKIP — STRAIGHT TO THE ALLEY"]) {
     const btn = page.locator(`button:has-text("${t}")`).first();
     try {
       await btn.click({ force: true, timeout: 3000 });

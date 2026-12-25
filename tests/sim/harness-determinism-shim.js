@@ -189,7 +189,9 @@
   }
 
   window.__GB_SIM_INSTALL_GAME_SEED__ = function installGameSeed(seed) {
-    const seedU32 = (Number(seed) || 1) >>> 0;
+    const n = Number(seed);
+    const seedU32 =
+      Number.isFinite(n) && n >= 0 && n <= 0xffffffff ? n >>> 0 : 1;
     window.__GB_SIM_GAME_SEED__ = seedU32;
     const cosmeticSeed = deriveSeed32(seedU32, "cosmetic");
     cosmeticDraw = mulberry32(cosmeticSeed);

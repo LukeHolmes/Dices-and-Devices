@@ -1,0 +1,10 @@
+baseline_id,component,commit_or_value,source,date,notes,evidence
+BASE-001,rules,11e57e6988a6dea22f62d5dd95611b242eb0e28a,main (historical pin),2026-12-08,diagnostic/repro baseline; contains DEF-QUOTA-RUNAWAY; still used for measurement worktrees,verified
+BASE-001,policy,da57305316def4f8278be91a73ac886d38f057d8,2026-11-11-phase-b-v1,2026-11-11,bot policy used by the 1k batches,verified
+BASE-001,harness,aea43f8a,cursor/quota-fix-measure-20261210-0600,2026-12-10,harness stamp in QUOTA-MEASURE-20261210 rows,verified
+BASE-001,harness-candidate,d1b36445e2aa6c955861c6833cb806a8106e55a9,merged PR #119,2026-12-22,early determinism shim on engineering main 04ab519,verified
+BASE-001,measurement patch,529e486a37f3acf611cd7cfe7db020cf061f803ca7ff23a84b4bdc154ce7befb,diagnostics/tracking/baselines/11e57e6-sim-rng-measure.patch,2026-12-10,rules-only RNG shim; worktree only; never shipped on main,verified
+BASE-002,rules,04ab519b6896136cdaa23292d591826f0fb47e40,main,2026-12-22,current engineering main; gameplay differs from BASE-001,provisional
+BASE-002,harness,04ab519+dirty,d1b3644..04ab519 on main,2026-12-22,SIM_SEED_GAME shim without full #122 stack unless branch merged,provisional
+BASE-002,diagnostics baseline key,main-measure,Step 7 diagnostics-batch.cjs,2026-12-22,useHarnessRoot true; rules_commit filled at runtime,provisional
+ENV-001,runtime,Node 24.x / Playwright 1.49+ / chromium-1248,Cursor Cloud VM,2026-12-22,playwright install required on fresh VM,verified

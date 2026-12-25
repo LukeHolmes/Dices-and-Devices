@@ -14,8 +14,24 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { pathToFileURL } = require("node:url");
+const { makeRunId, makeAttemptId } = require("../../tests/sim/measurement-provenance.cjs");
 
 const ROOT = path.join(__dirname, "../..");
+const CDN_FIXTURE_DIR = path.join(ROOT, "diagnostics/tracking/cdn/fixture");
+
+function defaultCdnFixtureEnv() {
+  const raw = process.env.SIM_CDN_FIXTURE_DIR;
+  if (raw === "0" || raw === "off" || raw === "false") {
+    return {};
+  }
+  if (raw) {
+    return { SIM_CDN_FIXTURE_DIR: raw };
+  }
+  if (fs.existsSync(path.join(CDN_FIXTURE_DIR, "react.js"))) {
+    return { SIM_CDN_FIXTURE_DIR: CDN_FIXTURE_DIR };
+  }
+  return {};
+}
 const TRACKING_DIR = path.join(ROOT, "diagnostics/tracking");
 const RUNS_DIR = path.join(TRACKING_DIR, "runs");
 const HOLDOUT_LOG = path.join(TRACKING_DIR, "holdout-consumption-log.csv");
@@ -28,10 +44,14 @@ const {
 const {
   appendRunRows,
   blankMetricsRow,
+  assertNewBatchOutput,
+  makeBatchId,
   digestRunResult,
+  replayFingerprint,
   normalizeRunOutcome,
 } = require(path.join(ROOT, "tests/helpers/run-results-csv.cjs"));
 const { buildTelemSidecarLine } = require(path.join(ROOT, "scripts/telem-sidecar.cjs"));
+const { buildPerRoundRows } = require(path.join(ROOT, "scripts/telem-per-round-v3.cjs"));
 
 const BASELINES = {
   "c36f3b4-pre": {
@@ -56,6 +76,15 @@ const BASELINES = {
     ref: "11e57e6988a6dea22f62d5dd95611b242eb0e28a",
     harnessPatchFile: "diagnostics/tracking/baselines/11e57e6-sim-rng-measure.patch",
     patchNote: "measurement-only: wire runRandomRef to __GB_SIM_GAME_RANDOM__ when harness sets SIM_SEED_GAME",
+  },
+  "main-measure": {
+    label: "main-measure",
+    branch: "main",
+    rulesCommit: "",
+    ref: "HEAD",
+    useHarnessRoot: true,
+    measurePatchFile: "diagnostics/tracking/baselines/main-04ab519-sim-rng-measure-v2.patch",
+    patchNote: "current main rules + harness shim (post #119); PROV v2 measure patch on rules worktree",
   },
   "quota-fix-arm": {
     label: "quota-fix-arm",
@@ -202,16 +231,55 @@ function applyPatchInDir(patchRel, cwd) {
   return false;
 }
 
+const MEASURE_PATCH_V2 = "diagnostics/tracking/baselines/main-04ab519-sim-rng-measure-v2.patch";
+
+function measurePatchFileForMeta(meta) {
+  return meta.measurePatchFile || null;
+}
+
+function measurePatchSha256(meta) {
+  const rel = measurePatchFileForMeta(meta);
+  if (!rel) return "";
+  const { patchFingerprint } = require(path.join(ROOT, "tests/sim/measurement-provenance.cjs"));
+  const p = path.join(ROOT, rel);
+  if (!fs.existsSync(p)) return "";
+  return patchFingerprint(p).sha256;
+}
+
+function ensureMeasurePatchedMainWorktree(meta) {
+  const head = (git(["rev-parse", "HEAD"]).stdout || "").trim();
+  const patchRel = measurePatchFileForMeta(meta) || MEASURE_PATCH_V2;
+  const { rulesStamp } = require(path.join(ROOT, "tests/sim/measurement-provenance.cjs"));
+  const stamp = rulesStamp({ rulesCommit: head, patchPath: path.join(ROOT, patchRel) }).stamp;
+  const wtDir = path.join(ROOT, ".worktrees", "main-measure-v2");
+  const stampPath = path.join(wtDir, ".harness-baseline-stamp");
+  if (fs.existsSync(path.join(wtDir, "index.html")) && fs.existsSync(stampPath)
+    && fs.readFileSync(stampPath, "utf8").trim() === stamp) {
+    return wtDir;
+  }
+  if (fs.existsSync(wtDir)) git(["worktree", "remove", "-f", wtDir]);
+  else git(["worktree", "prune"]);
+  fs.mkdirSync(path.dirname(wtDir), { recursive: true });
+  const add = git(["worktree", "add", "--detach", wtDir, head]);
+  if (add.status !== 0) throw new Error(`worktree add main-measure-v2 failed: ${add.stderr}`);
+  applyPatchInDir(patchRel, wtDir);
+  fs.writeFileSync(stampPath, stamp, "utf8");
+  return wtDir;
+}
+
 function ensureRulesRoot(baseline, explicitRoot, worktreeAuto) {
   if (explicitRoot) return explicitRoot;
   const meta = BASELINES[baseline];
   if (!meta) throw new Error(`Unknown baseline ${baseline}`);
+  if (meta.useHarnessRoot && measurePatchFileForMeta(meta) && worktreeAuto) {
+    return ensureMeasurePatchedMainWorktree(meta);
+  }
   if (meta.useHarnessRoot) return ROOT;
   if (!worktreeAuto) return ROOT;
   const wtDir = path.join(ROOT, ".worktrees", baseline.replace(/[^a-zA-Z0-9_-]/g, "_"));
   const stampPath = path.join(wtDir, ".harness-baseline-stamp");
   const wantHtml = path.join(wtDir, "index.html");
-  const wantStamp = `${meta.ref}|${meta.patchFile || ""}|${meta.harnessPatchFile || ""}`;
+  const wantStamp = `${meta.ref}|${meta.patchFile || ""}|${meta.measurePatchFile || ""}|${meta.harnessPatchFile || ""}`;
   const headAtWt = fs.existsSync(wantHtml)
     ? (git(["-C", wtDir, "rev-parse", "HEAD"]).stdout || "").trim()
     : "";
@@ -244,6 +312,7 @@ function ensureRulesRoot(baseline, explicitRoot, worktreeAuto) {
       }
     }
     if (meta.patchFile) applyPatchInDir(meta.patchFile, wtDir);
+    if (meta.measurePatchFile) applyPatchInDir(meta.measurePatchFile, wtDir);
     if (meta.harnessPatchFile) applyPatchInDir(meta.harnessPatchFile, wtDir);
     fs.writeFileSync(stampPath, wantStamp, "utf8");
   }
@@ -261,6 +330,77 @@ function buildRidWindows(rids, replicate) {
   return jobs;
 }
 
+function buildSubprocessArgv(args, { rid, subBatchId }) {
+  const argv = [
+    path.join(__dirname, "diagnostics-batch.cjs"),
+    `--baseline=${args.baseline}`,
+    `--rids=${rid}`,
+    "--replicate=1",
+    "--parallel=1",
+    `--max-steps=${args.maxSteps}`,
+    `--viewports=${args.viewports}`,
+    `--batch-id=${subBatchId}`,
+    "--no-worktree",
+    `--strategy=${args.strategy || "builder"}`,
+    `--experiment-id=${args.experimentId}`,
+  ];
+  if (args.root) argv.push(`--root=${path.resolve(args.root)}`);
+  if (args.ruleExperimentArm) argv.push(`--rule-exp=${args.ruleExperimentArm}`);
+  if (args.simPolicyRevision) argv.push(`--sim-policy-revision=${args.simPolicyRevision}`);
+  if (args.holdoutApprovalId) argv.push(`--holdout-approval-id=${args.holdoutApprovalId}`);
+  if (args.jobId) argv.push(`--job-id=${args.jobId}`);
+  return argv;
+}
+
+function parseSubprocessResults(stdout) {
+  const line = (stdout || "").split("\n").find((l) => l.startsWith("SIM_SUBPROCESS_RESULTS:"));
+  if (!line) throw new Error("missing SIM_SUBPROCESS_RESULTS from child diagnostics-batch");
+  return JSON.parse(line.slice("SIM_SUBPROCESS_RESULTS:".length));
+}
+
+async function runRidWindowViaSubprocesses({
+  rids,
+  replicate,
+  args,
+  batchId,
+  plan,
+}) {
+  const jobs = buildRidWindows(rids, replicate);
+  const allResults = [];
+  for (const job of jobs) {
+    const subBatchId = `${batchId}__sub-r${job.rid}-rep${job.replicateIndex}`;
+    const childArgv = buildSubprocessArgv(args, { rid: job.rid, subBatchId });
+    const env = {
+      ...process.env,
+      ...plan.simEnv,
+      SIM_SUBPROCESS_CHILD: "1",
+    };
+    const run = spawnSync(process.execPath, childArgv, {
+      cwd: ROOT,
+      env,
+      encoding: "utf8",
+      maxBuffer: 64 * 1024 * 1024,
+    });
+    if (run.status !== 0) {
+      throw new Error(
+        `subprocess replicate failed rid=${job.rid} rep=${job.replicateIndex}: ${(run.stderr || run.stdout || "").slice(0, 2000)}`,
+      );
+    }
+    const childResults = parseSubprocessResults(run.stdout);
+    if (!childResults?.length) {
+      throw new Error(`empty subprocess results for ${subBatchId}`);
+    }
+    allResults.push({ ...childResults[0], replicateIndex: job.replicateIndex });
+  }
+  return {
+    results: allResults,
+    parallelConfigured: 1,
+    actualWorkers: 1,
+    jobCount: jobs.length,
+    subprocessReplicateIsolation: true,
+  };
+}
+
 async function runRidWindow({
   rids,
   replicate,
@@ -276,7 +416,7 @@ async function runRidWindow({
   const server = await startServer(0, rulesRoot);
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
   const { chromium } = require("playwright");
-  const browser = await chromium.launch({ headless: true });
+  require(path.join(ROOT, "tests/sim/cdn-fixture.cjs")).installCdnFixture(chromium);
 
   const jobs = buildRidWindows(rids, replicate).map((j) => ({
     ...j,
@@ -293,11 +433,25 @@ async function runRidWindow({
       const job = jobs[cursor++];
       if (!job) break;
       const started = Date.now();
-      const context = await browser.newContext();
-      const page = await context.newPage();
-      page.__baseUrl = baseUrl;
-      const booted = { value: false };
+      const ru0 = process.resourceUsage();
+      const mem0 = process.memoryUsage();
+      // PROV / DEF-M: one browser per job so HTTP cache and browser-global state cannot
+      // leak between replicates in a single Node process (separate CLI invocations were stable).
+      const browser = await chromium.launch({ headless: true });
+      let context;
       try {
+        context = await browser.newContext({ serviceWorkers: "block" });
+        await context.addInitScript(() => {
+          try {
+            localStorage.clear();
+            sessionStorage.clear();
+          } catch (_) {
+            /* cross-origin */
+          }
+        });
+        const page = await context.newPage();
+        page.__baseUrl = baseUrl;
+        const booted = { value: false };
         const r = await runOneGame(page, {
           rid: job.rid,
           seed: job.seed,
@@ -306,7 +460,19 @@ async function runRidWindow({
           maxSteps,
           booted,
         });
-        results.push({ ...r, replicateIndex: job.replicateIndex, wallMs: Date.now() - started });
+        const ru1 = process.resourceUsage();
+        const mem1 = process.memoryUsage();
+        results.push({
+          ...r,
+          replicateIndex: job.replicateIndex,
+          wallMs: Date.now() - started,
+          hostMetrics: {
+            cpuUserUs: ru1.userCPUTime - ru0.userCPUTime,
+            cpuSystemUs: ru1.systemCPUTime - ru0.systemCPUTime,
+            rssDeltaKb: Math.round((mem1.rss - mem0.rss) / 1024),
+            rssPeakKb: Math.round(mem1.rss / 1024),
+          },
+        });
       } catch (e) {
         results.push({
           rid: job.rid,
@@ -320,15 +486,15 @@ async function runRidWindow({
           wallMs: Date.now() - started,
         });
       } finally {
-        await context.close();
+        if (context) await context.close().catch(() => {});
+        await browser.close().catch(() => {});
       }
     }
   }
 
   await Promise.all(Array.from({ length: workers }, () => worker()));
-  await browser.close();
   await new Promise((r) => server.close(r));
-  return results;
+  return { results, parallelConfigured: parallel, actualWorkers: workers, jobCount: jobs.length };
 }
 
 function rowsFromResults({
@@ -340,18 +506,24 @@ function rowsFromResults({
   harnessSha,
   harnessStampMeta,
   policySha,
+  attemptId,
   rulesIndexSha,
 }) {
   const diagnosticsSha = harnessSha;
+  // PROV-05: the rules measurement patch is content-addressed, not assumed.
+  const measurePatchSha = args.measurePatchSha || process.env.SIM_MEASURE_PATCH_SHA256 || "";
   const dirtyFlag = harnessStampMeta?.harness_worktree_dirty ?? "0";
   const dirtyFp = harnessStampMeta?.harness_worktree_fingerprint ?? "";
   return results.map((r) => {
     const norm = normalizeRunOutcome(r, { budgetMaxSteps: args.maxSteps });
     const outcome = norm.outcome || r.outcome || (r.stuck ? "STUCK" : "ERROR");
+    const replayFp = replayFingerprint(r);
     const digest = digestRunResult({ ...r, outcome });
     const linkObs = r.telem?.linkObserver;
     return blankMetricsRow({
-      run_id: `${batchId}-${r.rid}-r${r.replicateIndex ?? 0}`,
+      run_id: makeRunId(batchId, r.rid, r.replicateIndex ?? 0),
+      attempt_id: attemptId,
+      measure_patch_sha256: measurePatchSha,
       batch_id: batchId,
       experiment_id: args.experimentId,
       job_id: args.jobId,
@@ -389,10 +561,14 @@ function rowsFromResults({
       wins_flag: outcome === "WIN" ? "1" : "0",
       stuck_flag: norm.stuck_flag || (r.stuck ? "1" : "0"),
       measurement_valid: norm.measurement_valid,
-      measurement_notes: norm.measurement_notes || "",
+      measurement_notes: [norm.measurement_notes || "", r.reason ? `reason=${r.reason}` : "", r.detail ? `detail=${r.detail}` : ""]
+        .filter(Boolean).join(" | ").slice(0, 900),
       organic_link_count: linkObs?.organicLinkCount ?? "",
       chain_depth_peak: linkObs?.chainDepthPeak ?? "",
       replay_digest: digest,
+      actions_sha256: replayFp.actions,
+      rng_sha256: replayFp.rng,
+      checkpoints_sha256: replayFp.checkpoints,
       evidence_path: rulesRoot,
       runner_host: os.hostname(),
       os: `${os.platform()}-${os.release()}`,
@@ -445,16 +621,34 @@ async function main() {
     console.error(`Unknown baseline ${args.baseline}`);
     process.exit(1);
   }
-  const rulesRoot = ensureRulesRoot(args.baseline, args.root, args.worktreeAuto);
+  if (args.baseline === "main-measure") {
+    const head = (git(["rev-parse", "HEAD"]).stdout || "").trim();
+    baselineMeta.rulesCommit = head;
+    baselineMeta.ref = head;
+  }
+  if (args.baseline === "quota-fix-arm" && args.root) {
+    const rev = git(["-C", args.root, "rev-parse", "HEAD"]);
+    if (rev.status === 0) baselineMeta.rulesCommit = (rev.stdout || "").trim();
+  }
+  const rulesRoot = ensureRulesRoot(args.baseline, args.root, args.worktreeAuto !== false);
   {
     const rev = git(["-C", rulesRoot, "rev-parse", "HEAD"]);
     if (rev.status === 0) baselineMeta.rulesCommit = (rev.stdout || "").trim();
   }
+  const measurePatchSha = measurePatchSha256(baselineMeta);
+  if (measurePatchSha) {
+    process.env.SIM_MEASURE_PATCH_SHA256 = measurePatchSha;
+  }
+  if (!args.root && rulesRoot !== ROOT) {
+    args.root = rulesRoot;
+  }
   const batchId = args.batchId
-    || `batch-${args.baseline}-${new Date().toISOString().replace(/[:.]/g, "-")}`;
+    || makeBatchId(`batch-${args.baseline}`, makeAttemptId({ nonce: args.baseline }));
   const hStamp = harnessStamp();
-  const harnessSha = hStamp.commit;
+  const harnessSha = harnessCommit();
   const policySha = policyCommit();
+  // PROV-04 / WP6: one attempt id per batch execution, shared by every row and the output sidecar.
+  const attemptId = makeAttemptId({ nonce: batchId });
   const rulesIndexPath = path.join(rulesRoot, "index.html");
   const rulesIndexSha = fs.existsSync(rulesIndexPath)
     ? createHash("sha256").update(fs.readFileSync(rulesIndexPath)).digest("hex")
@@ -485,6 +679,8 @@ async function main() {
       SIM_LINK_OBSERVER: "1",
       SIM_NODE_PACED: args.simNodePaced || "1",
       SIM_BOOT_SETTLE_MS: process.env.SIM_BOOT_SETTLE_MS || "4000",
+      ...(measurePatchSha ? { SIM_MEASURE_PATCH_SHA256: measurePatchSha } : {}),
+      ...defaultCdnFixtureEnv(),
       ...(baselineMeta.scoringVariant ? { SIM_SCORING_VARIANT: baselineMeta.scoringVariant } : {}),
       ...(args.ruleExperimentArm ? { SIM_RULE_EXPERIMENTS: args.ruleExperimentArm } : {}),
     },
@@ -496,21 +692,40 @@ async function main() {
   const prevEnv = { ...process.env };
   Object.assign(process.env, plan.simEnv);
 
-  const allResults = await runRidWindow({
-    rids,
-    replicate: args.replicate,
-    maxSteps: args.maxSteps,
-    parallel: args.parallel,
-    viewports: args.viewports,
-    rulesRoot,
-    ruleExperimentArm: args.ruleExperimentArm,
-    strategyName: args.strategy,
-  });
+  const useSubprocessReplicate = args.replicate > 1
+    && process.env.SIM_SUBPROCESS_CHILD !== "1"
+    && process.env.SIM_SUBPROCESS_REPLICATE !== "0";
+
+  const windowRun = useSubprocessReplicate
+    ? await runRidWindowViaSubprocesses({
+      rids,
+      replicate: args.replicate,
+      args,
+      batchId,
+      plan,
+    })
+    : await runRidWindow({
+      rids,
+      replicate: args.replicate,
+      maxSteps: args.maxSteps,
+      parallel: args.parallel,
+      viewports: args.viewports,
+      rulesRoot,
+      ruleExperimentArm: args.ruleExperimentArm,
+      strategyName: args.strategy,
+    });
+  const allResults = windowRun.results;
 
   Object.assign(process.env, prevEnv);
 
   const csvPath = path.join(RUNS_DIR, `${batchId}.csv`);
   const telemPath = path.join(RUNS_DIR, `${batchId}.telem-v2.jsonl`);
+  // WP6: refuse to write into an existing batch identity unless an explicit resume is validated.
+  assertNewBatchOutput(csvPath, {
+    batchId,
+    attemptId,
+    resume: args.resume === true || args.resume === "1",
+  });
   const rows = rowsFromResults({
     results: allResults,
     args,
@@ -520,11 +735,33 @@ async function main() {
     harnessSha,
     harnessStampMeta: hStamp,
     policySha,
+    attemptId,
     rulesIndexSha,
   });
   if (fs.existsSync(csvPath)) fs.unlinkSync(csvPath);
   if (fs.existsSync(telemPath)) fs.unlinkSync(telemPath);
   appendRunRows(csvPath, rows);
+
+  // Optional per-run trace dump for causal-divergence analysis (WP1). Off unless asked for.
+  if (process.env.SIM_TRACE_OUT) {
+    const traceDir = path.resolve(process.env.SIM_TRACE_OUT);
+    fs.mkdirSync(traceDir, { recursive: true });
+    for (const r of allResults) {
+      const file = path.join(traceDir, `${batchId}-rid${r.rid}-r${r.replicateIndex ?? 0}.json`);
+      fs.writeFileSync(file, JSON.stringify({
+        rid: r.rid,
+        attempt_id: attemptId,
+        outcome: r.outcome,
+        steps: r.steps,
+        wall_ms: r.wallMs || null,
+        reason: r.reason || null,
+        profile: r.profile || null,
+        hostMetrics: r.hostMetrics || null,
+        trace: r.stepTrace || [],
+        drawCount: (r.gameDrawLog || []).length,
+      }, null, 2) + "\n", "utf8");
+    }
+  }
   const capDefault = baselineMeta.scoringVariant === "F2_REVERT" ? 2.5 : 3;
   const telemLines = allResults.map((r) =>
     JSON.stringify(
@@ -540,6 +777,14 @@ async function main() {
     fs.appendFileSync(telemPath, `${telemLines.join("\n")}\n`, "utf8");
   }
 
+  const telemV3Path = path.join(RUNS_DIR, `${batchId}.telem-v3-rounds.jsonl`);
+  const telemV3Lines = allResults.flatMap((r) =>
+  buildPerRoundRows(r).map((row) => JSON.stringify(row)),
+  );
+  if (telemV3Lines.length) {
+    fs.writeFileSync(telemV3Path, `${telemV3Lines.join("\n")}\n`, "utf8");
+  }
+
   const summary = {
     batchId,
     csvPath,
@@ -548,8 +793,16 @@ async function main() {
     busts: allResults.filter((r) => r.outcome === "BUST").length,
     stuck: allResults.filter((r) => r.stuck && r.outcome !== "WIN" && r.outcome !== "BUST").length,
     denominator: allResults.length,
+    parallelConfigured: windowRun.parallelConfigured,
+    actualWorkers: windowRun.actualWorkers,
+    jobCount: windowRun.jobCount,
+    subprocessReplicateIsolation: Boolean(windowRun.subprocessReplicateIsolation),
+    simPumpCombined: process.env.SIM_PUMP_COMBINED === "1" || process.env.SIM_PUMP_COMBINED === "true",
   };
   console.log(JSON.stringify({ summary }, null, 2));
+  if (process.env.SIM_SUBPROCESS_CHILD === "1") {
+    console.log(`SIM_SUBPROCESS_RESULTS:${JSON.stringify(allResults)}`);
+  }
 }
 
 if (require.main === module) {

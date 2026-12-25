@@ -149,7 +149,10 @@ async function reachPlayWithoutE2eFastDice(page) {
   });
   await page.waitForSelector('[data-layout-key="lineup-title"]', { timeout: 30_000 });
   await page.evaluate(() => {
-    const run = [...document.querySelectorAll("button")].find((b) => b.textContent?.trim() === "NEW RUN");
+    const run = [...document.querySelectorAll("button")].find((b) => {
+      const t = b.textContent?.trim();
+      return t === "START" || t === "NEW RUN";
+    });
     run?.click();
   });
   await page.waitForFunction(

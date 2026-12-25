@@ -1,0 +1,55 @@
+Gutterbones 1977 — Balance Master Tracker,,
+Progress is calculated from the Task Register by formula. Statuses are the controlled vocabulary; a task is never VERIFIED because an agent said so.,,
+Snapshot generated 2026-12-24 02:45 UTC by Grokbot (Step 7 WP9). Register rows: 45. Pending owner copy-back to Drive + SHA256SUMS refresh.,,
+,,
+A. Overall programme position,,
+Total registered tasks,,45
+Implemented tasks (any implemented state),,23
+Workflow-verified tasks (VERIFIED/APPROVED/MERGED),,17
+Completed tasks with independent evidence (evidence = VERIFIED),,15
+Evidence-bearing tasks including blocked analysis (evidence = VERIFIED),,19
+Overall programme completion %,,51.1%
+"Verified share % (independent evidence, in-scope tasks)",,38.5%
+Blocked tasks,,6
+Outstanding P1 tasks,,13
+Tasks awaiting owner approval,,14
+,,
+B. Progress by phase (formulas over the register),,
+Phase,Implemented / Verified / Total,Completion
+P1 — Governance & Control,,
+P2 — Defect Containment,,
+P3 — Measurement Harness,,
+P4 — Baselines & Environment,,
+P5 — Experimentation,,
+P6 — Certification & Release,,
+P7 — Human Validation,,
+P0 — Out of Scope,,
+,,
+C. Certification status,,
+Latest verified main commit (engineering),04ab519b6896136cdaa23292d591826f0fb47e40 (2026-12-22 merge #119),
+Rules baseline for measurement (gameplay pin),11e57e6988a6dea22f62d5dd95611b242eb0e28a + 11e57e6-sim-rng-measure.patch,
+Current approved baseline,"BASE-001 historical; BASE-002 main-measure (Step 7) provisional",
+Latest sealed Drive engineering checkpoint,v0.6.0 PARTIAL (2026-12-12); programme header v0.7.0 PARTIAL (Step 7 evidence 2026-12-24 — see 15_Engineering_Checkpoints/),
+Holdout seed status,EXPOSED — seeds 55–59 used in 8 nightly runs; replacement not nominated (D-02),
+Simulation certification status,PARTIAL — Window A VOID; Window B FAIL 32/95 preserved; Gate v2+WP4+WP5+WP8 smoke PASS on #135 main-measure; 95-seed WP8 baseline NOT RUN; DEF-M/DEF-GAMEPLAY OPEN,
+Gameplay balance readiness,NOT READY — no owner-approved balance targets; quota fix awaiting merge,
+Full test suite status,test:fast 238/240 on Step 7 branch (2 pre-existing WP3 CARVING); full browser/layout not run,
+GitHub CI status,DEAD since 2026-12-06 — billing lock,
+Open gameplay defects,"1 critical (DEF-QUOTA-RUNAWAY) — fix verified, awaiting merge",
+Open measurement defects,"DEF-CI-BILLING; certification gate open; PROV/replay fixes on open PRs #122/#134",
+Pull requests awaiting approval,"#118, #122, #123, #129, #134 (+ others outside balance scope)",
+,,
+D. Next five priority actions,,
+1. Owner: publish drive-updates + WP8-1K-RUN-PLAN; decide D-07 baseline batch (not agent-run).,,
+2. Owner reviews #134 replay gate and merge plan with #122 stack.,,
+3. Owner decides D-01 (#118 merge).,,
+4. Copy diagnostics/tracking/step7/drive-updates/ into Drive (OAuth).,,
+5. Fix billing (D-04) or authorise local certification runs.,,
+,,
+E. Decisions required from the project owner,,
+D-01: Merge PR #118 (quota runaway fix) to main?,,
+D-02: RESOLVED 2026-12-11 — retain holdouts 55–59 pending an exposure audit,,
+D-03: ADOPTED 2026-12-11 — provisional win-rate targets,,
+D-04: Settle the GitHub Actions billing lock?,,
+D-05: Grant Drive OAuth for native Docs/Sheets access?,,
+D-06: Accept the plan in PR #112 (revert 98a7ea0) or reject?,,

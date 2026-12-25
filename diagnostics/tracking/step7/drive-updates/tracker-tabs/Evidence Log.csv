@@ -1,0 +1,23 @@
+Evidence ID,What it proves,Source,Command / locator,Captured,SHA-256 or state
+EV-01,Quota defect repro on main,local test run 2026-12-11,RUN_KNOWN_DEFECT_REPROS=1 node --test tests/repro-quota-runaway-shop.test.cjs @ 11e57e6,2026-12-11 11:29Z,1 pass / 1 fail; target 70→284; UI 92→329
+EV-02,Quota fix holds on #118,local test run 2026-12-11,same test @ 64502f5,2026-12-11 11:30Z,2/2 pass
+EV-03,Fast suite green on main,local test run 2026-12-11,npm run test:fast @ 11e57e6,2026-12-11 11:28Z,"240/240 pass, 141.4 s"
+EV-04,Fast suite green on fix head,local test run 2026-12-11,npm run test:fast @ 64502f5,2026-12-11 11:32Z,"240/240 pass, 150.1 s"
+EV-05,CI is not running,GitHub run annotation,gh run view 48614669024,2026-12-11 11:22Z,6/6 jobs 'not started … billing issue'
+EV-06,#121 headline counts reproduce,raw CSV recount,"QUOTA-MEASURE-20261210-{pre,fix}-shop-loop.csv",2026-12-11 11:35Z,"0/998/2 and 0/99/901, 1000 rows each"
+EV-07,F1F2 1k Arm B reproduces,raw CSV recount,F1F2-1K-6f4dc92-main.csv,2026-12-11 11:37Z,"1000 rows, WIN 4 / BUST 994 / 2 other"
+EV-08,Drive MCP unusable,tool call,list_mcp_resources(gdrive),2026-12-11 11:20Z,server is disconnected; no token store
+EV-09,Quota fix is behaviour-neutral under the standard policy,per-seed CSV parity,"pre-phase-b-v1.csv vs fix-phase-b-v1.csv, joined on rid",2026-12-11 11:52Z,997/1000 identical outcome+final_score; 3 differ; rest ±1 steps
+EV-10,Shop-loop stall is policy-specific,CSV + telem recount,fix-shop-loop.csv + telem rows,2026-12-11 11:50Z,"901 stuck, all max_round=2, 621 with one shop_advance_abort"
+EV-11,PR #119 merged to main,GitHub API,gh pr view 119 --json mergedAt,2026-12-22 22:34Z,main @ 04ab519
+EV-12,PR #122 NOT merged (PROV stack),GitHub API,gh pr view 122 --json state,2026-12-22 22:40Z,OPEN measure/step2-provenance
+EV-13,Replay validator regression,local test,node --test tests/replay-validator.test.cjs @ Step 7 branch,2026-12-22 22:38Z,17/17 pass
+EV-14,Measurement provenance regression,local test,node --test tests/measurement-provenance.test.cjs @ Step 7 branch,2026-12-22 22:38Z,12/12 pass
+EV-15,test:fast on Step 7 branch,local test,npm run test:fast,2026-12-22 22:42Z,238 pass / 2 fail (WP3 seed 0 CARVING)
+EV-16,index.html unchanged vs main,git diff,git diff main -- index.html,2026-12-22 22:40Z,0 bytes; sha256 01a0c0a0…
+EV-17,Gate v2 parity PASS,cloud batch,GATE-V2-2026-12-23T1109 @ Step 7 branch,2026-12-23 11:09Z,step7/gate-v2-parity-report.json; rid 0/45 sep 3/3; batch 0/3/4/6 ×5/5
+EV-18,WP4 determinism PASS,cloud batches,STEP7-WP4-*20261223T122454,2026-12-23 15:04Z,15+15+8+8 comparisons pass; wp4-determinism-report.json
+EV-19,WP5 certification PASS strict,cloud cert,step7-wp5-cert.cjs rerun post harness fix,2026-12-24 02:25Z,screen20 20/20; A1/A2/B1/B2 95/95; A1_vs_B1 pair_certified; wp5-cert-report.json
+EV-20,WP8 smoke 10/10,cloud smoke,STEP7-WP8-SMOKE10 + validate replicate_index 0,2026-12-23 15:45Z,validate-smoke10.json verdict pass
+EV-21,Cert harness defects fixed,git,a61b2c6 (#135),2026-12-24 02:32Z,DEF-STEP7-CERT-HARNESS-20261223.md; replay-validate pair suffix
+EV-22,test:fast after cert fix,local test,npm run check:fast,2026-12-24 02:36Z,253 pass / 0 fail (1 cancelled)
