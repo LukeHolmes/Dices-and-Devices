@@ -5817,12 +5817,23 @@
     }
     #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-hands-caption {
         font-family: "Courier Prime", "Courier New", monospace;
-        font-size: max(8px, 0.5rem);
+        font-size: max(11px, 0.6875rem);
         font-weight: 700;
         letter-spacing: 0.1em;
         opacity: 0.9;
         margin-top: 0.08rem;
         white-space: nowrap;
+    }
+    /* ROLL 'EM caption at the 11px minimum: trim badge padding so the badge (and button) keep their size. */
+    #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-hands-badge:not(.play-roll-hands-badge--last) {
+        padding-top: 0.09rem;
+        padding-bottom: 0.1rem;
+    }
+    @media (min-width: 768px) {
+        #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-hands-badge:not(.play-roll-hands-badge--last) {
+            padding-top: 0.125rem;
+            padding-bottom: 0.145rem;
+        }
     }
     #root-gutterbones[data-ui-redesign="1"] .play-control-roll .play-roll-hands-badge--last {
         min-width: 3.4rem;
