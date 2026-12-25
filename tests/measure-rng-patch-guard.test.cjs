@@ -4,6 +4,7 @@
  * Guard: patched rules (measure v2) must not leave gameplay Math.random() bypass sites.
  */
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 const { describe, it } = require("node:test");
@@ -56,7 +57,7 @@ const FORBIDDEN_IN_PATCHED = [
 ];
 
 function applyPatchToString(source) {
-  const dir = fs.mkdtempSync(path.join(ROOT, ".tmp-patch-guard-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gb-patch-guard-"));
   const wt = path.join(dir, "index.html");
   fs.writeFileSync(wt, source);
   const ap = spawnSync("git", ["apply", "--whitespace=nowarn", PATCH], { cwd: dir, encoding: "utf8" });
