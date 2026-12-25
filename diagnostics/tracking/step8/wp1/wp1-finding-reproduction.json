@@ -1,0 +1,88 @@
+{
+  "generated_at": "2026-12-24T03:03:04.685Z",
+  "command": "node scripts/diagnostics/step8-wp1-reproduce.cjs (WP1_BATCH_PREFIX=STEP7-WP5-A1-p8)",
+  "findings": [
+    {
+      "id": "A1-csv-unique-rids",
+      "label": "VERIFIED",
+      "claim": "95 unique run identifiers in A1 certification CSV",
+      "expected": 95,
+      "observed": 95,
+      "match": true,
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.csv"
+    },
+    {
+      "id": "A1-v3-round-rows",
+      "label": "VERIFIED",
+      "claim": "692 round records in A1 telem-v3",
+      "observed": 692,
+      "match": true,
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.telem-v3-rounds.jsonl"
+    },
+    {
+      "id": "A1-v3-negative-clearance-artifact",
+      "label": "VERIFIED",
+      "claim": "360/597 follower pairs show negative score_delta (rollup uses trace max, not settlement)",
+      "observed": {
+        "negFollow": 360,
+        "follow": 597
+      },
+      "match": true,
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.telem-v3-rounds.jsonl",
+      "root_cause": "DEF-M-TELEM-V3-TRACE-MAX"
+    },
+    {
+      "id": "A1-r1-survivors-negative-r1",
+      "label": "VERIFIED",
+      "claim": "87/87 round-one rows negative score_delta but multi-round runs continue",
+      "observed": 87,
+      "match": true,
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.telem-v3-rounds.jsonl"
+    },
+    {
+      "id": "A1-upper-heat-after-missing",
+      "label": "VERIFIED",
+      "claim": "692/692 lack upper_heat_after",
+      "observed": 692,
+      "match": true,
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.telem-v3-rounds.jsonl"
+    },
+    {
+      "id": "A1-zero-shop-gamble",
+      "label": "VERIFIED",
+      "claim": "Zero shop purchases and gamble decisions in v3 rollup",
+      "observed": {
+        "shop": 0,
+        "gamble": 0
+      },
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.telem-v3-rounds.jsonl",
+      "hypothesis": "Shop counter matches planAction; gambleChoices observer may be unset"
+    },
+    {
+      "id": "A1-v2-190-rows",
+      "label": "REPORTED",
+      "claim": "190 telem-v2 rows / two harness identities on Drive snapshot",
+      "observed": {
+        "lines": 95,
+        "harness_ids": [
+          "fbb2896c8456223a5335fb739a7829cabf13ce86+wb5c465d1731d6472"
+        ]
+      },
+      "match": true,
+      "note": "Current repo artifact is 95 lines matching CSV harness; historical contamination is preserved separately if present on Drive",
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs/STEP7-WP5-A1-p8.telem-v2.jsonl"
+    },
+    {
+      "id": "WP5-harness-worktree-suffix",
+      "label": "VERIFIED",
+      "claim": "A1/A2/B1/B2 CSV rows carry four distinct +w worktree harness_commit suffixes",
+      "observed": {
+        "A1-p8": "fbb2896c8456223a5335fb739a7829cabf13ce86+wb5c465d1731d6472",
+        "A2-p8": "fbb2896c8456223a5335fb739a7829cabf13ce86+w168c43716cc3666f",
+        "B1-p1": "fbb2896c8456223a5335fb739a7829cabf13ce86+w47759e86b163d203",
+        "B2-p1": "fbb2896c8456223a5335fb739a7829cabf13ce86+wbd231c8ed83a0787"
+      },
+      "evidence": "/agent/repos/Dices-and-Devices/diagnostics/tracking/runs"
+    }
+  ]
+}

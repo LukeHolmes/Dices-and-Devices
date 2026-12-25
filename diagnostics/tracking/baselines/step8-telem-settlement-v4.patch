@@ -1,0 +1,52 @@
+diff --git a/index.html b/index.html
+index 36bd667..c739e42 100644
+--- a/index.html
++++ b/index.html
+@@ -19372,9 +19372,18 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
+                 });
+             }
+             if (typeof window !== "undefined" && window.__GB_SIM_TELEM__?.record) {
++                const isUpperCat = ['ONES', 'TWOS', 'THREES', 'FOURS', 'FIVES', 'SIXES'].includes(catId);
+                 window.__GB_SIM_TELEM__.record({
+                     total: result.total || 0,
+                     valid: !!result.valid,
++                    round,
++                    categoryId: catId,
++                    isUpper: isUpperCat,
++                    chips: result.chips || 0,
++                    mult: result.mult || 0,
++                    flowMult: result.flowMult || 1,
++                    upperBonusActiveBefore: isUpperCat && !!(runStats?.upperBonusActive),
++                    upperHeatBefore: isUpperCat ? (runStats?.upperHeat || 0) : null,
+                     chainDepth: result.chainDepth != null ? result.chainDepth : null,
+                     chainLinks: result.chainLinks || [],
+                     synergyChainIds: (result.synergyEvents || []).map((e) => e.chainId).filter(Boolean),
+@@ -19468,6 +19477,17 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
+             const finalizeRoundAfterHand = (settlementCashLocal, projectedCashLocal) => {
+                 const quotaCleared = scoreAfter >= quotaTargetAtPlay;
+                 if (!quotaCleared && handsAfterPlay <= 0) {
++                    if (typeof window !== 'undefined' && window.__GB_SIM_TELEM__?.recordRoundEvent) {
++                        window.__GB_SIM_TELEM__.recordRoundEvent({
++                            kind: 'round_quota_failed',
++                            round,
++                            bossId: activeBoss?.id || null,
++                            score: scoreAfter,
++                            target: quotaTargetAtPlay,
++                            handsRemaining: handsAfterPlay,
++                            gold: settlementCashLocal,
++                        });
++                    }
+                     if (balanceObserverActive()) {
+                         window.GutterbonesBalanceObserver.notify((obs) => obs.setTerminalOnce({
+                             reason: 'quota_loss',
+@@ -19523,6 +19543,10 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
+                         round,
+                         bossId: activeBoss?.id || null,
+                         gold: settlementCashLocal,
++                        score: scoreAfter,
++                        target: quotaTargetAtPlay,
++                        handsRemaining: handsAfterPlay,
++                        quotaCleared: true,
+                     });
+                 }
+                 setRunStats((s) => ({
