@@ -637,13 +637,26 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
       continue;
     }
 
-    if (seededBuilder && (ph === "PLAY" || ph === "SHOP")) {
+    const simPolicyRev = window.__GB_SIM_POLICY__?.revision;
+
+    if (
+      seededBuilder
+      && simPolicyRev !== "2026-12-10-quota-shop-loop-v1"
+      && (ph === "PLAY" || ph === "SHOP")
+    ) {
       const boundary = window.__GB_SIM_TELEM__?.roundEvents?.findLast((e) =>
         e.kind === "round_cleared" || e.kind === "round_play_start");
       if (ph === "SHOP" && boundary?.kind === "round_play_start" && boundary.round === st.round) {
-        await waitPlayUnlocked();
-        abandonStepTrace();
-        continue;
+        const events = window.__GB_SIM_TELEM__?.roundEvents || [];
+        const playIdx = events.findLastIndex(
+          (e) => e.kind === "round_play_start" && e.round === st.round,
+        );
+        const abortedAfterPlay = playIdx >= 0
+          && events.slice(playIdx + 1).some((e) => e.kind === "shop_advance_abort");
+        if (!abortedAfterPlay) {
+          await pause(90);
+          continue;
+        }
       }
       if (ph === "PLAY" && (boundary?.kind === "round_cleared" || window.__GB_E2E__.debugStuck?.().pendingFinalize)) {
         window.__GB_E2E__.dismissOverlays?.();
@@ -655,7 +668,37 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
     }
 
     const shopBot = strategy === "builder" || strategy === "greedy";
-    const simPolicyRev = window.__GB_SIM_POLICY__?.revision;
+    if (simPolicyRev === "2026-12-10-quota-shop-loop-v1") {
+      if (ph === "SHOP" && st?.selectedShopPathId) {
+        log._quotaShopLoops = (log._quotaShopLoops || 0);
+        if (log._quotaShopLoops < 5) {
+          if (window.__GB_E2E__?.hitStreets?.()) {
+            await pause(40);
+            const afterHit = window.__GB_E2E__?.getState?.();
+            window.__GB_SIM_TELEM__?.recordRoundEvent?.({
+              kind: "quota_measure_after_hit_streets",
+              target: afterHit?.target,
+              round: afterHit?.round,
+            });
+            window.__GB_E2E__?.returnFromCarvingToShop?.();
+            const afterReentry = window.__GB_E2E__?.getState?.();
+            window.__GB_SIM_TELEM__?.recordRoundEvent?.({
+              kind: "quota_measure_after_shop_reentry",
+              target: afterReentry?.target,
+              round: afterReentry?.round,
+            });
+            log._quotaShopLoops += 1;
+            await pause(80);
+            continue;
+          }
+        }
+      }
+      if (ph === "CARVING") {
+        window.__GB_E2E__?.exitCarvingToShop?.("quota_shop_loop_carve_exit");
+        await pause(80);
+        continue;
+      }
+    }
     if (simPolicyRev === "2026-11-12-wp3-shop-v1" && ph === "SHOP") {
       window.__GB_E2E__?.autoShopPolicyStep?.();
       await pause(90);

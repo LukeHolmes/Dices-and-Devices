@@ -9,6 +9,7 @@
  */
 
 const { spawnSync } = require("node:child_process");
+const { createHash } = require("node:crypto");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -70,10 +71,9 @@ const BASELINES = {
   },
   "11e57e6-pre": {
     label: "11e57e6-pre-fix",
-    branch: "main",
+    branch: "",
     rulesCommit: "11e57e6988a6dea22f62d5dd95611b242eb0e28a",
     ref: "11e57e6988a6dea22f62d5dd95611b242eb0e28a",
-    useHarnessRoot: true,
     harnessPatchFile: "diagnostics/tracking/baselines/11e57e6-sim-rng-measure.patch",
     patchNote: "measurement-only: wire runRandomRef to __GB_SIM_GAME_RANDOM__ when harness sets SIM_SEED_GAME",
   },
@@ -90,8 +90,9 @@ const BASELINES = {
     label: "quota-fix-arm",
     branch: "fix/quota-runaway-20261208",
     rulesCommit: "",
-    ref: "",
-    useHarnessRoot: true,
+    ref: "origin/fix/quota-runaway-20261208",
+    harnessPatchFile: "diagnostics/tracking/baselines/11e57e6-sim-rng-measure.patch",
+    patchNote: "measurement-only RNG hook on fix rules worktree",
   },
   "6f4dc92-Bp": {
     label: "6f4dc92-Bp",
@@ -136,7 +137,7 @@ function git(cmd) {
   return spawnSync("git", cmd, { cwd: ROOT, encoding: "utf8" });
 }
 
-const { harnessCommit } = require(path.join(ROOT, "scripts/harness-commit.cjs"));
+const { harnessCommit, harnessStamp } = require(path.join(ROOT, "scripts/harness-commit.cjs"));
 
 function policyCommit() {
   const p = path.join(ROOT, "assets/sim-bot-policy.js");
@@ -164,6 +165,7 @@ function parseArgs(argv) {
     worktreeAuto: true,
     strategy: "builder",
     simPolicyRevision: FIXED_POLICY_REVISION,
+    simNodePaced: "1",
   };
   for (const arg of argv) {
     if (arg.startsWith("--baseline=")) out.baseline = arg.slice(11);
@@ -183,6 +185,7 @@ function parseArgs(argv) {
     else if (arg === "--no-worktree") out.worktreeAuto = false;
     else if (arg.startsWith("--strategy=")) out.strategy = arg.slice(11) || "builder";
     else if (arg.startsWith("--sim-policy-revision=")) out.simPolicyRevision = arg.slice(22);
+    else if (arg.startsWith("--sim-node-paced=")) out.simNodePaced = arg.slice(17);
     else if (arg === "--help" || arg === "-h") out.help = true;
   }
   return out;
@@ -277,7 +280,17 @@ function ensureRulesRoot(baseline, explicitRoot, worktreeAuto) {
   const stampPath = path.join(wtDir, ".harness-baseline-stamp");
   const wantHtml = path.join(wtDir, "index.html");
   const wantStamp = `${meta.ref}|${meta.patchFile || ""}|${meta.measurePatchFile || ""}|${meta.harnessPatchFile || ""}`;
-  if (!fs.existsSync(wantHtml) || !fs.existsSync(stampPath) || fs.readFileSync(stampPath, "utf8").trim() !== wantStamp) {
+  const headAtWt = fs.existsSync(wantHtml)
+    ? (git(["-C", wtDir, "rev-parse", "HEAD"]).stdout || "").trim()
+    : "";
+  const refSha = (git(["rev-parse", meta.ref]).stdout || meta.ref || "").trim();
+  const headMismatch = refSha && headAtWt && !headAtWt.startsWith(refSha.slice(0, 7)) && headAtWt !== refSha;
+  if (
+    !fs.existsSync(wantHtml)
+    || !fs.existsSync(stampPath)
+    || fs.readFileSync(stampPath, "utf8").trim() !== wantStamp
+    || headMismatch
+  ) {
     if (fs.existsSync(wtDir)) {
       git(["worktree", "remove", "-f", wtDir]);
     } else {
@@ -491,12 +504,16 @@ function rowsFromResults({
   rulesRoot,
   batchId,
   harnessSha,
+  harnessStampMeta,
   policySha,
   attemptId,
+  rulesIndexSha,
 }) {
   const diagnosticsSha = harnessSha;
   // PROV-05: the rules measurement patch is content-addressed, not assumed.
   const measurePatchSha = args.measurePatchSha || process.env.SIM_MEASURE_PATCH_SHA256 || "";
+  const dirtyFlag = harnessStampMeta?.harness_worktree_dirty ?? "0";
+  const dirtyFp = harnessStampMeta?.harness_worktree_fingerprint ?? "";
   return results.map((r) => {
     const norm = normalizeRunOutcome(r, { budgetMaxSteps: args.maxSteps });
     const outcome = norm.outcome || r.outcome || (r.stuck ? "STUCK" : "ERROR");
@@ -513,10 +530,13 @@ function rowsFromResults({
       baseline_label: baselineMeta.label,
       branch: baselineMeta.branch || (baselineMeta.useHarnessRoot ? "measure/pr-m1-harness-main" : ""),
       rules_commit: baselineMeta.rulesCommit,
+      rules_index_sha256: rulesIndexSha,
       policy_commit: policySha,
-      policy_revision: FIXED_POLICY_REVISION,
+      policy_revision: args.simPolicyRevision || FIXED_POLICY_REVISION,
       diagnostics_commit: diagnosticsSha,
       harness_commit: harnessSha,
+      harness_worktree_dirty: dirtyFlag,
+      harness_worktree_fingerprint: dirtyFp,
       scenario: args.scenario,
       rule_experiment_arm: args.ruleExperimentArm,
       profile: "street-rat-safe-cut",
@@ -611,6 +631,10 @@ async function main() {
     if (rev.status === 0) baselineMeta.rulesCommit = (rev.stdout || "").trim();
   }
   const rulesRoot = ensureRulesRoot(args.baseline, args.root, args.worktreeAuto !== false);
+  {
+    const rev = git(["-C", rulesRoot, "rev-parse", "HEAD"]);
+    if (rev.status === 0) baselineMeta.rulesCommit = (rev.stdout || "").trim();
+  }
   const measurePatchSha = measurePatchSha256(baselineMeta);
   if (measurePatchSha) {
     process.env.SIM_MEASURE_PATCH_SHA256 = measurePatchSha;
@@ -620,17 +644,25 @@ async function main() {
   }
   const batchId = args.batchId
     || makeBatchId(`batch-${args.baseline}`, makeAttemptId({ nonce: args.baseline }));
+  const hStamp = harnessStamp();
   const harnessSha = harnessCommit();
   const policySha = policyCommit();
   // PROV-04 / WP6: one attempt id per batch execution, shared by every row and the output sidecar.
   const attemptId = makeAttemptId({ nonce: batchId });
+  const rulesIndexPath = path.join(rulesRoot, "index.html");
+  const rulesIndexSha = fs.existsSync(rulesIndexPath)
+    ? createHash("sha256").update(fs.readFileSync(rulesIndexPath)).digest("hex")
+    : "";
 
   const plan = {
     batchId,
     baseline: args.baseline,
     rulesCommit: baselineMeta.rulesCommit,
+    rulesIndexSha256: rulesIndexSha,
     harnessCommit: harnessSha,
-    policyRevision: FIXED_POLICY_REVISION,
+    harness_worktree_dirty: hStamp.harness_worktree_dirty,
+    harness_worktree_fingerprint: hStamp.harness_worktree_fingerprint,
+    policyRevision: args.simPolicyRevision || FIXED_POLICY_REVISION,
     policyCommit: policySha,
     rulesRoot,
     rids,
@@ -645,7 +677,7 @@ async function main() {
       SIM_STREET_RAT_PROFILE: "1",
       SIM_POLICY_REVISION: args.simPolicyRevision || FIXED_POLICY_REVISION,
       SIM_LINK_OBSERVER: "1",
-      SIM_NODE_PACED: "1",
+      SIM_NODE_PACED: args.simNodePaced || "1",
       SIM_BOOT_SETTLE_MS: process.env.SIM_BOOT_SETTLE_MS || "4000",
       ...(measurePatchSha ? { SIM_MEASURE_PATCH_SHA256: measurePatchSha } : {}),
       ...defaultCdnFixtureEnv(),
@@ -687,6 +719,7 @@ async function main() {
   Object.assign(process.env, prevEnv);
 
   const csvPath = path.join(RUNS_DIR, `${batchId}.csv`);
+  const telemPath = path.join(RUNS_DIR, `${batchId}.telem-v2.jsonl`);
   // WP6: refuse to write into an existing batch identity unless an explicit resume is validated.
   assertNewBatchOutput(csvPath, {
     batchId,
@@ -700,9 +733,13 @@ async function main() {
     rulesRoot,
     batchId,
     harnessSha,
+    harnessStampMeta: hStamp,
     policySha,
     attemptId,
+    rulesIndexSha,
   });
+  if (fs.existsSync(csvPath)) fs.unlinkSync(csvPath);
+  if (fs.existsSync(telemPath)) fs.unlinkSync(telemPath);
   appendRunRows(csvPath, rows);
 
   // Optional per-run trace dump for causal-divergence analysis (WP1). Off unless asked for.
@@ -725,14 +762,13 @@ async function main() {
       }, null, 2) + "\n", "utf8");
     }
   }
-
-  const telemPath = path.join(RUNS_DIR, `${batchId}.telem-v2.jsonl`);
   const capDefault = baselineMeta.scoringVariant === "F2_REVERT" ? 2.5 : 3;
   const telemLines = allResults.map((r) =>
     JSON.stringify(
       buildTelemSidecarLine(r, {
         capDefault,
         harnessCommit: harnessSha,
+        harnessStamp: hStamp,
         telemVersion: "v2",
       }),
     ),

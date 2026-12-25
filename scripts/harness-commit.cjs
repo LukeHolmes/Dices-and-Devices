@@ -16,18 +16,18 @@ function git(cmd, cwd) {
 }
 
 /**
- * Git HEAD, or HEAD+w{16} when the working tree differs from HEAD (measurement harness stamp).
- *
- * PROV-02 (2026-12-11): the stamp must cover the *contents* of untracked files, not just
- * their names. `git diff HEAD` never includes untracked bytes, so before this fix a harness
- * file added and then edited kept the same stamp — two different executables, one identity.
+ * @returns {{ commit: string, harness_worktree_dirty: "0"|"1", harness_worktree_fingerprint: string }}
  */
-function harnessCommit(root = DEFAULT_ROOT) {
+function harnessStamp(root = DEFAULT_ROOT) {
   const head = (git(["rev-parse", "HEAD"], root).stdout || "").trim();
-  if (!head) return "";
+  if (!head) {
+    return { commit: "", harness_worktree_dirty: "0", harness_worktree_fingerprint: "" };
+  }
   const status = git(["status", "--porcelain", "-z", "-uall"], root).stdout || "";
   const entries = status.split("\0").filter(Boolean);
-  if (!entries.length) return head;
+  if (!entries.length) {
+    return { commit: head, harness_worktree_dirty: "0", harness_worktree_fingerprint: "" };
+  }
   const diff = git(["diff", "HEAD"], root).stdout || "";
   const untracked = untrackedDigest(root);
   const hash = crypto
@@ -35,7 +35,23 @@ function harnessCommit(root = DEFAULT_ROOT) {
     .update(`${diff}\n---\n${entries.join("\n")}\n---\n${untracked}`)
     .digest("hex")
     .slice(0, 16);
-  return `${head}+w${hash}`;
+  return { commit: head, harness_worktree_dirty: "1", harness_worktree_fingerprint: hash };
 }
 
-module.exports = { harnessCommit, git };
+/**
+ * Git HEAD, or HEAD+w{16} when the working tree differs from HEAD (measurement harness stamp).
+ *
+ * PROV-02 (2026-12-11): the stamp must cover the *contents* of untracked files, not just
+ * their names.
+ */
+function harnessCommit(root = DEFAULT_ROOT) {
+  const stamp = harnessStamp(root);
+  if (stamp.harness_worktree_dirty !== "1") return stamp.commit;
+  return `${stamp.commit}+w${stamp.harness_worktree_fingerprint}`;
+}
+
+function harnessCommitLegacyDirty(root = DEFAULT_ROOT) {
+  return harnessCommit(root);
+}
+
+module.exports = { harnessCommit, harnessStamp, harnessCommitLegacyDirty, git };

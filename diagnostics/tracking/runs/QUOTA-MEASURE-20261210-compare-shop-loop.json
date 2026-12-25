@@ -1,0 +1,274 @@
+{
+  "pre_batch": "QUOTA-MEASURE-20261210-pre-shop-loop",
+  "fix_batch": "QUOTA-MEASURE-20261210-fix-shop-loop",
+  "policy_revision": "2026-12-10-quota-shop-loop-v1",
+  "arm_a": {
+    "runs": 1000,
+    "wins": 0,
+    "busts": 998,
+    "stuck": 2,
+    "harness_commit": "aea43f8ad0d281aad50c9c184ef0091b315dd40a+w34925280d2ea05f4",
+    "harness_worktree_dirty": "",
+    "rules_commit": "11e57e6988a6dea22f62d5dd95611b242eb0e28a",
+    "runs_with_shop_advance_abort": 0
+  },
+  "arm_b": {
+    "runs": 1000,
+    "wins": 0,
+    "busts": 99,
+    "stuck": 901,
+    "harness_commit": "aea43f8ad0d281aad50c9c184ef0091b315dd40a+w7c89e1d06e9b5561",
+    "harness_worktree_dirty": "",
+    "rules_commit": "64502f537e1925a099918dc6b341ae462600e4d7",
+    "runs_with_shop_advance_abort": 621
+  },
+  "harness_matched_clean_commit": false,
+  "pre_harness_commit": "aea43f8ad0d281aad50c9c184ef0091b315dd40a+w34925280d2ea05f4",
+  "fix_harness_commit": "aea43f8ad0d281aad50c9c184ef0091b315dd40a+w7c89e1d06e9b5561",
+  "abort_histogram_fix_arm": {
+    "runs_with_abort": 621,
+    "denominator": 1000,
+    "counts_by_abort_total": {
+      "0": 379,
+      "1": 621
+    }
+  },
+  "parity_fix_vs_pre": {
+    "abort_count_0": {
+      "identical": 99,
+      "differing": 280,
+      "denominator": 379
+    },
+    "abort_count_gt_0": {
+      "identical": 0,
+      "differing": 621,
+      "denominator": 621
+    },
+    "zero_diff_samples": [
+      {
+        "rid": 2,
+        "aborts": 0,
+        "pre": "BUST|4|132|0",
+        "fix": "INCOMPLETE:BUDGET|2|0|1"
+      },
+      {
+        "rid": 4,
+        "aborts": 0,
+        "pre": "BUST|5|207|0",
+        "fix": "INCOMPLETE:BUDGET|2|0|1"
+      },
+      {
+        "rid": 7,
+        "aborts": 0,
+        "pre": "BUST|6|200|0",
+        "fix": "INCOMPLETE:BUDGET|2|0|1"
+      },
+      {
+        "rid": 0,
+        "aborts": 0,
+        "pre": "BUST|7|290|0",
+        "fix": "INCOMPLETE:BUDGET|2|0|1"
+      },
+      {
+        "rid": 6,
+        "aborts": 0,
+        "pre": "BUST|7|347|0",
+        "fix": "INCOMPLETE:BUDGET|2|0|1"
+      },
+      {
+        "rid": 9,
+        "aborts": 0,
+        "pre": "BUST|4|129|0",
+        "fix": "INCOMPLETE:BUDGET|2|0|1"
+      },
+      {
+        "rid": 10,
+        "aborts": 0,
+        "pre": "BUST|6|274|0",
+        "fix": "INCOMPLETE:BUDGET|2|0|1"
+      },
+      {
+        "rid": 15,
+        "aborts": 0,
+        "pre": "BUST|7|344|0",
+        "fix": "INCOMPLETE:BUDGET|2|0|1"
+      }
+    ]
+  },
+  "target_after_aborts": {
+    "runs_with_abort_on_fix_arm": 621,
+    "denominator_abort_runs": 621,
+    "pre_hit_to_reentry_ratio_1_05_to_1_35": {
+      "count": 0,
+      "denominator": 0,
+      "note": "expect ~1.16x per shop-loop cycle on arm A when cycle telem present"
+    },
+    "fix_target_at_abort_samples": [
+      {
+        "rid": 1,
+        "targets": [],
+        "target_final_fix": 75
+      },
+      {
+        "rid": 3,
+        "targets": [],
+        "target_final_fix": 75
+      },
+      {
+        "rid": 5,
+        "targets": [],
+        "target_final_fix": 75
+      },
+      {
+        "rid": 8,
+        "targets": [],
+        "target_final_fix": 75
+      },
+      {
+        "rid": 12,
+        "targets": [],
+        "target_final_fix": 75
+      },
+      {
+        "rid": 11,
+        "targets": [],
+        "target_final_fix": 75
+      },
+      {
+        "rid": 13,
+        "targets": [],
+        "target_final_fix": 75
+      },
+      {
+        "rid": 16,
+        "targets": [],
+        "target_final_fix": 75
+      },
+      {
+        "rid": 17,
+        "targets": [],
+        "target_final_fix": 75
+      },
+      {
+        "rid": 20,
+        "targets": [],
+        "target_final_fix": 75
+      },
+      {
+        "rid": 23,
+        "targets": [],
+        "target_final_fix": 75
+      },
+      {
+        "rid": 32,
+        "targets": [],
+        "target_final_fix": 75
+      },
+      {
+        "rid": 33,
+        "targets": [],
+        "target_final_fix": 75
+      },
+      {
+        "rid": 34,
+        "targets": [],
+        "target_final_fix": 75
+      },
+      {
+        "rid": 38,
+        "targets": [],
+        "target_final_fix": 75
+      }
+    ],
+    "target_gt_1e6_pre": {
+      "count": 0,
+      "denominator": 621
+    },
+    "target_gt_1e6_fix": {
+      "count": 0,
+      "denominator": 621
+    },
+    "samples": [
+      {
+        "rid": 1,
+        "shop_advance_abort_count_fix": 1,
+        "target_final_pre": 208,
+        "target_final_fix": 75,
+        "pre_cycle_samples": [],
+        "fix_cycle_samples": []
+      },
+      {
+        "rid": 3,
+        "shop_advance_abort_count_fix": 1,
+        "target_final_pre": 208,
+        "target_final_fix": 75,
+        "pre_cycle_samples": [],
+        "fix_cycle_samples": []
+      },
+      {
+        "rid": 5,
+        "shop_advance_abort_count_fix": 1,
+        "target_final_pre": 296,
+        "target_final_fix": 75,
+        "pre_cycle_samples": [],
+        "fix_cycle_samples": []
+      },
+      {
+        "rid": 8,
+        "shop_advance_abort_count_fix": 1,
+        "target_final_pre": 367,
+        "target_final_fix": 75,
+        "pre_cycle_samples": [],
+        "fix_cycle_samples": []
+      },
+      {
+        "rid": 12,
+        "shop_advance_abort_count_fix": 1,
+        "target_final_pre": 208,
+        "target_final_fix": 75,
+        "pre_cycle_samples": [],
+        "fix_cycle_samples": []
+      },
+      {
+        "rid": 11,
+        "shop_advance_abort_count_fix": 1,
+        "target_final_pre": 208,
+        "target_final_fix": 75,
+        "pre_cycle_samples": [],
+        "fix_cycle_samples": []
+      },
+      {
+        "rid": 13,
+        "shop_advance_abort_count_fix": 1,
+        "target_final_pre": 367,
+        "target_final_fix": 75,
+        "pre_cycle_samples": [],
+        "fix_cycle_samples": []
+      },
+      {
+        "rid": 16,
+        "shop_advance_abort_count_fix": 1,
+        "target_final_pre": 119,
+        "target_final_fix": 75,
+        "pre_cycle_samples": [],
+        "fix_cycle_samples": []
+      },
+      {
+        "rid": 17,
+        "shop_advance_abort_count_fix": 1,
+        "target_final_pre": 296,
+        "target_final_fix": 75,
+        "pre_cycle_samples": [],
+        "fix_cycle_samples": []
+      },
+      {
+        "rid": 20,
+        "shop_advance_abort_count_fix": 1,
+        "target_final_pre": 119,
+        "target_final_fix": 75,
+        "pre_cycle_samples": [],
+        "fix_cycle_samples": []
+      }
+    ]
+  }
+}
