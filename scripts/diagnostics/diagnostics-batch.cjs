@@ -811,6 +811,7 @@ async function main() {
       }, null, 2) + "\n", "utf8");
     }
   }
+
   const capDefault = baselineMeta.scoringVariant === "F2_REVERT" ? 2.5 : 3;
   const telemLines = allResults.map((r) =>
     JSON.stringify(
