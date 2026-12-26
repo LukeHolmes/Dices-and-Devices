@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { createHash } = require("node:crypto");
 
-const CSV_SCHEMA_VERSION = 2;
+const CSV_SCHEMA_VERSION = 3;
 
 const CSV_COLUMNS = [
   "run_id",
@@ -45,6 +45,7 @@ const CSV_COLUMNS = [
   "steps",
   "final_score",
   "final_gold",
+  "final_gold_source",
   "wins_flag",
   "stuck_flag",
   "legal_decisions",

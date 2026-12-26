@@ -73,8 +73,22 @@ function resolveFinalGoldFromRun(run) {
   return { gold: null, source: "missing" };
 }
 
+/** CSV / report labels (measurement provenance). */
+function finalGoldSourceLabel(source) {
+  const map = {
+    e2e_getState: "getState",
+    e2e_getState_zero: "getState",
+    terminal_snapshot: "terminalGold",
+    telem_v4_cash_end: "v4_cash_end",
+    step_trace: "step_trace",
+    missing: "",
+  };
+  return map[source] ?? "";
+}
+
 module.exports = {
   resolveFinalGoldFromRun,
   lastCashEndFromV4Rollup,
   lastGoldFromStepTrace,
+  finalGoldSourceLabel,
 };

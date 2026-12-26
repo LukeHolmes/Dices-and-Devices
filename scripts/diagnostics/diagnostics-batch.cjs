@@ -53,7 +53,7 @@ const {
 const { buildTelemSidecarLine } = require(path.join(ROOT, "scripts/telem-sidecar.cjs"));
 const { buildPerRoundRows } = require(path.join(ROOT, "scripts/telem-per-round-v3.cjs"));
 const { buildPerRoundRowsV4 } = require(path.join(ROOT, "scripts/telem-per-round-v4.cjs"));
-const { resolveFinalGoldFromRun } = require(path.join(ROOT, "scripts/telem-final-gold.cjs"));
+const { resolveFinalGoldFromRun, finalGoldSourceLabel } = require(path.join(ROOT, "scripts/telem-final-gold.cjs"));
 const { buildScoringHandRows } = require(path.join(ROOT, "scripts/telem-scoring-hands-v1.cjs"));
 
 const BASELINES = {
@@ -585,6 +585,11 @@ function rowsFromResults({
       final_gold: (() => {
         const { gold } = resolveFinalGoldFromRun(r);
         return gold != null ? gold : (r.telem?.gold ?? "");
+      })(),
+      final_gold_source: (() => {
+        const resolved = resolveFinalGoldFromRun(r);
+        const raw = r.telem?.final_gold_source || resolved.source;
+        return finalGoldSourceLabel(raw);
       })(),
       wins_flag: outcome === "WIN" ? "1" : "0",
       stuck_flag: norm.stuck_flag || (r.stuck ? "1" : "0"),
