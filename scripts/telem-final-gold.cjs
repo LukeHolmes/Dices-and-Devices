@@ -49,11 +49,25 @@ function lastGoldFromStepTrace(stepTrace) {
  * @param {object} run - sim result with telem, stepTrace, terminalGold optional
  * @returns {{ gold: number|null, source: string }}
  */
+function totalShopPurchasesV4(run) {
+  const rows = buildPerRoundRowsV4(run);
+  return rows.reduce((s, r) => s + (Number(r.shop_purchases) || 0), 0);
+}
+
 function resolveFinalGoldFromRun(run) {
   const stateGold = finiteNum(run?.telem?.gold);
   const terminalGold = finiteNum(run?.terminalGold);
   const traceGold = lastGoldFromStepTrace(run?.stepTrace);
   const ledgerGold = lastCashEndFromV4Rollup(run);
+  const shopPurchases = totalShopPurchasesV4(run);
+
+  if (
+    ledgerGold != null
+    && shopPurchases > 0
+    && (stateGold == null || stateGold !== ledgerGold)
+  ) {
+    return { gold: ledgerGold, source: "telem_v4_cash_end" };
+  }
 
   if (stateGold != null && stateGold !== 0) {
     return { gold: stateGold, source: "e2e_getState" };
@@ -90,5 +104,6 @@ module.exports = {
   resolveFinalGoldFromRun,
   lastCashEndFromV4Rollup,
   lastGoldFromStepTrace,
+  totalShopPurchasesV4,
   finalGoldSourceLabel,
 };
