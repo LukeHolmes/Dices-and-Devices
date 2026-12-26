@@ -8388,6 +8388,13 @@
             z-index: 8 !important;
             isolation: isolate !important;
         }
+        /* Shop route pager @ tablet portrait: the next-chevron atlas ::before (WP12 re-cut, width 104.094%)
+           paints ~1.4px past the 60px button, which is flush with the pager's right edge. At 768x1024 that
+           made the pager's scrollWidth 711 vs clientWidth 709 (label-clip). Reserve 2px on the right so the
+           painted plate stays inside the pager box. Presentation only. */
+        #root-gutterbones[data-phase="SHOP"] [data-layout-key="shop-routes-panel"] .shop-route-pagination-row {
+            padding-right: 2px;
+        }
         #root-gutterbones[data-phase="SHOP"] .shop-route-pagination-row {
             position: relative !important;
             z-index: 4 !important;
@@ -9093,6 +9100,8 @@
     /* ===== WP15 (tablet shop, CSS only): 768-1023px portrait. Compact the offer cards so the second-row BUY buttons sit clear above the NEXT JOB header at 768x1024. ===== */
     @media (min-width: 768px) and (max-width: 1023px) and (min-height: 900px) {
       #root-gutterbones[data-phase="SHOP"] .shop-item-card :is([data-layout-key="shop-inspect-offer"], [data-layout-key="shop-intel-button"]) { min-height: 1.75rem !important; height: 1.75rem !important; }
+      /* Shop IN inspect buttons @ 768-1023px portrait: WP15's 1.75rem (28px) height is under the 32px minimum tap size checked by polish step5 layout (shop @ 768x1024). Raise only the inspect button to 2rem (32px). */
+      #root-gutterbones[data-phase="SHOP"] .shop-item-card [data-layout-key="shop-inspect-offer"] { min-height: 2rem !important; height: 2rem !important; }
       #root-gutterbones[data-phase="SHOP"] .shop-item-card .shop-item-card__inner > .flex { margin-bottom: 0.1rem !important; }
       #root-gutterbones[data-phase="SHOP"] .shop-item-card .shop-item-card__inner { padding-top: 0.2rem !important; padding-bottom: 0.25rem !important; }
       #root-gutterbones[data-phase="SHOP"] .shop-item-card .w-10.h-10 { width: 2.1rem !important; height: 2.1rem !important; }
