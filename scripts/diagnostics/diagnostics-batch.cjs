@@ -54,6 +54,7 @@ const { buildTelemSidecarLine } = require(path.join(ROOT, "scripts/telem-sidecar
 const { buildPerRoundRows } = require(path.join(ROOT, "scripts/telem-per-round-v3.cjs"));
 const { buildPerRoundRowsV4 } = require(path.join(ROOT, "scripts/telem-per-round-v4.cjs"));
 const { resolveFinalGoldFromRun, finalGoldSourceLabel } = require(path.join(ROOT, "scripts/telem-final-gold.cjs"));
+const { enrichNaturalEndMetrics } = require(path.join(ROOT, "scripts/sim-terminal-legal.cjs"));
 const { buildScoringHandRows } = require(path.join(ROOT, "scripts/telem-scoring-hands-v1.cjs"));
 
 const BASELINES = {
@@ -542,6 +543,7 @@ function rowsFromResults({
   return results.map((r) => {
     const norm = normalizeRunOutcome(r, { budgetMaxSteps: args.maxSteps });
     const outcome = norm.outcome || r.outcome || (r.stuck ? "STUCK" : "ERROR");
+    const naturalMetrics = enrichNaturalEndMetrics({ ...r, outcome });
     const replayFp = replayFingerprint(r);
     const digest = digestRunResult({ ...r, outcome });
     const linkObs = r.telem?.linkObserver;
@@ -578,7 +580,7 @@ function rowsFromResults({
       ended_at: new Date().toISOString(),
       wall_ms: r.wallMs ?? "",
       outcome,
-      terminal_reason: norm.terminal_reason,
+      terminal_reason: naturalMetrics.terminal_reason || norm.terminal_reason,
       max_round: r.maxRound ?? "",
       steps: r.steps ?? "",
       final_score: r.telem?.score ?? "",
@@ -593,6 +595,8 @@ function rowsFromResults({
       })(),
       wins_flag: outcome === "WIN" ? "1" : "0",
       stuck_flag: norm.stuck_flag || (r.stuck ? "1" : "0"),
+      legal_decisions: naturalMetrics.legal_decisions,
+      legal_coverage_pct: naturalMetrics.legal_coverage_pct,
       measurement_valid: norm.measurement_valid,
       measurement_notes: [norm.measurement_notes || "", r.reason ? `reason=${r.reason}` : "", r.detail ? `detail=${r.detail}` : ""]
         .filter(Boolean).join(" | ").slice(0, 900),

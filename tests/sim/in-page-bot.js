@@ -607,6 +607,8 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
       return {
         stuck: false,
         outcome: ph === "VICTORY" ? "WIN" : "BUST",
+        reason: ph === "VICTORY" ? "run_won" : "rap_sheet_bust",
+        terminalReason: ph === "VICTORY" ? "run_won" : "rap_sheet_bust",
         maxRound,
         phase: ph,
         seed,
