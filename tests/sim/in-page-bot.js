@@ -70,7 +70,10 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
     return false;
   };
   const waitPlayUnlocked = async () => {
-    if (!seededBuilder && !awaitClock) return;
+    if (!seededBuilder && !awaitClock) {
+      await wait(120);
+      return;
+    }
     await spinUntil(() => !playTransitionPending(), 480);
   };
   const harnessQuiescent = () => {
