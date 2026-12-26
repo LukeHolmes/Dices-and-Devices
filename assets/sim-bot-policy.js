@@ -6,6 +6,9 @@
     const WP2_REVISION = '2026-11-12-wp2-v1';
     const WP2_LANE_REVISION = '2026-11-12-wp2-lane-v1';
     const WP3_SHOP_REVISION = '2026-11-12-wp3-shop-v1';
+    const MAIN_MEASURE_SHOP_V1_REVISION = '2026-12-26-main-measure-shop-v1';
+    const MAIN_MEASURE_SHOP_V1_GOLD_RESERVE = 40;
+    const MAIN_MEASURE_SHOP_V1_MAX_REFRESHES = 2;
 
     const KIT_HARDWARE_PRIORITY = ['BOOKENDS', 'FUSE_BOX', 'CROWBAR', 'ENGINE'];
     const KIT_FACE_IDS = ['GHOST_FACE', 'ECHO_FACE'];
@@ -433,8 +436,81 @@
         };
     };
 
+    const UPGRADE_HW = [
+        'ENGINE', 'FUSE_BOX', 'CROWBAR', 'DEBT_COLLECTOR', 'BLACK_BOOK', 'BRASS_KNUCKLES',
+        'BOOKENDS', 'LOADED_DIE', 'BURNER_PHONE', 'MIRROR_RIG', 'HOT_STREAK_COIL', 'CENTERPIECE',
+    ];
+    const UPGRADE_FACES = [
+        'BLOOD_6', 'GHOST_FACE', 'ECHO_FACE', 'FUSE_FACE', 'WIREBAG_FACE', 'SHIV_FACE',
+        'MAGNET_FACE', 'MARK_FACE', 'DOUBLE_DOWN_FACE',
+    ];
+
+    const scoreMainMeasureShopItem = (item, invIds, gold, reserve) => {
+        if (!item || !item.id) return -1000;
+        let w = 0;
+        const price = Number(item.price != null ? item.price : item.cost) || 0;
+        if (!item.type) {
+            if (invIds.has(item.id)) return -100;
+            if (UPGRADE_HW.includes(item.id)) w += 120 - UPGRADE_HW.indexOf(item.id);
+        } else if (item.type !== 'consumable') {
+            if (UPGRADE_FACES.includes(item.id)) w += 90 - UPGRADE_FACES.indexOf(item.id);
+        } else {
+            w += 12;
+        }
+        const cashBuy = gold >= price + reserve;
+        const loanBuy = gold + 14 >= price && gold >= reserve - 10;
+        if (!cashBuy && !loanBuy) w -= 80;
+        else if (cashBuy) w += 24;
+        return w - price * 0.1;
+    };
+
+    const planMainMeasureShopV1 = (ctx) => {
+        const rev = ctx.revision || LEGACY_REVISION;
+        if (rev !== MAIN_MEASURE_SHOP_V1_REVISION) {
+            return { family: 'none', action: 'none', reason: 'mm_shop_v1_not_active' };
+        }
+        if (!ctx.selectedShopPathId) {
+            return { family: 'route', action: 'select_route', reason: 'mm_shop_v1_select_route' };
+        }
+        const gold = ctx.gold || 0;
+        const reserve = MAIN_MEASURE_SHOP_V1_GOLD_RESERVE;
+        const refreshCost = Number(ctx.refreshCost) || 0;
+        const refreshes = ctx.shopRefreshes || 0;
+        const available = (ctx.available || []).filter((i) => i && i.id);
+        const invIds = new Set(inventoryIds(ctx.inventory));
+        const ranked = [...available].sort(
+            (a, b) => scoreMainMeasureShopItem(b, invIds, gold, reserve)
+                - scoreMainMeasureShopItem(a, invIds, gold, reserve),
+        );
+        const best = ranked[0];
+        const bestScore = best ? scoreMainMeasureShopItem(best, invIds, gold, reserve) : -1000;
+        const price = best ? (Number(best.price != null ? best.price : best.cost) || 0) : 0;
+        const canBuy = best && bestScore > 0 && (gold >= price + reserve || gold + 14 >= price);
+        if (
+            !canBuy
+            && refreshes < MAIN_MEASURE_SHOP_V1_MAX_REFRESHES
+            && available.length < 3
+            && gold >= refreshCost + reserve + 5
+        ) {
+            return { family: 'refresh', action: 'refresh', reason: 'mm_shop_v1_refresh_thin_stock' };
+        }
+        if (canBuy) {
+            return {
+                family: 'buy',
+                action: 'buy',
+                reason: 'mm_shop_v1_buy_best_affordable',
+                itemId: best.id,
+                price,
+            };
+        }
+        return { family: 'skip', action: 'hit_streets', reason: 'mm_shop_v1_leave_shop' };
+    };
+
     const planShopAction = (ctx) => {
         const rev = ctx.revision || LEGACY_REVISION;
+        if (rev === MAIN_MEASURE_SHOP_V1_REVISION) {
+            return planMainMeasureShopV1(ctx);
+        }
         if (rev !== WP3_SHOP_REVISION) {
             return { family: 'none', action: 'none', reason: 'shop_policy_not_active' };
         }
@@ -673,6 +749,11 @@
         WP2_REVISION,
         WP2_LANE_REVISION,
         WP3_SHOP_REVISION,
+        MAIN_MEASURE_SHOP_V1_REVISION,
+        MAIN_MEASURE_SHOP_V1_GOLD_RESERVE,
+        MAIN_MEASURE_SHOP_V1_MAX_REFRESHES,
+        planMainMeasureShopV1,
+        scoreMainMeasureShopItem,
         KIT_HARDWARE_PRIORITY,
         KIT_FACE_IDS,
         NEVER_SELL_HARDWARE,

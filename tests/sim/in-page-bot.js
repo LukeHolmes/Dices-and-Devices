@@ -648,10 +648,12 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
     }
 
     const simPolicyRev = window.__GB_SIM_POLICY__?.revision;
+    const MM_SHOP_POLICY_REV = "2026-12-26-main-measure-shop-v1";
 
     if (
       seededBuilder
       && simPolicyRev !== "2026-12-10-quota-shop-loop-v1"
+      && simPolicyRev !== MM_SHOP_POLICY_REV
       && (ph === "PLAY" || ph === "SHOP")
     ) {
       const boundary = window.__GB_SIM_TELEM__?.roundEvents?.findLast((e) =>
@@ -708,6 +710,66 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
         await pause(80);
         continue;
       }
+    }
+    if (simPolicyRev === MM_SHOP_POLICY_REV && ph === "SHOP") {
+      const recordMmShopStep = (plan) => {
+        const snap = window.__GB_E2E__?.getState?.() || {};
+        window.__GB_SIM_TELEM__?.recordShopPolicyStep?.({
+          round: snap.round,
+          gold: snap.gold,
+          planAction: plan.action,
+          planReason: plan.reason,
+          planFamily: plan.family,
+          planItemId: plan.itemId || null,
+        });
+      };
+      const gold = Number(st?.gold) || 0;
+      const GOLD_RESERVE = globalThis.GutterbonesSimBotPolicy?.MAIN_MEASURE_SHOP_V1_GOLD_RESERVE ?? 40;
+      if (!st?.selectedShopPathId && window.__GB_E2E__?.clickShopRouteCard?.()) {
+        recordMmShopStep({
+          family: "route",
+          action: "select_route",
+          reason: "mm_shop_v1_select_route",
+        });
+        await pause(90);
+        continue;
+      }
+      log._mmShopRefreshPasses = log._mmShopRefreshPasses || 0;
+      if (
+        log._mmShopRefreshPasses < 3
+        && gold > GOLD_RESERVE + 8
+        && window.__GB_E2E__?.refreshShopIfDry?.()
+      ) {
+        log._mmShopRefreshPasses += 1;
+        recordMmShopStep({
+          family: "refresh",
+          action: "refresh",
+          reason: "mm_shop_v1_refresh",
+        });
+        await pause(90);
+        continue;
+      }
+      if (gold > GOLD_RESERVE && window.__GB_E2E__?.buyPreferredShopItem?.()) {
+        recordMmShopStep({
+          family: "buy",
+          action: "buy",
+          reason: "mm_shop_v1_buy_preferred",
+        });
+        await pause(90);
+        continue;
+      }
+      if (st?.selectedShopPathId && window.__GB_E2E__?.hitStreets?.()) {
+        log._mmShopRefreshPasses = 0;
+        recordMmShopStep({
+          family: "skip",
+          action: "hit_streets",
+          reason: "mm_shop_v1_leave",
+        });
+        await pause(120);
+        continue;
+      }
+      await pause(90);
+      continue;
     }
     if (simPolicyRev === "2026-11-12-wp3-shop-v1" && ph === "SHOP") {
       window.__GB_E2E__?.autoShopPolicyStep?.();

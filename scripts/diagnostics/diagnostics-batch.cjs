@@ -91,6 +91,17 @@ const BASELINES = {
     telemPatchFile: "diagnostics/tracking/baselines/step8-telem-settlement-v4.patch",
     patchNote: "current main rules + harness shim (post #119); PROV v2 measure patch on rules worktree",
   },
+  "main-measure-shop-v1": {
+    label: "main-measure-shop-v1",
+    branch: "main",
+    rulesCommit: "",
+    ref: "HEAD",
+    useHarnessRoot: true,
+    measurePatchFile: "diagnostics/tracking/baselines/main-04ab519-sim-rng-measure-v2.patch",
+    telemPatchFile: "diagnostics/tracking/baselines/step8-telem-settlement-v4.patch",
+    simPolicyRevision: "2026-12-26-main-measure-shop-v1",
+    patchNote: "same rules as main-measure; sim arm main-measure-shop-v1 (harness shop policy only)",
+  },
   "quota-fix-arm": {
     label: "quota-fix-arm",
     branch: "fix/quota-runaway-20261208",
@@ -658,7 +669,10 @@ async function main() {
     console.error(`Unknown baseline ${args.baseline}`);
     process.exit(1);
   }
-  if (args.baseline === "main-measure") {
+  if (baselineMeta.simPolicyRevision) {
+    args.simPolicyRevision = baselineMeta.simPolicyRevision;
+  }
+  if (args.baseline === "main-measure" || args.baseline === "main-measure-shop-v1") {
     const head = (git(["rev-parse", "HEAD"]).stdout || "").trim();
     baselineMeta.rulesCommit = head;
     baselineMeta.ref = head;
