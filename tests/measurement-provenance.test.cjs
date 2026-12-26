@@ -103,7 +103,12 @@ test("DEF-M-PROV-07 appending to a CSV with an older schema is refused, not sile
 
 test("DEF-M-PROV-08 output files are versioned, single-use and reject partial writes", () => {
   const {
-    ensureCsvHeader, assertNewBatchOutput, makeBatchId, schemaSidecar, CSV_COLUMNS,
+    ensureCsvHeader,
+    assertNewBatchOutput,
+    makeBatchId,
+    schemaSidecar,
+    CSV_COLUMNS,
+    CSV_SCHEMA_VERSION,
   } = require(path.join(ROOT, "tests/helpers/run-results-csv.cjs"));
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gb-out-"));
   const f = path.join(dir, "batch.csv");
@@ -112,7 +117,7 @@ test("DEF-M-PROV-08 output files are versioned, single-use and reject partial wr
   ensureCsvHeader(f);
   assert.equal(fs.readFileSync(f, "utf8").trim(), CSV_COLUMNS.join(","));
   assert.ok(fs.existsSync(schemaSidecar(f)), "schema sidecar must be written on creation");
-  assert.equal(JSON.parse(fs.readFileSync(schemaSidecar(f), "utf8")).schema_version, 2);
+  assert.equal(JSON.parse(fs.readFileSync(schemaSidecar(f), "utf8")).schema_version, CSV_SCHEMA_VERSION);
 
   // a second append to the same batch identity is refused (no accidental history collision)
   fs.appendFileSync(f, `${CSV_COLUMNS.map(() => "x").join(",")}\n`, "utf8");
