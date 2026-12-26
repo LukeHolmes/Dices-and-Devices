@@ -8,6 +8,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const ROOT = path.join(__dirname, "../..");
+const { resolveFinalGoldFromRun } = require("../../scripts/telem-final-gold.cjs");
 const BOT_FN = fs.readFileSync(path.join(__dirname, "in-page-bot.js"), "utf8");
 const HARNESS_SHIM = fs.readFileSync(path.join(__dirname, "harness-determinism-shim.js"), "utf8");
 const {
@@ -494,7 +495,13 @@ async function runOneGame(
       bossEnters: window.__GB_SIM_TELEM__?.bossEnters || {},
     };
   });
-  return { rid, viewport: viewport.name, ...result, telem, stepTrace, gameDrawLog, profile };
+  const runPayload = { rid, viewport: viewport.name, ...result, telem, stepTrace, gameDrawLog, profile };
+  const resolvedGold = resolveFinalGoldFromRun(runPayload);
+  if (resolvedGold.gold != null) {
+    telem.gold = resolvedGold.gold;
+    telem.final_gold_source = resolvedGold.source;
+  }
+  return runPayload;
 }
 
 function classifyFailures(results, maxSteps) {

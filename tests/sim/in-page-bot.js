@@ -601,6 +601,9 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
     if (st && st.round != null) lastRound = st.round;
 
     if (ph === "VICTORY" || ph === "RAP_SHEET") {
+      const lastTrace = tracingSteps && stepTrace.length ? stepTrace[stepTrace.length - 1] : null;
+      const terminalGold = lastTrace?.gold ?? st?.gold ?? null;
+      const terminalScore = lastTrace?.score ?? st?.score ?? null;
       return {
         stuck: false,
         outcome: ph === "VICTORY" ? "WIN" : "BUST",
@@ -609,6 +612,8 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
         seed,
         strategy,
         steps: reportSteps(step + 1),
+        terminalGold,
+        terminalScore,
       };
     }
 
