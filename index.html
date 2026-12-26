@@ -9918,6 +9918,55 @@
     }
 
 
+
+    /* VD-12 big-screen play layout (CSS only, >=1600px wide and >=700px tall). Smaller viewports unchanged.
+       Dice scale with viewport width (>=9% of width), ROLL 'EM capped at 360px, ledger rows and HUD text scale up.
+       The ledger column width and the A03 canvas are not resized. */
+    @media (min-width: 1600px) and (min-height: 700px) {
+      #root-gutterbones[data-ui-redesign="1"][data-phase="PLAY"] {
+        --gb-die: min(9.6vw, 26vh) !important;
+      }
+      #root-gutterbones[data-ui-redesign="1"][data-phase="PLAY"] .play-control-roll {
+        max-width: min(360px, 100%) !important;
+        min-height: clamp(3.95rem, 6.4vh, 7rem) !important;
+      }
+      #root-gutterbones[data-ui-redesign="1"][data-phase="PLAY"] .play-control-roll .play-roll-title {
+        font-size: clamp(2.35rem, 2.1vw, 4.2rem) !important;
+      }
+      #root-gutterbones[data-ui-redesign="1"][data-phase="PLAY"] [data-layout-key="play-ledger-column"] .payout-sheet-rows {
+        justify-content: space-evenly !important;
+        align-content: space-evenly !important;
+      }
+      #root-gutterbones[data-ui-redesign="1"][data-phase="PLAY"] [data-layout-key="play-ledger-column"] .payout-sheet-rows .score-row-fixed,
+      #root-gutterbones[data-ui-redesign="1"][data-phase="PLAY"] [data-layout-key="play-ledger-column"] .payout-sheet-rows .locked-payout-row {
+        max-height: none !important;
+        min-height: clamp(2rem, 3.3vh, 6.2rem) !important;
+        font-size: clamp(12px, 0.86vw, 30px) !important;
+      }
+      #root-gutterbones[data-ui-redesign="1"][data-phase="PLAY"] [data-layout-key="play-ledger-column"] .payout-sheet-rows .score-row-fixed *,
+      #root-gutterbones[data-ui-redesign="1"][data-phase="PLAY"] [data-layout-key="play-ledger-column"] .payout-sheet-rows .locked-payout-row * {
+        font-size: clamp(12px, 0.86vw, 30px) !important;
+      }
+      #root-gutterbones[data-ui-redesign="1"][data-phase="PLAY"] [data-layout-key="play-ledger-column"] .matchbook-compact-head h2 {
+        font-size: clamp(0.72rem, 0.8vw, 1.7rem) !important;
+      }
+      #root-gutterbones[data-ui-redesign="1"][data-phase="PLAY"] [data-layout-key="play-hud"] .play-status-segment,
+      #root-gutterbones[data-ui-redesign="1"][data-phase="PLAY"] [data-layout-key="play-hud"] .play-status-quota-nums,
+      #root-gutterbones[data-ui-redesign="1"][data-phase="PLAY"] [data-layout-key="play-score-hint"],
+      #root-gutterbones[data-ui-redesign="1"][data-phase="PLAY"] [data-layout-key="side-wager-row"] button,
+      #root-gutterbones[data-ui-redesign="1"][data-phase="PLAY"] [data-layout-key="play-hud"] .street-ledger-cluster--actions button,
+      #root-gutterbones[data-ui-redesign="1"][data-phase="PLAY"] [data-layout-key="play-ledger-column"] .stash-dock-compact,
+      #root-gutterbones[data-ui-redesign="1"][data-phase="PLAY"] [data-layout-key="play-ledger-column"] .stash-dock-compact *,
+      #root-gutterbones[data-ui-redesign="1"][data-phase="PLAY"] [data-layout-key="play-ledger-column"] .matchbook-compact-head button {
+        font-size: clamp(14px, 0.84vw, 28px) !important;
+      }
+      #root-gutterbones[data-ui-redesign="1"][data-phase="PLAY"] .play-control-roll .play-roll-hands-caption {
+        font-size: clamp(11px, 0.7vw, 22px) !important;
+      }
+      #root-gutterbones[data-ui-redesign="1"][data-phase="PLAY"] .play-control-roll .play-roll-hands-num {
+        font-size: clamp(1.25rem, 1.2vw, 2.4rem) !important;
+      }
+    }
 </style>
 
 <!-- Shared pure rules. The game and Node tests execute this exact block.
