@@ -8388,6 +8388,13 @@
             z-index: 8 !important;
             isolation: isolate !important;
         }
+        /* Shop route pager @ tablet portrait: the next-chevron atlas ::before (WP12 re-cut, width 104.094%)
+           paints ~1.4px past the 60px button, which is flush with the pager's right edge. At 768x1024 that
+           made the pager's scrollWidth 711 vs clientWidth 709 (label-clip). Reserve 2px on the right so the
+           painted plate stays inside the pager box. Presentation only. */
+        #root-gutterbones[data-phase="SHOP"] [data-layout-key="shop-routes-panel"] .shop-route-pagination-row {
+            padding-right: 2px;
+        }
         #root-gutterbones[data-phase="SHOP"] .shop-route-pagination-row {
             position: relative !important;
             z-index: 4 !important;
