@@ -10178,6 +10178,102 @@
 @media (min-width: 1920px) and (min-height: 501px) {
   #root-gutterbones[data-ui-redesign="1"] .gutter-roll-hand-overlay .gutter-roll-hand-sprite { --hand-wrist-lift-y: -10%; }
 }
+    /* GV-32 VD-04/VD-31: show the cost on unaffordable stash programs in the desktop/tablet ledger foot; keep "STASH x/100" on one line on tablets. */
+    @media (min-width: 768px) {
+      #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-ledger-column"] .stash-program-grid button.stash-program--spent:disabled span:last-child {
+        display: block !important;
+      }
+    }
+    @media (min-width: 768px) and (max-width: 1023px) {
+      #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-ledger-column"] .stash-programs-pinned > .flex.items-center.justify-between > span:first-child {
+        white-space: nowrap !important;
+        letter-spacing: 0.12em !important;
+      }
+    }
+    /* GV-32 fix: the visible stash cost labels made the desktop ledger foot ~21px taller and pushed the last payout row out of the list. On short desktops tighten the stash dock spacing and line-height; labels, font sizes and 32px tap targets stay. */
+    @media (min-width: 1024px) and (max-height: 800px) {
+      #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-ledger-column"] .stash-dock-compact.stash-programs-pinned { padding-top: 2px !important; margin-top: 2px !important; }
+      #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-ledger-column"] .stash-dock-compact.stash-programs-pinned > :first-child { padding-bottom: 1px !important; margin-bottom: 2px !important; }
+      #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-ledger-column"] .stash-dock-compact.stash-programs-pinned > :first-child > span { line-height: 1.1 !important; }
+      #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-ledger-column"] .stash-dock-compact.stash-programs-pinned .stash-program-grid { gap: 3px !important; }
+      #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-ledger-column"] .stash-dock-compact.stash-programs-pinned .stash-program-grid button[data-layout-key^="stash-program-"] {
+        min-height: 32px !important;
+        padding-top: 1px !important;
+        padding-bottom: 1px !important;
+        line-height: 1 !important;
+      }
+      #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-ledger-column"] .stash-dock-compact.stash-programs-pinned .stash-program-grid button[data-layout-key^="stash-program-"] span { line-height: 1 !important; }
+    }
+    /* GV-32 fix: at 720px-tall desktops also trim the matchbook header's vertical padding so every payout row fits. */
+    @media (min-width: 1024px) and (max-height: 750px) {
+      #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-ledger-column"] .matchbook-compact-head {
+        padding-top: 0.3rem !important;
+        padding-bottom: 0.2rem !important;
+        margin-bottom: 0.2rem !important;
+        min-height: 0 !important;
+      }
+    }
+    /* GV-32 VD-23: short desktop heights (e.g. 1093x614). Tighten the gamble card so the flip cards and their Miss lines fit without scrolling. */
+    @media (min-width: 768px) and (min-height: 421px) and (max-height: 680px) {
+      #root-gutterbones[data-phase="GAMBLE"] [data-layout-key="gamble-card"] {
+        padding-top: 1rem !important;
+        padding-bottom: 1rem !important;
+      }
+      #root-gutterbones[data-phase="GAMBLE"] [data-layout-key="gamble-card"] .gb-modal-body > .shop-section-header {
+        padding-top: 4px !important;
+        padding-bottom: 4px !important;
+        margin-bottom: 4px !important;
+      }
+      #root-gutterbones[data-phase="GAMBLE"] [data-layout-key="gamble-card"] .gb-modal-body > h2 {
+        margin-bottom: 6px !important;
+      }
+      #root-gutterbones[data-phase="GAMBLE"] [data-layout-key="gamble-card"] .gb-modal-body > button.mb-4 {
+        margin-bottom: 8px !important;
+      }
+      /* Slim first-time tip pinned to the top edge so it no longer covers the title. */
+      #root-gutterbones[data-phase="GAMBLE"] .toast-stack-root {
+        top: max(0.25rem, env(safe-area-inset-top, 0px)) !important;
+        width: min(94vw, 40rem) !important;
+      }
+      #root-gutterbones[data-phase="GAMBLE"] .toast-stack-root > * {
+        padding-top: 0.25rem !important;
+        padding-bottom: 0.25rem !important;
+        align-items: center !important;
+      }
+      #root-gutterbones[data-phase="GAMBLE"] .toast-stack-root .text-xs { margin-bottom: 0 !important; }
+      #root-gutterbones[data-phase="GAMBLE"] .toast-stack-root .text-sm { line-height: 1.2 !important; }
+    }
+    @media (min-width: 768px) and (min-height: 560px) and (max-height: 680px) {
+      #root-gutterbones[data-phase="GAMBLE"] [data-layout-key="gamble-card"] .gb-modal-body {
+        mask-image: none !important;
+        -webkit-mask-image: none !important;
+      }
+    }
+    /* GV-32 VD-26: wider carving shelf on tablets and short desktops so the mod name stays on one line. */
+    @media (min-width: 768px) and (min-height: 421px) and (max-width: 1279px) {
+      #root-gutterbones[data-phase="CARVING"] .carving-shelf {
+        width: min(26rem, 100%) !important;
+      }
+    }
+    /* GV-32 VD-26: park the first-time tip in the empty upper-right of the bench, clear of the dice. */
+    @media (min-width: 1024px) and (min-height: 421px) and (max-height: 900px) {
+      #root-gutterbones[data-phase="CARVING"] .toast-stack-root {
+        left: auto !important;
+        right: max(1rem, env(safe-area-inset-right, 0px)) !important;
+        top: max(3.5rem, calc(env(safe-area-inset-top, 0px) + 3.25rem)) !important;
+        bottom: auto !important;
+        transform: none !important;
+        width: min(24rem, 40vw) !important;
+      }
+    }
+    /* GV-32 VD-26: on short desktops BACK TO BONES sat on top of the middle die; move it to the empty lower-left of the bench. */
+    @media (min-width: 1024px) and (min-height: 421px) and (max-height: 700px) {
+      #root-gutterbones[data-phase="CARVING"] .carving-bone-strip > button.absolute {
+        left: 1.5rem !important;
+        right: auto !important;
+        transform: none !important;
+      }
+    }
 </style>
 
 <!-- Shared pure rules. The game and Node tests execute this exact block.
