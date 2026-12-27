@@ -10164,6 +10164,20 @@
 #root-gutterbones[data-ui-redesign="1"] .bone-die-btn.bone-die-kept .bone-die-img {
   filter: drop-shadow(0 0 6px rgba(255, 196, 96, 0.95)) drop-shadow(0 0 14px rgba(255, 170, 60, 0.6)) drop-shadow(0 16px 8px rgba(0, 0, 0, 0.7)) brightness(1.08) !important;
 }
+/* GV-31 hand fix candidate F2 */
+@media (max-width: 767px) {
+  #root-gutterbones[data-ui-redesign="1"] .gutter-roll-hand-overlay { z-index: 41; }
+  #root-gutterbones[data-ui-redesign="1"] .gutter-roll-hand-overlay .gutter-roll-hand-sprite { --hand-wrist-lift-y: -10%; }
+}
+@media (max-width: 767px) and (max-height: 780px) {
+  #root-gutterbones[data-ui-redesign="1"] .gutter-roll-hand-overlay .gutter-roll-hand-sprite { --hand-wrist-lift-y: -18%; }
+}
+@media (max-width: 767px) and (max-height: 700px) {
+  #root-gutterbones[data-ui-redesign="1"] .gutter-roll-hand-overlay .gutter-roll-hand-sprite { --hand-wrist-lift-y: -22%; --hand-sprite-size: clamp(6.5rem, 44vw, 10.5rem); }
+}
+@media (min-width: 1920px) and (min-height: 501px) {
+  #root-gutterbones[data-ui-redesign="1"] .gutter-roll-hand-overlay .gutter-roll-hand-sprite { --hand-wrist-lift-y: -10%; }
+}
 </style>
 
 <!-- Shared pure rules. The game and Node tests execute this exact block.
