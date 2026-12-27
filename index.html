@@ -9967,6 +9967,217 @@
         font-size: clamp(1.25rem, 1.2vw, 2.4rem) !important;
       }
     }
+/* GV-30 P1 */
+#root-gutterbones[data-ui-redesign="1"][data-phase="PLAY"] .street-ledger-hud > .boss-banner-scan {
+  display: block !important; position: absolute !important; left: 0 !important; top: 100% !important;
+  width: 0 !important; height: 0 !important; padding: 0 !important; margin: 0 !important; border: 0 !important;
+  background: none !important; overflow: visible !important; pointer-events: none !important; z-index: 3 !important;
+}
+#root-gutterbones[data-ui-redesign="1"][data-phase="PLAY"] .street-ledger-hud > .boss-banner-scan::after { content: none !important; display: none !important; animation: none !important; }
+#root-gutterbones[data-ui-redesign="1"][data-phase="PLAY"] .street-ledger-hud > .boss-banner-scan > div { display: none !important; }
+#root-gutterbones[data-ui-redesign="1"][data-phase="PLAY"] .street-ledger-hud > .boss-banner-scan > img {
+  position: absolute !important; display: block !important;
+  left: clamp(18px, 2.2vw, 44px) !important; top: clamp(64px, 11vh, 130px) !important;
+  width: clamp(64px, 8.5vw, 150px) !important; height: auto !important; aspect-ratio: 3 / 4 !important;
+  max-width: none !important; object-fit: cover !important; object-position: center top !important;
+  padding: 5px 5px 14px !important; box-sizing: border-box !important;
+  background: #d9c9a3 !important; border: 1px solid rgba(60, 40, 20, 0.7) !important; border-radius: 1px !important;
+  box-shadow: 0 6px 14px rgba(0,0,0,0.65), 0 0 0 1px rgba(0,0,0,0.35) !important;
+  transform: rotate(-3deg) !important; opacity: 0.92 !important; filter: sepia(0.25) contrast(0.95) brightness(0.9) !important;
+}
+@media (max-width: 480px) {
+  #root-gutterbones[data-ui-redesign="1"][data-phase="PLAY"] .street-ledger-hud > .boss-banner-scan > img {
+    left: 10px !important; top: 92px !important; width: 58px !important; padding: 3px 3px 8px !important;
+  }
+}
+/* intro */
+#root-gutterbones [data-layout-key="boss-intro-overlay"] .boss-intro-fit-wrap { width: min(96vw, 40rem) !important; }
+#root-gutterbones [data-layout-key="boss-intro-overlay"] .boss-intro-card { padding: 14px 22px 16px !important; }
+#root-gutterbones [data-layout-key="boss-intro-overlay"] .boss-intro-card > img {
+  height: 52vh !important; max-height: 52vh !important; width: auto !important; max-width: min(80vw, 40vh) !important;
+  object-fit: contain !important; margin-bottom: 0 !important;
+}
+#root-gutterbones [data-layout-key="boss-intro-overlay"] .boss-intro-card .boss-intro-turf-plate { margin-top: -6px !important; margin-bottom: 4px !important; position: relative; z-index: 2; }
+#root-gutterbones [data-layout-key="boss-intro-overlay"] .boss-intro-card .boss-intro-name-plate { margin-bottom: 6px !important; }
+#root-gutterbones [data-layout-key="boss-intro-overlay"] .boss-intro-card .boss-intro-quota { margin-top: 4px !important; }
+#root-gutterbones [data-layout-key="boss-intro-overlay"] .boss-intro-card > p.tracking-\[\.28em\] { margin-top: 6px !important; }
+#root-gutterbones [data-layout-key="boss-intro-overlay"] .boss-intro-card > p.tracking-\[\.28em\]:not(:has(+ [data-layout-key="boss-intro-continue"])) { display: none !important; }
+#root-gutterbones [data-layout-key="boss-intro-overlay"] .boss-intro-backdrop {
+  background-image: linear-gradient(180deg, rgba(4, 2, 8, 0.46) 0%, rgba(12, 4, 8, 0.30) 50%, rgba(2, 1, 6, 0.55) 100%), url('assets/art/scenes/boss-turf-pressure.webp') !important;
+}
+#root-gutterbones [data-layout-key="boss-intro-overlay"] .boss-intro-vignette {
+  background: radial-gradient(ellipse 92% 82% at 50% 42%, rgba(0, 0, 0, 0.05) 0%, rgba(0, 0, 0, 0.28) 55%, rgba(0, 0, 0, 0.62) 100%), linear-gradient(180deg, rgba(58, 10, 18, 0.22) 0%, rgba(0, 0, 0, 0.06) 38%, rgba(0, 0, 0, 0.06) 62%, rgba(32, 6, 12, 0.26) 100%) !important;
+}
+@media (max-height: 680px) {
+  #root-gutterbones [data-layout-key="boss-intro-overlay"] .boss-intro-card { padding: 8px 18px 10px !important; }
+  #root-gutterbones [data-layout-key="boss-intro-overlay"] .boss-intro-card .boss-intro-desc { font-size: 12px !important; line-height: 1.3 !important; }
+}
+
+/* GV-30 P1 fixes: boss intro fit with CONTINUE visible */
+@media (max-width: 480px) {
+  #root-gutterbones [data-layout-key="boss-intro-overlay"] .boss-intro-card { padding: 10px 16px 12px !important; }
+  #root-gutterbones [data-layout-key="boss-intro-overlay"] .boss-intro-card > img { height: 46vh !important; max-height: 46vh !important; }
+  #root-gutterbones [data-layout-key="boss-intro-overlay"] .boss-intro-card .boss-intro-desc { font-size: 13px !important; line-height: 1.3 !important; }
+  #root-gutterbones [data-layout-key="boss-intro-overlay"] .boss-intro-card [data-layout-key="boss-intro-continue"] { margin-top: 8px !important; }
+}
+@media (min-width: 481px) and (max-height: 680px) and (min-height: 451px) {
+  #root-gutterbones [data-layout-key="boss-intro-overlay"] .boss-intro-card { padding: 6px 18px 8px !important; }
+  #root-gutterbones [data-layout-key="boss-intro-overlay"] .boss-intro-card > img { height: 44vh !important; max-height: 44vh !important; }
+  #root-gutterbones [data-layout-key="boss-intro-overlay"] .boss-intro-card .boss-intro-turf-plate { margin-bottom: 2px !important; }
+  #root-gutterbones [data-layout-key="boss-intro-overlay"] .boss-intro-card .boss-intro-name-plate { margin-bottom: 4px !important; }
+  #root-gutterbones [data-layout-key="boss-intro-overlay"] .boss-intro-card .boss-intro-quota { margin-top: 2px !important; }
+  #root-gutterbones [data-layout-key="boss-intro-overlay"] .boss-intro-card > p.tracking-\[\.28em\] { margin-top: 2px !important; }
+  #root-gutterbones [data-layout-key="boss-intro-overlay"] .boss-intro-card [data-layout-key="boss-intro-continue"] { margin-top: 6px !important; }
+}
+@media (max-height: 450px) and (orientation: landscape) {
+  #root-gutterbones [data-layout-key="boss-intro-overlay"] .boss-intro-fit-wrap { width: min(96vw, 46rem) !important; }
+  #root-gutterbones [data-layout-key="boss-intro-overlay"] .boss-intro-card {
+    display: grid !important; grid-template-columns: auto minmax(0, 1fr) !important; column-gap: 18px !important;
+    align-content: center !important; align-items: center !important; padding: 6px 14px 8px !important; text-align: center !important;
+  }
+  #root-gutterbones [data-layout-key="boss-intro-overlay"] .boss-intro-card > img {
+    grid-column: 1 !important; grid-row: 1 / span 7 !important;
+    height: 74vh !important; max-height: 74vh !important; max-width: 40vw !important; margin: 0 !important;
+  }
+  #root-gutterbones [data-layout-key="boss-intro-overlay"] .boss-intro-card > :not(img) { grid-column: 2 !important; }
+  #root-gutterbones [data-layout-key="boss-intro-overlay"] .boss-intro-card .boss-intro-turf-plate { margin-top: 0 !important; margin-bottom: 3px !important; }
+  #root-gutterbones [data-layout-key="boss-intro-overlay"] .boss-intro-card .boss-intro-name-plate { margin-bottom: 4px !important; }
+  #root-gutterbones [data-layout-key="boss-intro-overlay"] .boss-intro-card .boss-intro-desc { font-size: 11px !important; line-height: 1.25 !important; }
+  #root-gutterbones [data-layout-key="boss-intro-overlay"] .boss-intro-card .boss-intro-quota { margin-top: 2px !important; }
+  #root-gutterbones [data-layout-key="boss-intro-overlay"] .boss-intro-card > p.tracking-\[\.28em\] { margin-top: 3px !important; }
+  #root-gutterbones [data-layout-key="boss-intro-overlay"] .boss-intro-card [data-layout-key="boss-intro-continue"] { margin-top: 6px !important; min-height: 40px !important; }
+}
+/* GV-30 P2 shop dressing */
+#root-gutterbones[data-ui-redesign="1"][data-phase="SHOP"] .shop-counting-cash-backdrop {
+  background-image: linear-gradient(180deg, rgba(4, 3, 2, 0.50) 0%, rgba(8, 6, 5, 0.26) 38%, rgba(6, 5, 4, 0.48) 100%), url('assets/art/scenes/counting-cash.webp') !important;
+}
+#root-gutterbones[data-ui-redesign="1"][data-phase="SHOP"] [data-tutorial="shop-panel"],
+#root-gutterbones[data-ui-redesign="1"][data-phase="SHOP"] [data-layout-key="shop-routes-panel"] {
+  background-color: rgba(22, 15, 10, 0.58) !important;
+  border-color: rgba(58, 38, 20, 0.85) !important;
+  box-shadow: inset 0 0 0 1px rgba(214, 184, 92, 0.22), inset 0 0 40px rgba(0, 0, 0, 0.35) !important;
+}
+/* paper tabs for pagination arrows */
+#root-gutterbones[data-ui-redesign="1"][data-phase="SHOP"][data-batch52-art="1"] :is(.shop-item-pagination, .shop-route-pagination) .shop-atlas-chevron-btn::before {
+  background-image: url("assets/art/shop/price-tag-blank.webp") !important;
+  inset: 4px 0 !important; left: 0 !important; top: 4px !important; width: 100% !important; height: calc(100% - 8px) !important;
+  background-size: 100% 100% !important;
+  filter: sepia(0.25) brightness(0.95) !important;
+  transform: rotate(-1.2deg);
+  box-shadow: 0 2px 5px rgba(0,0,0,0.55);
+}
+#root-gutterbones[data-ui-redesign="1"][data-phase="SHOP"][data-batch52-art="1"] :is(.shop-item-pagination, .shop-route-pagination) .shop-atlas-chevron-btn--next::before { transform: rotate(1.2deg); }
+#root-gutterbones[data-ui-redesign="1"][data-phase="SHOP"] :is(.shop-item-pagination, .shop-route-pagination) .shop-pagination-glyph {
+  color: #2a1a0c !important; font-weight: 900 !important; font-size: 20px !important; text-shadow: none !important; z-index: 1;
+}
+#root-gutterbones[data-ui-redesign="1"][data-phase="SHOP"] :is(.shop-item-pagination, .shop-route-pagination) .shop-atlas-chevron-btn:disabled .shop-pagination-glyph { color: rgba(42, 26, 12, 0.55) !important; }
+/* bigger stock cards at short desktop widths where the page holds only 2 cards (e.g. 1366x768) */
+@media (min-width: 1366px) and (max-height: 819px) {
+  #root-gutterbones[data-ui-redesign="1"][data-phase="SHOP"] [data-tutorial="shop-panel"] .shop-item-card .shop-item-card__inner { padding: 0.9rem 1rem 1rem !important; }
+  #root-gutterbones[data-ui-redesign="1"][data-phase="SHOP"] [data-tutorial="shop-panel"] .shop-item-card .shop-item-card__title { font-size: 1.35rem !important; }
+  #root-gutterbones[data-ui-redesign="1"][data-phase="SHOP"] [data-tutorial="shop-panel"] .shop-item-card .shop-item-card__effect { font-size: 12px !important; }
+  #root-gutterbones[data-ui-redesign="1"][data-phase="SHOP"] [data-tutorial="shop-panel"] .shop-item-card .item-art-tile,
+  #root-gutterbones[data-ui-redesign="1"][data-phase="SHOP"] [data-tutorial="shop-panel"] .shop-item-card .w-10.h-10 { width: 3.6rem !important; height: 3.6rem !important; }
+  #root-gutterbones[data-ui-redesign="1"][data-phase="SHOP"] [data-tutorial="shop-panel"] .shop-item-card [data-layout-key="shop-buy-button"] { min-height: 3rem !important; font-size: 1.05rem !important; }
+}
+
+/* GV-30 P2b: visibly bigger stock cards at 1366x768-class short desktops */
+@media (min-width: 1366px) and (max-height: 819px) {
+  #root-gutterbones[data-ui-redesign="1"][data-phase="SHOP"] [data-tutorial="shop-panel"] .shop-item-card { min-height: 19rem !important; }
+  #root-gutterbones[data-ui-redesign="1"][data-phase="SHOP"] [data-tutorial="shop-panel"] .shop-item-card .shop-item-card__inner { padding: 1.1rem 1.1rem 1.2rem !important; justify-content: space-between !important; }
+  #root-gutterbones[data-ui-redesign="1"][data-phase="SHOP"] [data-tutorial="shop-panel"] .shop-item-card .shop-item-card__title { font-size: 1.6rem !important; }
+  #root-gutterbones[data-ui-redesign="1"][data-phase="SHOP"] [data-tutorial="shop-panel"] .shop-item-card .shop-item-card__effect { font-size: 13px !important; }
+  #root-gutterbones[data-ui-redesign="1"][data-phase="SHOP"] [data-tutorial="shop-panel"] .shop-item-card .item-art-tile,
+  #root-gutterbones[data-ui-redesign="1"][data-phase="SHOP"] [data-tutorial="shop-panel"] .shop-item-card .w-10.h-10 { width: 4.4rem !important; height: 4.4rem !important; font-size: 1.8rem !important; }
+  #root-gutterbones[data-ui-redesign="1"][data-phase="SHOP"] [data-tutorial="shop-panel"] .shop-item-card [data-layout-key="shop-buy-button"] { min-height: 3.4rem !important; font-size: 1.15rem !important; }
+}
+/* GV-30 P3 route card + safehouse */
+@media (max-height: 680px) {
+  #root-gutterbones[data-ui-redesign="1"][data-phase="SHOP"] [data-layout-key="shop-routes-panel"] .shop-routes-body {
+    flex: 0 0 auto !important; min-height: min-content !important; overflow: visible !important;
+  }
+  #root-gutterbones[data-ui-redesign="1"][data-phase="SHOP"] [data-layout-key="shop-routes-panel"] .gb-route-list {
+    min-height: min-content !important; height: auto !important; overflow: visible !important;
+  }
+  #root-gutterbones[data-ui-redesign="1"][data-phase="SHOP"] [data-layout-key="shop-routes-panel"] .shop-route-pagination-row { position: relative !important; margin-top: 0.35rem !important; }
+}
+#root-gutterbones[data-ui-redesign="1"] .nightclub-backroom-backdrop {
+  background-image: linear-gradient(180deg, rgba(6, 4, 10, 0.55) 0%, rgba(14, 8, 18, 0.30) 40%, rgba(4, 2, 8, 0.62) 100%), url('assets/art/scenes/nightclub-backroom.webp') !important;
+}
+/* safehouse cards: quiet aged-paper slips (no clipboard art behind the text) */
+#root-gutterbones[data-ui-redesign="1"] [data-layout-key="safehouse-card"] .paper-card {
+  background-color: #e3d0a6 !important;
+  background-image:
+    radial-gradient(ellipse at 50% 0%, rgba(255, 250, 235, 0.55), rgba(255, 250, 235, 0) 60%),
+    linear-gradient(180deg, rgba(120, 80, 30, 0.04), rgba(90, 55, 20, 0.16)) !important;
+  background-size: auto, auto !important;
+  border: 1px solid rgba(90, 60, 25, 0.6) !important;
+  color: #241708 !important;
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.55), inset 0 0 0 3px rgba(255, 246, 222, 0.35), inset 0 0 18px rgba(110, 70, 25, 0.18) !important;
+  position: relative;
+}
+#root-gutterbones[data-ui-redesign="1"] [data-layout-key="safehouse-card"] .paper-card .font-mono { color: #3a2a16 !important; }
+#root-gutterbones[data-ui-redesign="1"] [data-layout-key="safehouse-card"] .paper-card .font-marker { color: #1d120a !important; }
+#root-gutterbones[data-ui-redesign="1"] [data-layout-key="safehouse-card"] .paper-card .opacity-70,
+#root-gutterbones[data-ui-redesign="1"] [data-layout-key="safehouse-card"] .paper-card .opacity-60 { opacity: 0.9 !important; }
+/* compact cards so row 3 clears the counts bar */
+#root-gutterbones[data-ui-redesign="1"] [data-layout-key="safehouse-card"] .paper-card { padding: 8px 12px 9px !important; }
+#root-gutterbones[data-ui-redesign="1"] [data-layout-key="safehouse-card"] .paper-card .font-marker.text-2xl { font-size: 1.2rem !important; line-height: 1.15 !important; }
+#root-gutterbones[data-ui-redesign="1"] [data-layout-key="safehouse-card"] .paper-card .font-mono.text-xs { margin-top: 2px !important; line-height: 1.25 !important; }
+#root-gutterbones[data-ui-redesign="1"] [data-layout-key="safehouse-card"] .paper-card .font-mono.mt-3 { margin-top: 4px !important; }
+#root-gutterbones[data-ui-redesign="1"] [data-layout-key="safehouse-card"] .paper-card .safehouse-buy-btn { margin-top: 6px !important; padding-top: 5px !important; padding-bottom: 5px !important; min-height: 32px !important; }
+#root-gutterbones[data-ui-redesign="1"] [data-layout-key="safehouse-card"] .grid.md\:grid-cols-2.gap-4 { gap: 8px !important; margin-bottom: 8px !important; }
+#root-gutterbones[data-ui-redesign="1"] [data-layout-key="safehouse-card"] .border-b-2.pb-4.mb-6 { padding-bottom: 6px !important; margin-bottom: 10px !important; }
+/* GV-30 P4 held die */
+#root-gutterbones[data-ui-redesign="1"] .bone-die-btn.bone-die-kept {
+  transform: translateY(-8px) !important;
+  box-shadow: none !important;
+}
+#root-gutterbones[data-ui-redesign="1"] .bone-die-btn.bone-die-kept::after {
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+#root-gutterbones[data-ui-redesign="1"] .bone-die-btn.bone-die-kept .bone-die-img {
+  filter: drop-shadow(0 0 10px rgba(255, 184, 92, 0.55)) drop-shadow(0 12px 10px rgba(0, 0, 0, 0.6)) !important;
+}
+#root-gutterbones[data-ui-redesign="1"] .bone-die-btn.bone-die-kept:focus-visible {
+  outline: 3px solid #0df !important; outline-offset: 4px !important;
+}
+/* GV-30 fix: disabled NEED MORE CASH was dark-on-dark (paper-card .font-mono colour overrode it) */
+#root-gutterbones[data-ui-redesign="1"] [data-layout-key="safehouse-card"] .paper-card .safehouse-buy-btn:disabled {
+  color: #f1dcae !important; background: #241a10 !important; border-color: rgba(214, 184, 92, 0.6) !important; opacity: 1 !important;
+}
+/* GV-30 fix: short screens, compact safehouse cards so row 3 (1093x614) / row 4 (1366x768) clear the counts bar */
+@media (min-width: 768px) and (max-height: 819px) {
+  #root-gutterbones[data-ui-redesign="1"] [data-layout-key="safehouse-card"] .paper-card { padding: 5px 12px 6px !important; }
+  #root-gutterbones[data-ui-redesign="1"] [data-layout-key="safehouse-card"] .paper-card .font-marker.text-2xl { font-size: 1.1rem !important; line-height: 1.1 !important; }
+  #root-gutterbones[data-ui-redesign="1"] [data-layout-key="safehouse-card"] .paper-card .font-mono.text-xs { margin-top: 1px !important; line-height: 1.2 !important; }
+  #root-gutterbones[data-ui-redesign="1"] [data-layout-key="safehouse-card"] .paper-card .font-mono.mt-3 { margin-top: 2px !important; line-height: 1.2 !important; }
+  #root-gutterbones[data-ui-redesign="1"] [data-layout-key="safehouse-card"] .paper-card .safehouse-buy-btn { margin-top: 4px !important; padding-top: 3px !important; padding-bottom: 3px !important; min-height: 26px !important; }
+  #root-gutterbones[data-ui-redesign="1"] [data-layout-key="safehouse-card"] .grid.md:grid-cols-2.gap-4 { gap: 6px !important; margin-bottom: 6px !important; }
+  #root-gutterbones[data-ui-redesign="1"] [data-layout-key="safehouse-card"] .border-b-2.pb-4.mb-6 { padding-bottom: 4px !important; margin-bottom: 6px !important; }
+}
+/* GV-30 fix: held die must read clearly without the gold box: stronger lift, warm glow and a soft contact shadow */
+#root-gutterbones[data-ui-redesign="1"] .bone-die-btn.bone-die-kept {
+  transform: translateY(-14px) !important;
+}
+#root-gutterbones[data-ui-redesign="1"] .bone-die-btn.bone-die-kept .bone-die-img {
+  filter: drop-shadow(0 0 6px rgba(255, 196, 96, 0.95)) drop-shadow(0 0 14px rgba(255, 170, 60, 0.6)) drop-shadow(0 16px 8px rgba(0, 0, 0, 0.7)) brightness(1.08) !important;
+}
+/* GV-31 hand fix candidate F2 */
+@media (max-width: 767px) {
+  #root-gutterbones[data-ui-redesign="1"] .gutter-roll-hand-overlay { z-index: 41; }
+  #root-gutterbones[data-ui-redesign="1"] .gutter-roll-hand-overlay .gutter-roll-hand-sprite { --hand-wrist-lift-y: -10%; }
+}
+@media (max-width: 767px) and (max-height: 780px) {
+  #root-gutterbones[data-ui-redesign="1"] .gutter-roll-hand-overlay .gutter-roll-hand-sprite { --hand-wrist-lift-y: -18%; }
+}
+@media (max-width: 767px) and (max-height: 700px) {
+  #root-gutterbones[data-ui-redesign="1"] .gutter-roll-hand-overlay .gutter-roll-hand-sprite { --hand-wrist-lift-y: -22%; --hand-sprite-size: clamp(6.5rem, 44vw, 10.5rem); }
+}
+@media (min-width: 1920px) and (min-height: 501px) {
+  #root-gutterbones[data-ui-redesign="1"] .gutter-roll-hand-overlay .gutter-roll-hand-sprite { --hand-wrist-lift-y: -10%; }
+}
 </style>
 
 <!-- Shared pure rules. The game and Node tests execute this exact block.
