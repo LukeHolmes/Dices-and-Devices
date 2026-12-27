@@ -10190,6 +10190,29 @@
         letter-spacing: 0.12em !important;
       }
     }
+    /* GV-32 fix: the visible stash cost labels made the desktop ledger foot ~21px taller and pushed the last payout row out of the list. On short desktops tighten the stash dock spacing and line-height; labels, font sizes and 32px tap targets stay. */
+    @media (min-width: 1024px) and (max-height: 800px) {
+      #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-ledger-column"] .stash-dock-compact.stash-programs-pinned { padding-top: 2px !important; margin-top: 2px !important; }
+      #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-ledger-column"] .stash-dock-compact.stash-programs-pinned > :first-child { padding-bottom: 1px !important; margin-bottom: 2px !important; }
+      #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-ledger-column"] .stash-dock-compact.stash-programs-pinned > :first-child > span { line-height: 1.1 !important; }
+      #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-ledger-column"] .stash-dock-compact.stash-programs-pinned .stash-program-grid { gap: 3px !important; }
+      #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-ledger-column"] .stash-dock-compact.stash-programs-pinned .stash-program-grid button[data-layout-key^="stash-program-"] {
+        min-height: 32px !important;
+        padding-top: 1px !important;
+        padding-bottom: 1px !important;
+        line-height: 1 !important;
+      }
+      #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-ledger-column"] .stash-dock-compact.stash-programs-pinned .stash-program-grid button[data-layout-key^="stash-program-"] span { line-height: 1 !important; }
+    }
+    /* GV-32 fix: at 720px-tall desktops also trim the matchbook header's vertical padding so every payout row fits. */
+    @media (min-width: 1024px) and (max-height: 750px) {
+      #root-gutterbones[data-ui-redesign="1"] [data-layout-key="play-ledger-column"] .matchbook-compact-head {
+        padding-top: 0.3rem !important;
+        padding-bottom: 0.2rem !important;
+        margin-bottom: 0.2rem !important;
+        min-height: 0 !important;
+      }
+    }
     /* GV-32 VD-23: short desktop heights (e.g. 1093x614). Tighten the gamble card so the flip cards and their Miss lines fit without scrolling. */
     @media (min-width: 768px) and (min-height: 421px) and (max-height: 680px) {
       #root-gutterbones[data-phase="GAMBLE"] [data-layout-key="gamble-card"] {
