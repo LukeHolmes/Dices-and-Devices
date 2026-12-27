@@ -58,6 +58,12 @@ const { buildPerRoundRowsV4 } = require(path.join(ROOT, "scripts/telem-per-round
 const { resolveFinalGoldFromRun, finalGoldSourceLabel } = require(path.join(ROOT, "scripts/telem-final-gold.cjs"));
 const { enrichNaturalEndMetrics } = require(path.join(ROOT, "scripts/sim-terminal-legal.cjs"));
 const { buildScoringHandRows } = require(path.join(ROOT, "scripts/telem-scoring-hands-v1.cjs"));
+const {
+  readCompletedRidsFromCsv,
+  winsFromCsvRows,
+  readBatchSidecar,
+  filterPendingRids,
+} = require(path.join(ROOT, "scripts/diagnostics/batch-resume.cjs"));
 
 const BASELINES = {
   "c36f3b4-pre": {
@@ -783,8 +789,20 @@ async function main() {
   const hStamp = harnessStamp();
   const harnessSha = harnessCommit();
   const policySha = policyCommit();
+  const csvPathEarly = path.join(RUNS_DIR, `${batchId}.csv`);
+  const { rids: completedRidsBefore, rows: completedRowsBefore } = readCompletedRidsFromCsv(csvPathEarly);
+  const sidecarBefore = readBatchSidecar(csvPathEarly);
+  const autoResumePartial = completedRidsBefore.size > 0
+    && process.env.SIM_BATCH_AUTO_RESUME !== "0"
+    && (args.resume || sidecarBefore?.batch_id === batchId);
+  if (autoResumePartial) args.resume = true;
   // PROV-04 / WP6: one attempt id per batch execution, shared by every row and the output sidecar.
-  const attemptId = makeAttemptId({ nonce: batchId });
+  let attemptId = makeAttemptId({ nonce: batchId });
+  if (args.resume && sidecarBefore?.attempt_id) {
+    attemptId = sidecarBefore.attempt_id;
+  }
+  const pendingRids = filterPendingRids(rids, completedRidsBefore);
+  const resumeSkipped = rids.length - pendingRids.length;
   const rulesIndexPath = path.join(rulesRoot, "index.html");
   const rulesIndexSha = fs.existsSync(rulesIndexPath)
     ? createHash("sha256").update(fs.readFileSync(rulesIndexPath)).digest("hex")
@@ -802,6 +820,8 @@ async function main() {
     policyCommit: policySha,
     rulesRoot,
     rids,
+    pending_rids: pendingRids,
+    resume_skipped_rids: resumeSkipped,
     replicate: args.replicate,
     totalRuns: rids.length * args.replicate,
     maxSteps: args.maxSteps,
@@ -833,6 +853,8 @@ async function main() {
     && process.env.SIM_SUBPROCESS_REPLICATE !== "0";
 
   const jobTotal = rids.length * args.replicate;
+  const baseCompleted = completedRidsBefore.size;
+  const baseWins = winsFromCsvRows(completedRowsBefore);
   const incrementalCheckpoint = process.env.SIM_BATCH_CHECKPOINT === "1"
     || (process.env.SIM_BATCH_CHECKPOINT !== "0" && jobTotal >= 50);
   const capDefault = baselineMeta.scoringVariant === "F2_REVERT" ? 2.5 : 3;
@@ -867,7 +889,7 @@ async function main() {
       telemV4Path,
       telemHandsPath,
       progressPath,
-      winsSoFar: 0,
+      winsSoFar: baseWins,
     };
     const flushCtx = {
       batchId,
@@ -882,30 +904,41 @@ async function main() {
       paths: incrementalPaths,
       capDefault,
     };
-    onResult = (result, completedCount, total) => {
+    onResult = (result, sessionCompletedCount) => {
       flushChain = flushChain.then(() => {
         flushIncrementalBatchResult({
           ...flushCtx,
           result,
-          completedCount,
-          jobTotal: total,
+          completedCount: baseCompleted + sessionCompletedCount,
+          jobTotal,
         });
       });
       return flushChain;
     };
-    console.log(JSON.stringify({ incrementalCheckpoint: true, batchId, jobTotal }, null, 2));
+    console.log(JSON.stringify({
+      incrementalCheckpoint: true,
+      batchId,
+      jobTotal,
+      resume_skipped_rids: resumeSkipped,
+      pending_rids: pendingRids.length,
+    }, null, 2));
+  }
+
+  if (pendingRids.length === 0) {
+    console.log(JSON.stringify({ summary: { batchId, completed: jobTotal, resume_skipped_rids: resumeSkipped, note: "all_rids_already_checkpointed" } }));
+    process.exit(0);
   }
 
   const windowRun = useSubprocessReplicate
     ? await runRidWindowViaSubprocesses({
-      rids,
+      rids: pendingRids,
       replicate: args.replicate,
       args,
       batchId,
       plan,
     })
     : await runRidWindow({
-      rids,
+      rids: pendingRids,
       replicate: args.replicate,
       maxSteps: args.maxSteps,
       parallel: args.parallel,
@@ -1067,8 +1100,9 @@ async function main() {
   const summary = {
     batchId,
     csvPath,
-    completed: allResults.length,
-    wins: allResults.filter((r) => r.outcome === "WIN").length,
+    completed: baseCompleted + allResults.length,
+    resume_skipped_rids: resumeSkipped,
+    wins: baseWins + allResults.filter((r) => r.outcome === "WIN").length,
     busts: allResults.filter((r) => r.outcome === "BUST").length,
     stuck: allResults.filter((r) => r.stuck && r.outcome !== "WIN" && r.outcome !== "BUST").length,
     denominator: allResults.length,
@@ -1100,4 +1134,5 @@ module.exports = {
   harnessCommit,
   policyCommit,
   runRidWindow,
+  filterPendingRids,
 };
