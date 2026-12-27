@@ -59,15 +59,11 @@ function shopItemsFromTelem(telemByRid, outcomeByRid) {
   const itemCounts = {};
   for (const [ridKey, t] of Object.entries(telemByRid)) {
     const rid = Number(ridKey);
-    const steps = t.shopPolicySteps || [];
     const bought = new Set();
-    for (const s of steps) {
-      const act = String(s.planAction || "");
-      if (act === "buy" || act.includes("purchase")) {
-        const id = s.planItemId || (String(s.planReason || "").includes("buy_preferred") ? "buy_preferred_unspecified" : "buy_unspecified");
-        bought.add(id);
-        itemCounts[id] = (itemCounts[id] || 0) + 1;
-      }
+    const counts = t.shop_buy_item_counts || {};
+    for (const [id, n] of Object.entries(counts)) {
+      itemCounts[id] = (itemCounts[id] || 0) + Number(n);
+      bought.add(id);
     }
     const won = outcomeByRid[rid] === "WIN";
     for (const id of bought) {

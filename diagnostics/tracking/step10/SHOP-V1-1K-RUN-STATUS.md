@@ -9,7 +9,20 @@
 | CSV / telem | **None** — batch never wrote outputs (end-of-batch write only) |
 | Rows completed | **0** |
 
-## Rerun — **in progress (checkpointed)**
+## 1k rerun — **cancelled per Luke 27 Dec**
+
+Stopped at **18/1000** checkpoint rows (`STEP9-BASELINE-1K-SHOP-V1-20261227T1815`); partial files left on disk, **not** committed as results.
+
+## 150-run — **complete (VERIFIED)**
+
+| Item | Value |
+|------|--------|
+| Batch id | `STEP10-SHOP-V1-150-3e531d0-20261227T1826` |
+| Report | `diagnostics/tracking/step10/SHOP-V1-150-REPORT.md` |
+| Wins / N | **36 / 150** natural (24.00% Wilson CI in report) |
+| Reconcile | **150/150** |
+
+## Prior 1k attempt — **in progress (superseded)**
 
 | Item | Value |
 |------|--------|
