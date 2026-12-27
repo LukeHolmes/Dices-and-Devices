@@ -45,6 +45,8 @@ const {
   appendRunRows,
   blankMetricsRow,
   assertNewBatchOutput,
+  ensureCsvHeader,
+  schemaSidecar,
   makeBatchId,
   digestRunResult,
   replayFingerprint,
@@ -447,6 +449,7 @@ async function runRidWindow({
   rulesRoot,
   ruleExperimentArm,
   strategyName = "builder",
+  onResult = null,
 }) {
   const { runOneGame, pickViewports, startServer } = require(path.join(ROOT, "tests/sim/run.cjs"));
   const viewportsList = pickViewports(viewports);
@@ -499,7 +502,7 @@ async function runRidWindow({
         });
         const ru1 = process.resourceUsage();
         const mem1 = process.memoryUsage();
-        results.push({
+        const completedRow = {
           ...r,
           replicateIndex: job.replicateIndex,
           wallMs: Date.now() - started,
@@ -509,9 +512,11 @@ async function runRidWindow({
             rssDeltaKb: Math.round((mem1.rss - mem0.rss) / 1024),
             rssPeakKb: Math.round(mem1.rss / 1024),
           },
-        });
+        };
+        results.push(completedRow);
+        if (onResult) await onResult(completedRow, results.length, jobs.length);
       } catch (e) {
-        results.push({
+        const failedRow = {
           rid: job.rid,
           seed: job.seed,
           replicateIndex: job.replicateIndex,
@@ -521,7 +526,9 @@ async function runRidWindow({
           steps: 0,
           maxRound: 0,
           wallMs: Date.now() - started,
-        });
+        };
+        results.push(failedRow);
+        if (onResult) await onResult(failedRow, results.length, jobs.length);
       } finally {
         if (context) await context.close().catch(() => {});
         await browser.close().catch(() => {});
@@ -532,6 +539,84 @@ async function runRidWindow({
   await Promise.all(Array.from({ length: workers }, () => worker()));
   await new Promise((r) => server.close(r));
   return { results, parallelConfigured: parallel, actualWorkers: workers, jobCount: jobs.length };
+}
+
+function flushIncrementalBatchResult({
+  result,
+  completedCount,
+  jobTotal,
+  batchId,
+  attemptId,
+  args,
+  baselineMeta,
+  rulesRoot,
+  harnessSha,
+  harnessStampMeta,
+  policySha,
+  rulesIndexSha,
+  paths,
+  capDefault,
+}) {
+  const [csvRow] = rowsFromResults({
+    results: [result],
+    args,
+    baselineMeta,
+    rulesRoot,
+    batchId,
+    harnessSha,
+    harnessStampMeta,
+    policySha,
+    attemptId,
+    rulesIndexSha,
+  });
+  appendRunRows(paths.csvPath, [csvRow]);
+
+  const telemLine = JSON.stringify(
+    buildTelemSidecarLine(result, {
+      capDefault,
+      harnessCommit: harnessSha,
+      harnessStamp: harnessStampMeta,
+      telemVersion: "v2",
+    }),
+  );
+  fs.appendFileSync(paths.telemPath, `${telemLine}\n`, "utf8");
+
+  const v3Lines = buildPerRoundRows(result).map((row) => JSON.stringify(row));
+  if (v3Lines.length) {
+    fs.appendFileSync(paths.telemV3Path, `${v3Lines.join("\n")}\n`, "utf8");
+  }
+  const v4Lines = buildPerRoundRowsV4(result).map((row) => JSON.stringify(row));
+  if (v4Lines.length) {
+    fs.appendFileSync(paths.telemV4Path, `${v4Lines.join("\n")}\n`, "utf8");
+  }
+  const handLines = buildScoringHandRows(result).map((row) => JSON.stringify(row));
+  if (handLines.length) {
+    fs.appendFileSync(paths.telemHandsPath, `${handLines.join("\n")}\n`, "utf8");
+  }
+
+  if (result.outcome === "WIN") paths.winsSoFar += 1;
+  fs.writeFileSync(
+    paths.progressPath,
+    `${JSON.stringify({
+      batchId,
+      attempt_id: attemptId,
+      completed: completedCount,
+      job_total: jobTotal,
+      wins_so_far: paths.winsSoFar,
+      updated_at: new Date().toISOString(),
+    })}\n`,
+    "utf8",
+  );
+
+  if (completedCount % 10 === 0 || completedCount === jobTotal) {
+    console.log(JSON.stringify({
+      checkpoint: true,
+      batchId,
+      completed: completedCount,
+      job_total: jobTotal,
+      wins_so_far: paths.winsSoFar,
+    }));
+  }
 }
 
 function rowsFromResults({
@@ -747,6 +832,70 @@ async function main() {
     && process.env.SIM_SUBPROCESS_CHILD !== "1"
     && process.env.SIM_SUBPROCESS_REPLICATE !== "0";
 
+  const jobTotal = rids.length * args.replicate;
+  const incrementalCheckpoint = process.env.SIM_BATCH_CHECKPOINT === "1"
+    || (process.env.SIM_BATCH_CHECKPOINT !== "0" && jobTotal >= 50);
+  const capDefault = baselineMeta.scoringVariant === "F2_REVERT" ? 2.5 : 3;
+  const csvPath = path.join(RUNS_DIR, `${batchId}.csv`);
+  const telemPath = path.join(RUNS_DIR, `${batchId}.telem-v2.jsonl`);
+  const telemV3Path = path.join(RUNS_DIR, `${batchId}.telem-v3-rounds.jsonl`);
+  const telemV4Path = path.join(RUNS_DIR, `${batchId}.telem-v4-rounds.jsonl`);
+  const telemHandsPath = path.join(RUNS_DIR, `${batchId}.telem-scoring-hands.jsonl`);
+  const progressPath = path.join(RUNS_DIR, `${batchId}.progress.json`);
+
+  let flushChain = Promise.resolve();
+  let incrementalPaths = null;
+  let onResult = null;
+  if (incrementalCheckpoint && !useSubprocessReplicate) {
+    const resume = args.resume === true || args.resume === "1";
+    assertNewBatchOutput(csvPath, { batchId, attemptId, resume });
+    ensureCsvHeader(csvPath);
+    for (const p of [telemPath, telemV3Path, telemV4Path, telemHandsPath]) {
+      assertNewBatchOutput(p, { batchId, attemptId, resume });
+      if (!fs.existsSync(p)) fs.writeFileSync(p, "", "utf8");
+    }
+    const sidecar = schemaSidecar(csvPath);
+    const sideMeta = JSON.parse(fs.readFileSync(sidecar, "utf8"));
+    sideMeta.attempt_id = attemptId;
+    sideMeta.batch_id = batchId;
+    sideMeta.incremental_checkpoint = true;
+    fs.writeFileSync(sidecar, `${JSON.stringify(sideMeta, null, 2)}\n`, "utf8");
+    incrementalPaths = {
+      csvPath,
+      telemPath,
+      telemV3Path,
+      telemV4Path,
+      telemHandsPath,
+      progressPath,
+      winsSoFar: 0,
+    };
+    const flushCtx = {
+      batchId,
+      attemptId,
+      args,
+      baselineMeta,
+      rulesRoot,
+      harnessSha,
+      harnessStampMeta: hStamp,
+      policySha,
+      rulesIndexSha,
+      paths: incrementalPaths,
+      capDefault,
+    };
+    onResult = (result, completedCount, total) => {
+      flushChain = flushChain.then(() => {
+        flushIncrementalBatchResult({
+          ...flushCtx,
+          result,
+          completedCount,
+          jobTotal: total,
+        });
+      });
+      return flushChain;
+    };
+    console.log(JSON.stringify({ incrementalCheckpoint: true, batchId, jobTotal }, null, 2));
+  }
+
   const windowRun = useSubprocessReplicate
     ? await runRidWindowViaSubprocesses({
       rids,
@@ -764,7 +913,9 @@ async function main() {
       rulesRoot,
       ruleExperimentArm: args.ruleExperimentArm,
       strategyName: args.strategy,
+      onResult,
     });
+  if (onResult) await flushChain;
   const allResults = windowRun.results;
 
   if (process.env.SIM_DUMP_TELEM_DIR) {
@@ -789,19 +940,19 @@ async function main() {
 
   Object.assign(process.env, prevEnv);
 
-  const csvPath = path.join(RUNS_DIR, `${batchId}.csv`);
-  const telemPath = path.join(RUNS_DIR, `${batchId}.telem-v2.jsonl`);
-  // WP6: refuse to write into an existing batch identity unless an explicit resume is validated.
-  assertNewBatchOutput(csvPath, {
-    batchId,
-    attemptId,
-    resume: args.resume === true || args.resume === "1",
-  });
-  assertNewBatchOutput(telemPath, {
-    batchId: `${batchId}:telem-v2`,
-    attemptId,
-    resume: args.resume === true || args.resume === "1",
-  });
+  if (!incrementalCheckpoint) {
+    // WP6: refuse to write into an existing batch identity unless an explicit resume is validated.
+    assertNewBatchOutput(csvPath, {
+      batchId,
+      attemptId,
+      resume: args.resume === true || args.resume === "1",
+    });
+    assertNewBatchOutput(telemPath, {
+      batchId: `${batchId}:telem-v2`,
+      attemptId,
+      resume: args.resume === true || args.resume === "1",
+    });
+  }
   const rows = rowsFromResults({
     results: allResults,
     args,
@@ -814,9 +965,11 @@ async function main() {
     attemptId,
     rulesIndexSha,
   });
-  if (fs.existsSync(csvPath)) fs.unlinkSync(csvPath);
-  if (fs.existsSync(telemPath)) fs.unlinkSync(telemPath);
-  appendRunRows(csvPath, rows);
+  if (!incrementalCheckpoint) {
+    if (fs.existsSync(csvPath)) fs.unlinkSync(csvPath);
+    if (fs.existsSync(telemPath)) fs.unlinkSync(telemPath);
+    appendRunRows(csvPath, rows);
+  }
 
   // Optional per-run trace dump for causal-divergence analysis (WP1). Off unless asked for.
   if (process.env.SIM_TRACE_OUT) {
@@ -839,7 +992,6 @@ async function main() {
     }
   }
 
-  const capDefault = baselineMeta.scoringVariant === "F2_REVERT" ? 2.5 : 3;
   const telemLines = allResults.map((r) =>
     JSON.stringify(
       buildTelemSidecarLine(r, {
@@ -850,7 +1002,7 @@ async function main() {
       }),
     ),
   );
-  if (telemLines.length) {
+  if (telemLines.length && !incrementalCheckpoint) {
     if (args.resume === true || args.resume === "1") {
       fs.appendFileSync(telemPath, `${telemLines.join("\n")}\n`, "utf8");
     } else {
@@ -858,7 +1010,7 @@ async function main() {
     }
   }
 
-  const telemV3Path = path.join(RUNS_DIR, `${batchId}.telem-v3-rounds.jsonl`);
+  if (!incrementalCheckpoint) {
   assertNewBatchOutput(telemV3Path, {
     batchId: `${batchId}:telem-v3`,
     attemptId,
@@ -874,8 +1026,9 @@ async function main() {
       fs.writeFileSync(telemV3Path, `${telemV3Lines.join("\n")}\n`, "utf8");
     }
   }
+  }
 
-  const telemV4Path = path.join(RUNS_DIR, `${batchId}.telem-v4-rounds.jsonl`);
+  if (!incrementalCheckpoint) {
   assertNewBatchOutput(telemV4Path, {
     batchId: `${batchId}:telem-v4`,
     attemptId,
@@ -891,8 +1044,9 @@ async function main() {
       fs.writeFileSync(telemV4Path, `${telemV4Lines.join("\n")}\n`, "utf8");
     }
   }
+  }
 
-  const telemHandsPath = path.join(RUNS_DIR, `${batchId}.telem-scoring-hands.jsonl`);
+  if (!incrementalCheckpoint) {
   assertNewBatchOutput(telemHandsPath, {
     batchId: `${batchId}:telem-hands`,
     attemptId,
@@ -907,6 +1061,7 @@ async function main() {
     } else {
       fs.writeFileSync(telemHandsPath, `${telemHandLines.join("\n")}\n`, "utf8");
     }
+  }
   }
 
   const summary = {

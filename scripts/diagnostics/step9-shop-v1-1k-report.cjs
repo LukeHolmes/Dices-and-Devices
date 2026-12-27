@@ -25,12 +25,27 @@ function shopStatsFromV4(batchId, rids) {
   }
   let runsWithPurchase = 0;
   let totalPurchases = 0;
+  let totalRefreshes = 0;
+  const purchasesPerRid = {};
+  const zeroPurchaseRids = [];
   for (const rid of rids) {
-    const s = byRid[rid] || { purchases: 0 };
+    const s = byRid[rid] || { purchases: 0, refreshes: 0 };
     totalPurchases += s.purchases;
+    totalRefreshes += s.refreshes;
+    purchasesPerRid[rid] = s.purchases;
     if (s.purchases > 0) runsWithPurchase += 1;
+    else zeroPurchaseRids.push(rid);
   }
-  return { runsWithPurchase, totalPurchases, ridCount: rids.length };
+  const purchaseCounts = Object.values(purchasesPerRid);
+  return {
+    runsWithPurchase,
+    totalPurchases,
+    totalRefreshes,
+    ridCount: rids.length,
+    purchases_per_run_median: median(purchaseCounts),
+    zero_purchase_rids: zeroPurchaseRids.sort((a, b) => a - b),
+    purchases_per_rid: purchasesPerRid,
+  };
 }
 
 function bustCash(rows) {

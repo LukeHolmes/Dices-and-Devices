@@ -65,7 +65,14 @@ function main() {
 
   console.log(JSON.stringify({ step: "batch", batchArgs }, null, 2));
   if (!dry) {
-    const r = spawnSync("node", batchArgs, { cwd: ROOT, stdio: "inherit", env: process.env });
+    const env = {
+      ...process.env,
+      SIM_SEED_GAME: "1",
+      SIM_STREET_RAT_PROFILE: "1",
+      SIM_NODE_PACED: "1",
+      SIM_BATCH_CHECKPOINT: "1",
+    };
+    const r = spawnSync("node", batchArgs, { cwd: ROOT, stdio: "inherit", env });
     if (r.status !== 0) process.exit(r.status || 1);
   }
 
