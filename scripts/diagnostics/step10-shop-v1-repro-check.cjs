@@ -20,9 +20,9 @@ function runBatch(batchId) {
       BATCH,
       "--baseline=main-measure-shop-v1",
       `--rids=${REPRO_RIDS}`,
-      "--parallel=4",
       `--batch-id=${batchId}`,
       "--viewports=blocking",
+      "--parallel=1",
     ],
     {
       cwd: ROOT,
@@ -32,6 +32,7 @@ function runBatch(batchId) {
         SIM_STREET_RAT_PROFILE: "1",
         SIM_NODE_PACED: "1",
         SIM_BATCH_CHECKPOINT: "1",
+        SIM_BOOT_SETTLE_MS: "4000",
       },
       encoding: "utf8",
     },
@@ -60,8 +61,17 @@ function main() {
   const a = `STEP10-SHOP-V1-REPRO-A-${stamp()}`;
   const b = `STEP10-SHOP-V1-REPRO-B-${stamp()}`;
   if (!dry) {
+    fs.mkdirSync(OUT, { recursive: true });
     runBatch(a);
+    fs.writeFileSync(
+      path.join(OUT, "shop-v1-repro-progress.json"),
+      `${JSON.stringify({ phase: "pass_a_done", batch_a: a, at: new Date().toISOString() }, null, 2)}\n`,
+    );
     runBatch(b);
+    fs.writeFileSync(
+      path.join(OUT, "shop-v1-repro-progress.json"),
+      `${JSON.stringify({ phase: "pass_b_done", batch_a: a, batch_b: b, at: new Date().toISOString() }, null, 2)}\n`,
+    );
   }
   const mapA = dry ? {} : outcomeMap(path.join(RUNS, `${a}.csv`));
   const mapB = dry ? {} : outcomeMap(path.join(RUNS, `${b}.csv`));

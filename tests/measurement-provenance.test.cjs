@@ -237,34 +237,16 @@ test("DEF-M-PROV-05 the self-test cache stamp includes the patch hash", () => {
   );
 });
 
-test("DEF-M-PROV-06 gameplay RNG entry points are routed to the seeded stream by the measure patch", () => {
-  // Wiring assertions only: the measurement patch must route every gameplay entry point
-  // through the seeded stream, and it must still apply cleanly to this rules version.
-  // No tuning value is asserted anywhere.
+test("DEF-M-PROV-06 gameplay RNG entry points are routed to the seeded stream in production index.html", () => {
   const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
-  const patchPath = path.join(ROOT, "diagnostics/tracking/baselines/11e57e6-sim-rng-measure.patch");
-  const patch = fs.readFileSync(patchPath, "utf8");
-  const added = patch.split("\n")
-    .filter((l) => l.startsWith("+") && !l.startsWith("+++"))
-    .map((l) => l.slice(1));
-  const removed = patch.split("\n")
-    .filter((l) => l.startsWith("-") && !l.startsWith("---"))
-    .map((l) => l.slice(1));
-
-  for (const line of removed) {
-    const probe = line.trim();
-    if (!probe) continue;
-    assert.ok(
-      html.includes(probe) || html.includes(probe.replace(/\s+/g, " ")),
-      `measure patch targets a line absent from index.html: ${probe.slice(0, 90)}`,
-    );
-  }
   for (const needle of [
+    "const gbSimGameplayRng =",
     "const gameplayRandom =",
     "const runRandomFn = () => gameplayRandom()",
     "const rng = simSeededGameplay() ? runRandomRef.current : Math.random",
     "(daily || typeof window.__GB_SIM_GAME_RANDOM__ === 'function')",
+    "runRandomRef.current = window.__GB_SIM_GAME_RANDOM__",
   ]) {
-    assert.ok(added.some((l) => l.includes(needle)), `measure patch must add: ${needle}`);
+    assert.ok(html.includes(needle), `index.html must include: ${needle}`);
   }
 });
