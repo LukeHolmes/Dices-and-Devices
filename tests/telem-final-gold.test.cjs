@@ -21,6 +21,26 @@ test("resolveFinalGold prefers non-zero getState gold (replay stability)", () =>
   assert.equal(r.source, "e2e_getState");
 });
 
+test("resolveFinalGold prefers v4 cash_end when shop purchases disagree with getState", () => {
+  const run = {
+    rid: 1,
+    seed: 1,
+    telem: {
+      gold: 39,
+      score: 100,
+      roundEvents: [{ kind: "round_play_start", round: 3, at: 0 }],
+      hands: [],
+      shopPolicySteps: [
+        { round: 3, gold: 35, planAction: "buy", at: 1 },
+      ],
+    },
+    stepTrace: [{ gold: 39, phase: "BUST", round: 3 }],
+  };
+  const r = resolveFinalGoldFromRun(run);
+  assert.equal(r.gold, 35);
+  assert.equal(r.source, "telem_v4_cash_end");
+});
+
 test("resolveFinalGold uses v4 cash_end when getState gold is 0 on rap sheet", () => {
   const run = {
     rid: 3,

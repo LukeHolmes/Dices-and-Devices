@@ -63,6 +63,13 @@ function buildTelemSidecarLine(r, {
   const abortPerRun = shopAdvanceAbortCount;
   const bossClears = t.bossClears || {};
   const bossEnters = t.bossEnters || {};
+  const shopBuyItemCounts = {};
+  for (const step of t.shopPolicySteps || []) {
+    if (String(step.planAction || "") !== "buy") continue;
+    const id = step.planItemId
+      || (String(step.planReason || "").includes("buy_preferred") ? "buy_preferred_unspecified" : "buy_unspecified");
+    shopBuyItemCounts[id] = (shopBuyItemCounts[id] || 0) + 1;
+  }
   const line = {
     rid: r.rid,
     seed: r.seed,
@@ -86,6 +93,17 @@ function buildTelemSidecarLine(r, {
     shop_cycle_count: shopCycleTargets.length || undefined,
     gamble_choices: (t.gambleChoices || []).length,
     early_debt_events: (t.earlyDebtEvents || []).length,
+    shop_buy_item_counts: Object.keys(shopBuyItemCounts).length ? shopBuyItemCounts : undefined,
+    shop_buy_events: Object.keys(shopBuyItemCounts).length
+      ? (t.shopPolicySteps || [])
+        .filter((s) => String(s.planAction || "") === "buy")
+        .slice(0, 32)
+        .map((s) => ({
+          round: s.round,
+          planReason: s.planReason || null,
+          planItemId: s.planItemId || null,
+        }))
+      : undefined,
   };
   if (Object.keys(bossClears).length) line.boss_clears = bossClears;
   if (Object.keys(bossEnters).length) line.boss_enters = bossEnters;
