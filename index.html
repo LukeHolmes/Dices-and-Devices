@@ -10274,6 +10274,92 @@
         transform: none !important;
       }
     }
+    /* GV-33 A37 (Luke 28 Dec 2026 11:06 BRT): the approved dollar-token 8-frame sheet plays as the payout cash effect.
+       CSS only. It hooks .fly-score, the floating +score that spawnFlying() mounts on every scored payout (hit callouts
+       reuse .fly-score with text-[#ff007f] and are excluded). 8 frames x 50 ms = 400 ms, inside the existing 420 ms
+       score-pulse window. No JS, no timing literal and no input gating changes; pointer-events none. */
+    @keyframes gv33DollarTokenFrames {
+        0%      { background-position: 0% 0%; }
+        14.285% { background-position: 33.333% 0%; }
+        28.571% { background-position: 66.667% 0%; }
+        42.857% { background-position: 100% 0%; }
+        57.143% { background-position: 0% 100%; }
+        71.429% { background-position: 33.333% 100%; }
+        85.714% { background-position: 66.667% 100%; }
+        100%    { background-position: 100% 100%; }
+    }
+    @keyframes gv33DollarTokenFade {
+        0% { opacity: 0; transform: translate(0, -50%) scale(.7); }
+        15% { opacity: 1; transform: translate(0, -50%) scale(1); }
+        80% { opacity: 1; }
+        100% { opacity: 0; transform: translate(25%, -50%) scale(1); }
+    }
+    #root-gutterbones .fly-score:not(.text-\[\#ff007f\])::before {
+        content: "";
+        position: absolute;
+        left: 100%;
+        top: 50%;
+        margin-left: 4.6rem;
+        width: 3.25rem;
+        height: 3.25rem;
+        pointer-events: none;
+        background: url("assets/art/look-and-feel/cash-dollar-token-8frame.webp") 0% 0% / 400% 200% no-repeat;
+        filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .6));
+        animation: gv33DollarTokenFrames 400ms steps(1, end) forwards, gv33DollarTokenFade 400ms ease-out forwards;
+    }
+    @media (max-width: 480px) {
+        #root-gutterbones .fly-score:not(.text-\[\#ff007f\])::before { width: 2.6rem; height: 2.6rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        #root-gutterbones .fly-score::before { content: none !important; animation: none !important; display: none !important; }
+    }
+    /* Balance readability (28 Dec 2026): while the score explanation card is open, dim the token to 0.35 so any
+       overlap with the card stays faint. Filter opacity multiplies the fade animation; duration unchanged. */
+    #root-gutterbones[data-score-overlay-open="1"] .fly-score:not(.text-\[\#ff007f\])::before {
+        filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .6)) opacity(0.35);
+    }
+
+    /* GV-33 decision 7 (Luke 28 Dec 2026 11:19 BRT): at tablet portrait 768x1024 the tops of the third-row shop cards
+       peeked out under the stock panel, behind the NEXT JOB header. Clip the bottom sliver of the stock scroll panel
+       only in that size band; cards stay reachable by scrolling. */
+    @media (min-width: 768px) and (max-width: 820px) and (min-height: 960px) {
+        #root-gutterbones[data-phase="SHOP"] .shop-items-panel {
+            clip-path: inset(0 0 14px 0);
+        }
+    }
+
+    /* GV-35 concept D: no plate. Small mustard Courier Prime section label with thin brass rules either side. Scoped to the SHOP OPTIONS heading. Luke pick D, 28 Dec 2026. */
+    #root-gutterbones[data-phase="SHOP"] .shop-options-block > .shop-section-header {
+      border: 0 !important;
+      border-image: none !important;
+      background: none !important;
+      background-color: transparent !important;
+      min-height: 0 !important;
+      height: auto !important;
+      padding: 0.1rem 0.25rem !important;
+      margin-bottom: 0.45rem !important;
+      gap: 0.7rem !important;
+      overflow: visible !important;
+    }
+    #root-gutterbones[data-phase="SHOP"] .shop-options-block > .shop-section-header::before,
+    #root-gutterbones[data-phase="SHOP"] .shop-options-block > .shop-section-header::after {
+      content: "";
+      flex: 1 1 auto;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(199, 139, 22, 0), rgba(199, 139, 22, 0.9));
+    }
+    #root-gutterbones[data-phase="SHOP"] .shop-options-block > .shop-section-header::after {
+      background: linear-gradient(90deg, rgba(199, 139, 22, 0.9), rgba(199, 139, 22, 0));
+    }
+    #root-gutterbones[data-phase="SHOP"] .shop-options-block > .shop-section-header > .shop-section-header__label {
+      flex: 0 0 auto;
+      color: #d6b85c !important;
+      font-family: "Courier Prime", "Courier New", monospace !important;
+      font-size: 12px !important;
+      font-weight: 700 !important;
+      letter-spacing: 0.22em !important;
+      text-shadow: none !important;
+    }
 </style>
 
 <!-- Shared pure rules. The game and Node tests execute this exact block.
@@ -16104,7 +16190,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     onClick={tryAdvance}
                     className="round-clear-continue-btn mt-4 w-full py-3 px-4 border-2 border-[#0df] bg-cyan-950/50 text-[#0df] font-mono font-bold tracking-widest not-italic hover:bg-cyan-900/60 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                    {canContinue ? 'CONTINUE' : 'TAP TO CONTINUE'}
+                    {canContinue ? 'NEXT JOB >' : 'TAP TO CONTINUE'}
                 </button>
             </div>
         </div>

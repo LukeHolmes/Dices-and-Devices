@@ -93,7 +93,7 @@ for (const [label, width, height] of [
       assert.equal(st.phase, "PLAY");
       assert.equal(st.seen, 1, `round-clear card must present exactly once, saw ${st.seen}`);
       const roundBefore = st.round;
-      await page.getByRole('button', { name: /^(CONTINUE|TAP TO CONTINUE)$/ }).click();
+      await page.getByRole('button', { name: /^(NEXT JOB >|TAP TO CONTINUE)$/ }).click();
       await page.waitForFunction(
         (r) => window.__GB_E2E__.getState().round > r,
         roundBefore,
