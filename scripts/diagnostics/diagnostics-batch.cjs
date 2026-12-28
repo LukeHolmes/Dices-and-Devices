@@ -500,6 +500,8 @@ async function runRidWindow({
       let context;
       try {
         context = await browser.newContext({ serviceWorkers: "block" });
+        const { installDeterministicNetwork } = require(path.join(ROOT, "tests/sim/run-paced-bot.cjs"));
+        await installDeterministicNetwork(context);
         await context.addInitScript(() => {
           try {
             localStorage.clear();
@@ -659,8 +661,14 @@ function rowsFromResults({
     const norm = normalizeRunOutcome(r, { budgetMaxSteps: args.maxSteps });
     const outcome = norm.outcome || r.outcome || (r.stuck ? "STUCK" : "ERROR");
     const naturalMetrics = enrichNaturalEndMetrics({ ...r, outcome });
-    const replayFp = replayFingerprint(r);
-    const digest = digestRunResult({ ...r, outcome });
+    const scoringHands = buildScoringHandRows(r);
+    const digestInput = {
+      ...r,
+      outcome,
+      telem: { ...(r.telem || {}), scoringHands },
+    };
+    const replayFp = replayFingerprint(digestInput);
+    const digest = digestRunResult(digestInput);
     const linkObs = r.telem?.linkObserver;
     return blankMetricsRow({
       run_id: makeRunId(batchId, r.rid, r.replicateIndex ?? 0),

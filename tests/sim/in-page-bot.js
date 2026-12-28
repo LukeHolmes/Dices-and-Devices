@@ -14,6 +14,10 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
   const tracingSteps = Boolean(traceSteps) || Array.isArray(window.__GB_SIM_STEP_TRACE__);
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const yieldClock = async (ms) => {
+    if (awaitClock && typeof window.__GB_SIM_NODE_CLOCK_TICK__ === "function") {
+      await window.__GB_SIM_NODE_CLOCK_TICK__(Math.max(0, Number(ms) || 0));
+      return;
+    }
     if (awaitClock) {
       await new Promise((resolve) => {
         window.__GB_SIM_PENDING_CLOCK_MS__ = Math.max(0, Number(ms) || 0);
@@ -731,6 +735,7 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
           action: "select_route",
           reason: "mm_shop_v1_select_route",
         });
+        tagStep("mm:select_route");
         await pause(90);
         continue;
       }
@@ -746,6 +751,7 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
           action: "refresh",
           reason: "mm_shop_v1_refresh",
         });
+        tagStep("mm:refresh");
         await pause(90);
         continue;
       }
@@ -755,6 +761,7 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
           action: "buy",
           reason: "mm_shop_v1_buy_preferred",
         });
+        tagStep("mm:buy");
         await pause(90);
         continue;
       }
@@ -765,6 +772,7 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
           action: "hit_streets",
           reason: "mm_shop_v1_leave",
         });
+        tagStep("mm:hit_streets");
         await pause(120);
         continue;
       }

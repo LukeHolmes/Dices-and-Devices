@@ -40,6 +40,7 @@ function runBatch(batchId, replicate) {
         SIM_NODE_PACED: "1",
         SIM_BATCH_CHECKPOINT: "1",
         SIM_BOOT_SETTLE_MS: "4000",
+        SIM_LINK_OBSERVER: "0",
       },
       encoding: "utf8",
       maxBuffer: 20 * 1024 * 1024,

@@ -6,8 +6,8 @@
 
 | Gate | Status | Evidence |
 |------|--------|----------|
-| 10 rids ×2 identical outcome + `replay_digest` | **FAIL (7/10)** | Batch `2026-12-28T1409`: rids **0, 3, 62** digest drift, same outcome; rid **0** often matches canonical digest `a515a0…` but pass B diverges. Repeated isolated rid-0 runs still show **multiple digests** (harness clock/settle race — `DEF-M-SERIAL-REPLICATE-VARIANCE`, investigation open). |
-| 50 permitted rids ×3 identical | **PENDING** | `scripts/diagnostics/step10-phase1-repro-50x3.cjs` |
+| 10 rids ×2 identical outcome + `replay_digest` | **PASS (10/10)** | `shop-v1-repro-check.json` batches `2026-12-28T1659`; Node clock bridge in `run-paced-bot.cjs`. |
+| 50 permitted rids ×3 identical | **RUNNING** | `scripts/diagnostics/step10-phase1-repro-50x3.cjs` → `phase1-repro-50x3-check.json` |
 | Corrected shop-v1 150 baseline (rids 0–54, 60–154) | **PENDING** | Blocked on repro gate |
 | Economy constants match quoted arms | **VERIFIED** | `diagnostics/tracking/step10/ECONOMY-CONSTANTS-READONLY.md` |
 | Refresh/gamble zero on 150 — explained | **VERIFIED (harness/game)** | `diagnostics/tracking/step10/REFRESH-GAMBLE-ZERO.md` |

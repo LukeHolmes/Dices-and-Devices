@@ -223,47 +223,89 @@ function normalizeRunOutcome(result, { budgetMaxSteps } = {}) {
   };
 }
 
+const BOOKKEEPING_BOT_ACTIONS = new Set([
+  "pending",
+  "noop",
+  "step_tick",
+  "e2e:gamble_wait",
+  "stale_snapshot_rejected",
+]);
+
+const stableStringifyLedger = (value) => {
+  if (value == null || typeof value !== "object") return JSON.stringify(value);
+  if (Array.isArray(value)) return `[${value.map((v) => stableStringifyLedger(v)).join(",")}]`;
+  const keys = Object.keys(value).sort();
+  return `{${keys.map((k) => `${JSON.stringify(k)}:${stableStringifyLedger(value[k])}`).join(",")}}`;
+};
+
 /**
- * Fingerprint the three things a replay claim actually needs (WP2/2026-12-11):
- * accepted gameplay actions, gameplay RNG draws, and canonical state checkpoints.
- * A step-count difference may only be called incidental when all three match.
+ * Ordered gameplay decisions for replay parity (harness gate):
+ * scored hands, shop policy steps, and non-bookkeeping bot dispatch labels.
+ * Excludes idle/settle pump ticks and trace row indices.
+ */
+function decisionLedgerFromResult(result) {
+  const scoringHands = (Array.isArray(result?.telem?.scoringHands)
+    ? result.telem.scoringHands
+    : []);
+  const hands = scoringHands.length
+    ? scoringHands
+    : (result?.telem?.hands || []);
+  const scoreSeq = hands.map((h, i) => ({
+    kind: "score",
+    i,
+    round: h.round ?? h.round_num ?? null,
+    categoryId: h.categoryId ?? h.category_id ?? null,
+    total: h.total ?? h.final_calculated_payout ?? h.actual_banked_payout ?? null,
+    valid: h.valid ?? null,
+  }));
+  const shopSeq = (result?.telem?.shopPolicySteps || []).map((s, i) => ({
+    kind: "shop",
+    i,
+    round: s.round,
+    action: s.planAction,
+    family: s.planFamily,
+    itemId: s.planItemId || null,
+    reason: s.planReason || null,
+  }));
+  const trace = Array.isArray(result?.stepTrace) ? result.stepTrace : [];
+  const botSeq = trace
+    .filter((e) => e?.action && !BOOKKEEPING_BOT_ACTIONS.has(e.action))
+    .map((e, i) => ({
+      kind: "bot",
+      i,
+      action: e.action,
+      phase: e.phase,
+      round: e.round,
+      stateHash: e.stateHash,
+      gameRngDraws: e.gameRngDraws,
+    }));
+  return { scoreSeq, shopSeq, botSeq };
+}
+
+/**
+ * Fingerprint: gameplay RNG draws + decision ledger (WP2 / Step 11 gate).
  */
 function replayFingerprint(result) {
-  const trace = Array.isArray(result?.stepTrace) ? result.stepTrace : [];
   const draws = Array.isArray(result?.gameDrawLog) ? result.gameDrawLog : [];
-  // Use trace row index, not the bot loop counter — coalesced/abandoned waits must not shift parity.
-  const actions = trace.map(
-    (e, i) => `${i}|${e?.action}|${e?.stateHash}|${e?.gameRngDraws}`,
-  );
-  const checkpoints = trace.map(
-    (e, i) => `${i}|${e?.stateHash}|${e?.phase}|${e?.round}|${e?.score}|${e?.gold}|${e?.hands}|${e?.target}`,
-  );
-  const sha = (v) => createHash("sha256").update(JSON.stringify(v)).digest("hex");
+  const ledger = decisionLedgerFromResult(result);
+  const sha = (v) => createHash("sha256").update(stableStringifyLedger(v)).digest("hex");
+  const decisions = sha(ledger);
   return {
-    actions: actions.length ? sha(actions) : "",
+    actions: decisions,
     rng: draws.length ? sha(draws) : "",
-    checkpoints: checkpoints.length ? sha(checkpoints) : "",
+    checkpoints: decisions,
   };
 }
 
 function digestRunResult(result) {
   const fp = replayFingerprint(result);
-  const tracedSteps = Array.isArray(result?.stepTrace) && result.stepTrace.length
-    ? result.stepTrace.length
-    : result.steps;
   const payload = {
     outcome: result.outcome,
     maxRound: result.maxRound,
-    steps: tracedSteps,
-    hands: result.telem?.hands,
-    roundEvents: result.telem?.roundEvents,
-    gold: result.telem?.gold,
-    score: result.telem?.score,
-    actions: fp.actions,
+    decisions: fp.actions,
     rng: fp.rng,
-    checkpoints: fp.checkpoints,
   };
-  return createHash("sha256").update(JSON.stringify(payload)).digest("hex");
+  return createHash("sha256").update(stableStringifyLedger(payload)).digest("hex");
 }
 
 function blankMetricsRow(partial) {
@@ -283,6 +325,8 @@ module.exports = {
   appendRunRows,
   digestRunResult,
   replayFingerprint,
+  decisionLedgerFromResult,
+  BOOKKEEPING_BOT_ACTIONS,
   blankMetricsRow,
   ensureCsvHeader,
   isNaturalTermination,

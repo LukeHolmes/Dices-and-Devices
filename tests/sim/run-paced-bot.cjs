@@ -132,9 +132,31 @@ async function pumpVirtualClock(page, botPromise, { maxSteps }) {
   return await botPromise;
 }
 
+function legacyPumpMode() {
+  return process.env.SIM_LEGACY_PUMP === "1" || process.env.SIM_LEGACY_PUMP === "true";
+}
+
+/** Deterministic clock: bot awaits Node-driven Playwright clock (no parallel pump evaluate). */
+async function installNodeClockBridge(page) {
+  if (!clockModeActive() || legacyPumpMode()) return false;
+  const ctx = page.context();
+  await ensurePlaywrightClock(ctx);
+  if (page.__gbNodeClockBridge) return true;
+  await page.exposeFunction("__GB_SIM_NODE_CLOCK_TICK__", async (ms) => {
+    const raw = Number(ms);
+    const advance = raw > 0 ? Math.max(SIM_VIRTUAL_STEP_MS, raw) : SIM_VIRTUAL_STEP_MS;
+    await ctx.clock.runFor(advance);
+    page.__gbClockAdvances = (page.__gbClockAdvances || 0) + 1;
+    await drainClockCallbacks(page);
+  });
+  page.__gbNodeClockBridge = true;
+  return true;
+}
+
 async function runBotEvaluateWithClock(page, evaluatePayload) {
   const ctx = page.context();
   await ensurePlaywrightClock(ctx);
+  const useNodeBridge = await installNodeClockBridge(page);
   const botPromise = page.evaluate(
     async ({
       botSource,
@@ -213,6 +235,7 @@ async function runBotEvaluateWithClock(page, evaluatePayload) {
     },
     evaluatePayload,
   );
+  if (useNodeBridge) return botPromise;
   return pumpVirtualClock(page, botPromise, { maxSteps: evaluatePayload.opts.maxSteps });
 }
 
