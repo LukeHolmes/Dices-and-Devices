@@ -10274,6 +10274,45 @@
         transform: none !important;
       }
     }
+    /* GV-33 A37 (Luke 28 Dec 2026 11:06 BRT): the approved dollar-token 8-frame sheet plays as the payout cash effect.
+       CSS only. It hooks .fly-score, the floating +score that spawnFlying() mounts on every scored payout (hit callouts
+       reuse .fly-score with text-[#ff007f] and are excluded). 8 frames x 50 ms = 400 ms, inside the existing 420 ms
+       score-pulse window. No JS, no timing literal and no input gating changes; pointer-events none. */
+    @keyframes gv33DollarTokenFrames {
+        0%      { background-position: 0% 0%; }
+        14.285% { background-position: 33.333% 0%; }
+        28.571% { background-position: 66.667% 0%; }
+        42.857% { background-position: 100% 0%; }
+        57.143% { background-position: 0% 100%; }
+        71.429% { background-position: 33.333% 100%; }
+        85.714% { background-position: 66.667% 100%; }
+        100%    { background-position: 100% 100%; }
+    }
+    @keyframes gv33DollarTokenFade {
+        0% { opacity: 0; transform: translate(-50%, -100%) scale(.7); }
+        15% { opacity: 1; transform: translate(-50%, -100%) scale(1); }
+        80% { opacity: 1; }
+        100% { opacity: 0; transform: translate(-50%, -125%) scale(1); }
+    }
+    #root-gutterbones .fly-score:not(.text-\[\#ff007f\])::before {
+        content: "";
+        position: absolute;
+        left: 50%;
+        top: -0.35rem;
+        width: 3.25rem;
+        height: 3.25rem;
+        pointer-events: none;
+        background: url("assets/art/look-and-feel/cash-dollar-token-8frame.webp") 0% 0% / 400% 200% no-repeat;
+        filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .6));
+        animation: gv33DollarTokenFrames 400ms steps(1, end) forwards, gv33DollarTokenFade 400ms ease-out forwards;
+    }
+    @media (max-width: 480px) {
+        #root-gutterbones .fly-score:not(.text-\[\#ff007f\])::before { width: 2.6rem; height: 2.6rem; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        #root-gutterbones .fly-score::before { content: none !important; animation: none !important; display: none !important; }
+    }
+
 </style>
 
 <!-- Shared pure rules. The game and Node tests execute this exact block.
