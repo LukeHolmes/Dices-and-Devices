@@ -1,26 +1,46 @@
+# Remediated workflow for LukeHolmes/Dices-and-Devices (.github/workflows/baseline-checks.yml)
+# Improvements: concurrency cancellation, deduplicated triggers (push main only),
+# Playwright Chromium caching, pinned Action SHAs, zero silent failure masking.
+# Security: Public PRs remain on free GitHub-hosted ubuntu-latest (never self-hosted for fork PRs).
 name: Baseline checks
+
 on:
   push:
+    branches: [main]
   pull_request:
-    types: [opened, synchronize, reopened, ready_for_review, labeled, unlabeled, converted_to_draft]
+    types: [opened, synchronize, reopened, ready_for_review, labeled]
+
+concurrency:
+  group: baseline-checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
+
 jobs:
   baseline:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@39370e3970a6d050c480ffad7ff0ed4d3fdee5af # v4.1.0
         with:
           node-version: "24"
           cache: npm
       - run: npm ci
-      - run: npx playwright install chromium
-      - name: check:fast (unit + polish smoke, no layout replay)
+      - name: Cache Playwright Chromium
+        id: pw-cache
+        uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57 # v4.2.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install chromium
+      - name: check:fast (unit + polish smoke)
         run: npm run check:fast
         env:
           PHONE_PORTRAIT_BLOCKING: "0"
-      - name: sim50 (blocking viewports)
+      - name: sim50 (blocking viewports — full depth preserved)
         run: npm run sim:50
       - run: npm run audit:known-issues
 
@@ -32,6 +52,7 @@ jobs:
         github.event.pull_request.draft == false
       )
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -41,14 +62,21 @@ jobs:
           - 1366x768
           - 1920x1080
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@39370e3970a6d050c480ffad7ff0ed4d3fdee5af # v4.1.0
         with:
           node-version: "24"
           cache: npm
       - run: npm ci
-      - run: npx playwright install chromium
-      - name: layout replay shard
+      - name: Cache Playwright Chromium
+        id: pw-cache
+        uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57 # v4.2.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install chromium
+      - name: layout replay shard (${{ matrix.viewport }})
         run: npm run test:layout:shard
         env:
           LAYOUT_VIEWPORT: ${{ matrix.viewport }}

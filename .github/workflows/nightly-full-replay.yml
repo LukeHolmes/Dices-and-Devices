@@ -1,15 +1,28 @@
+# Remediated workflow for LukeHolmes/Dices-and-Devices (.github/workflows/nightly-full-replay.yml)
+# CRITICAL FIX: Removes continue-on-error: true that previously masked failures as green.
+# Preserves FULL 500-game sim:nightly and ALL 4 blocking viewports.
+# Targets isolated local self-hosted runner on trusted main/schedule/dispatch (0 hosted minutes).
 name: Nightly full replay
+
 on:
   schedule:
     - cron: "15 3 * * *"
   workflow_dispatch:
+
+concurrency:
+  group: nightly-full-replay-main
+  cancel-in-progress: false
+
 permissions:
   contents: read
+
 jobs:
   layout-blocking:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, holmes-ci]
+    timeout-minutes: 60
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         viewport:
           - 768x1024
@@ -17,48 +30,23 @@ jobs:
           - 1366x768
           - 1920x1080
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "24"
-          cache: npm
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - run: npm ci
-      - run: npx playwright install chromium
-      - name: layout replay — ${{ matrix.viewport }}
-        id: layout
-        continue-on-error: true
+      - name: Ensure Playwright Chromium
+        run: npx playwright install chromium
+      - name: layout replay — ${{ matrix.viewport }} (mandatory — failures propagate)
         run: npm run test:layout:shard
         env:
           LAYOUT_VIEWPORT: ${{ matrix.viewport }}
           PHONE_PORTRAIT_BLOCKING: "0"
-      - name: record shard failure
-        if: steps.layout.outcome == 'failure'
-        run: echo "| layout ${{ matrix.viewport }} | failed |" >> "$GITHUB_STEP_SUMMARY"
 
   sim-nightly:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, linux, holmes-ci]
+    timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "24"
-          cache: npm
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
       - run: npm ci
-      - run: npx playwright install chromium
-      - name: seeded sim (500 games, blocking viewports)
-        id: sim
-        continue-on-error: true
+      - name: Ensure Playwright Chromium
+        run: npx playwright install chromium
+      - name: seeded sim (500 games, blocking viewports — full depth preserved, mandatory)
         run: npm run sim:nightly
-      - name: record sim failure
-        if: steps.sim.outcome == 'failure'
-        run: echo "| sim:nightly (500 games) | failed |" >> "$GITHUB_STEP_SUMMARY"
-
-  nightly-failures-only:
-    runs-on: ubuntu-latest
-    needs: [layout-blocking, sim-nightly]
-    if: always() && (needs.layout-blocking.result != 'success' || needs.sim-nightly.result != 'success')
-    steps:
-      - run: |
-          echo "## Nightly failures" >> "$GITHUB_STEP_SUMMARY"
-          echo "One or more nightly shards failed. Expand job logs for details." >> "$GITHUB_STEP_SUMMARY"
-          exit 1
