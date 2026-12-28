@@ -9,8 +9,8 @@
 | Role | File | `index.html` |
 |------|------|----------------|
 | The Counter | `assets/personas/card-counter.png` | `PERSONAS.CARD_COUNTER.portraitSrc` |
-| The Bouncer | `assets/bosses/bouncer.png` | `BOSSES.BOUNCER.portraitSrc` |
-| Crooked Cop | `assets/bosses/crooked-cop.png` | `BOSSES.CROOKED_COP.portraitSrc` |
+| The Bouncer | `assets/art/bosses/bouncer.webp` (legacy `assets/bosses/bouncer.png` archived under `assets/_archive/legacy-png/`) | `BOSSES.BOUNCER.portraitSrc` |
+| Crooked Cop | `assets/art/bosses/crooked-cop.webp` (legacy `assets/bosses/crooked-cop.png` archived under `assets/_archive/legacy-png/`) | `BOSSES.CROOKED_COP.portraitSrc` |
 
 Placeholders ship until grindhouse art replaces files (same filenames — no code change).
 
