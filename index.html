@@ -10289,16 +10289,17 @@
         100%    { background-position: 100% 100%; }
     }
     @keyframes gv33DollarTokenFade {
-        0% { opacity: 0; transform: translate(-50%, -100%) scale(.7); }
-        15% { opacity: 1; transform: translate(-50%, -100%) scale(1); }
+        0% { opacity: 0; transform: translate(0, -50%) scale(.7); }
+        15% { opacity: 1; transform: translate(0, -50%) scale(1); }
         80% { opacity: 1; }
-        100% { opacity: 0; transform: translate(-50%, -125%) scale(1); }
+        100% { opacity: 0; transform: translate(25%, -50%) scale(1); }
     }
     #root-gutterbones .fly-score:not(.text-\[\#ff007f\])::before {
         content: "";
         position: absolute;
-        left: 50%;
-        top: -0.35rem;
+        left: 100%;
+        top: 50%;
+        margin-left: 4.6rem;
         width: 3.25rem;
         height: 3.25rem;
         pointer-events: none;
@@ -10311,6 +10312,11 @@
     }
     @media (prefers-reduced-motion: reduce) {
         #root-gutterbones .fly-score::before { content: none !important; animation: none !important; display: none !important; }
+    }
+    /* Balance readability (28 Dec 2026): while the score explanation card is open, dim the token to 0.35 so any
+       overlap with the card stays faint. Filter opacity multiplies the fade animation; duration unchanged. */
+    #root-gutterbones[data-score-overlay-open="1"] .fly-score:not(.text-\[\#ff007f\])::before {
+        filter: drop-shadow(0 2px 4px rgba(0, 0, 0, .6)) opacity(0.35);
     }
 
     /* GV-33 decision 7 (Luke 28 Dec 2026 11:19 BRT): at tablet portrait 768x1024 the tops of the third-row shop cards
