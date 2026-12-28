@@ -11766,7 +11766,7 @@ const GutterbonesReplay = (() => {
         return next;
     };
 
-    /** Measurement-only (patch v2): route sim/daily gameplay RNG away from cosmetic Math.random. */
+    /** Sim/daily gameplay RNG: use __GB_SIM_GAME_RANDOM__ when harness seeds; cosmetic keeps Math.random. */
     const gbSimGameplayRng = () => (
         typeof window !== 'undefined' && typeof window.__GB_SIM_GAME_RANDOM__ === 'function'
             ? window.__GB_SIM_GAME_RANDOM__()

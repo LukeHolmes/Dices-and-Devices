@@ -130,8 +130,10 @@
     return "BOOT";
   };
 
-  const drawAtIndex = (base, round, phase, caller, index) => {
-    const label = `v6:${round}:${phase}:${caller}:${index}`;
+  const drawAtIndex = (base, round, caller, index) => {
+    // v7: phase omitted from substream label — cosmetic/timing can flicker phase reads
+    // between identical bot decisions (DEF-M-SERIAL-REPLICATE-VARIANCE).
+    const label = `v7:${round}:${caller}:${index}`;
     const subSeed = deriveSeed32(deriveSeed32(base, "game-draw"), label);
     return mulberry32(subSeed)();
   };
@@ -152,7 +154,7 @@
     if (base == null) return BOOT_DRAW;
     const round = Math.max(0, Math.floor(Number(roundId) || 0));
     const phase = resolveHarnessPhase();
-    const bucketKey = `${round}\0${phase}\0${name}`;
+    const bucketKey = `${round}\0${name}`;
     let bucket = drawIndexBuckets.get(bucketKey);
     if (!bucket) {
       bucket = { nextIndex: 0 };
@@ -162,7 +164,7 @@
     bucket.nextIndex += 1;
     const n = (window.__GB_SIM_RNG_DRAW_COUNT__ = (window.__GB_SIM_RNG_DRAW_COUNT__ || 0) + 1);
     window.__GB_SIM_LAST_GAME_DRAW_SITE__ = name;
-    const value = drawAtIndex(base, round, phase, name, index);
+    const value = drawAtIndex(base, round, name, index);
     pushGameDrawRecord({
       n,
       site: name,
@@ -225,5 +227,5 @@
   window.__GB_SIM_GAME_RANDOM__ = taggedGameRandom;
   window.__GB_SIM_STEP_SYNC__ = true;
 
-  window.__GB_SIM_HARNESS_REV__ = "2026-11-19-harness-clock-v7";
+  window.__GB_SIM_HARNESS_REV__ = "2026-12-28-harness-rng-v7-phaseless";
 })();
