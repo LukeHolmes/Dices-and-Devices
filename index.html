@@ -10313,6 +10313,14 @@
         #root-gutterbones .fly-score::before { content: none !important; animation: none !important; display: none !important; }
     }
 
+    /* GV-33 decision 7 (Luke 28 Dec 2026 11:19 BRT): at tablet portrait 768x1024 the tops of the third-row shop cards
+       peeked out under the stock panel, behind the NEXT JOB header. Clip the bottom sliver of the stock scroll panel
+       only in that size band; cards stay reachable by scrolling. */
+    @media (min-width: 768px) and (max-width: 820px) and (min-height: 960px) {
+        #root-gutterbones[data-phase="SHOP"] .shop-items-panel {
+            clip-path: inset(0 0 14px 0);
+        }
+    }
 </style>
 
 <!-- Shared pure rules. The game and Node tests execute this exact block.
