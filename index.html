@@ -10327,6 +10327,39 @@
             clip-path: inset(0 0 14px 0);
         }
     }
+
+    /* GV-35 concept D: no plate. Small mustard Courier Prime section label with thin brass rules either side. Scoped to the SHOP OPTIONS heading. Luke pick D, 28 Dec 2026. */
+    #root-gutterbones[data-phase="SHOP"] .shop-options-block > .shop-section-header {
+      border: 0 !important;
+      border-image: none !important;
+      background: none !important;
+      background-color: transparent !important;
+      min-height: 0 !important;
+      height: auto !important;
+      padding: 0.1rem 0.25rem !important;
+      margin-bottom: 0.45rem !important;
+      gap: 0.7rem !important;
+      overflow: visible !important;
+    }
+    #root-gutterbones[data-phase="SHOP"] .shop-options-block > .shop-section-header::before,
+    #root-gutterbones[data-phase="SHOP"] .shop-options-block > .shop-section-header::after {
+      content: "";
+      flex: 1 1 auto;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(199, 139, 22, 0), rgba(199, 139, 22, 0.9));
+    }
+    #root-gutterbones[data-phase="SHOP"] .shop-options-block > .shop-section-header::after {
+      background: linear-gradient(90deg, rgba(199, 139, 22, 0.9), rgba(199, 139, 22, 0));
+    }
+    #root-gutterbones[data-phase="SHOP"] .shop-options-block > .shop-section-header > .shop-section-header__label {
+      flex: 0 0 auto;
+      color: #d6b85c !important;
+      font-family: "Courier Prime", "Courier New", monospace !important;
+      font-size: 12px !important;
+      font-weight: 700 !important;
+      letter-spacing: 0.22em !important;
+      text-shadow: none !important;
+    }
 </style>
 
 <!-- Shared pure rules. The game and Node tests execute this exact block.
