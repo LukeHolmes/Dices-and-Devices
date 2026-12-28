@@ -23,6 +23,8 @@ function runBatch(batchId) {
       `--batch-id=${batchId}`,
       "--viewports=blocking",
       "--parallel=1",
+      "--no-worktree",
+      `--root=${ROOT}`,
     ],
     {
       cwd: ROOT,

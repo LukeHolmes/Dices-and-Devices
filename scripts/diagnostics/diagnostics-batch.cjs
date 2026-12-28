@@ -277,10 +277,23 @@ function measurePatchSha256(meta) {
   return patchFingerprint(p).sha256;
 }
 
+function measurePatchAlreadyInTree(indexPath, patchRel) {
+  if (!patchRel || !fs.existsSync(indexPath)) return false;
+  const html = fs.readFileSync(indexPath, "utf8");
+  if (!html.includes("gbSimGameplayRng")) return false;
+  const patchPath = path.join(ROOT, patchRel);
+  if (!fs.existsSync(patchPath)) return false;
+  const applied = spawnSync("git", ["apply", "--check", patchPath], { cwd: ROOT, encoding: "utf8" });
+  return applied.status !== 0;
+}
+
 function ensureMeasurePatchedMainWorktree(meta) {
   const head = (git(["rev-parse", "HEAD"]).stdout || "").trim();
   const patchRel = measurePatchFileForMeta(meta) || MEASURE_PATCH_V2;
   const telemRel = telemPatchFileForMeta(meta);
+  if (measurePatchAlreadyInTree(path.join(ROOT, "index.html"), patchRel)) {
+    return ROOT;
+  }
   const { rulesStamp } = require(path.join(ROOT, "tests/sim/measurement-provenance.cjs"));
   const stampCore = rulesStamp({ rulesCommit: head, patchPath: path.join(ROOT, patchRel) }).stamp;
   const stamp = telemRel ? `${stampCore}|telem:${telemRel}` : stampCore;

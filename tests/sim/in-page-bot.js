@@ -129,7 +129,7 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
       const sig = `${hashCanonical(c)}|${c?.phase ?? ""}|${c?.score ?? ""}|${c?.hands ?? ""}`;
       if (sig === prev) stable += 1;
       else { stable = 0; prev = sig; }
-      if (stable >= 4 && harnessQuiescent()) return;
+      if (stable >= 8 && harnessQuiescent()) return;
       await yieldClock(16);
     }
     profile.settleCaps += 1;
