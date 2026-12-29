@@ -1,0 +1,30 @@
+# Gate / experiment harness isolation (Dec 2026)
+
+## Why
+
+Replay gate compares **outcome + decision digest** across full rid windows. With `SIM_NODE_PACED=1`, the bot advances time via **`__GB_SIM_NODE_CLOCK_TICK__`** (Node drives Playwright `clock.runFor`). That path is **single-threaded per page** but **not safe** when multiple workers in one Node process run paced sims concurrently (`--parallel>1`).
+
+**Evidence (rid 77):** `parallel=2` reproduces digest `064aed1f…` (110 steps, 91 legal decisions) vs canonical `3ae8fba8…` (111 / 92). `parallel=1` triple-run was stable. Summary: `rid77-clock-race-divergence.summary.json` (full traces: `/opt/cursor/artifacts/divergence-rid77-50x3.json`) — first `botSeq` diff at index **109**: canonical `e2e:rollOnce` vs flake ending one step early (`step_tick` at trace 109, last bot `e2e:autoPlayHand`). **`rng_sha256` unchanged.**
+
+Nondeterminism is **harness concurrency**, not gameplay RNG, `Date.now` in rules, or `Math.random` when `SIM_SEED_GAME=1` (split cosmetic vs game RNG in shim).
+
+## Policy
+
+| Context | Setting |
+|---------|---------|
+| Repro gates (10×2, 50×3), shop-v1 150, Step 11 arms | `SIM_MEASUREMENT_GATE=1` → **`--parallel=1`** in `diagnostics-batch.cjs` |
+| 10×2 micro repro | Per-rid **subprocess** (`step10-shop-v1-repro-check.cjs`) |
+| Exploratory batches | `parallel>1` allowed only when digest parity is **not** required |
+
+Set in batch child env:
+
+```bash
+export SIM_MEASUREMENT_GATE=1
+export SIM_LINK_OBSERVER=0   # gate scripts
+```
+
+## References
+
+- `diagnostics/tracking/step7/drive-updates/08_Measurement_Defects/DEF-M-SERIAL-REPLICATE-VARIANCE-20261223.md`
+- `tests/sim/run-paced-bot.cjs` — `installNodeClockBridge`, legacy `SIM_LEGACY_PUMP=1`
+- Failed 50×3 v1: `phase1-repro-50x3-check.json` (historical, **not** overwritten)

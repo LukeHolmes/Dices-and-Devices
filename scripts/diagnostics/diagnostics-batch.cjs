@@ -181,6 +181,7 @@ function parseArgs(argv) {
     root: "",
     scenario: "pilot-street-rat-safe-cut",
     ruleExperimentArm: "",
+    step11Arm: "",
     batchId: "",
     experimentId: "EXP-20261118-01-pilot",
     jobId: "",
@@ -190,9 +191,11 @@ function parseArgs(argv) {
     strategy: "builder",
     simPolicyRevision: FIXED_POLICY_REVISION,
     simNodePaced: "1",
+    measurementGate: false,
   };
   for (const arg of argv) {
-    if (arg.startsWith("--baseline=")) out.baseline = arg.slice(11);
+    if (arg === "--measurement-gate" || arg === "--gate-strict") out.measurementGate = true;
+    else if (arg.startsWith("--baseline=")) out.baseline = arg.slice(11);
     else if (arg.startsWith("--rids=")) out.rids = arg.slice(7);
     else if (arg.startsWith("--max-steps=")) out.maxSteps = Number(arg.slice(12)) || out.maxSteps;
     else if (arg.startsWith("--parallel=")) out.parallel = Math.max(1, Number(arg.slice(11)) || 1);
@@ -201,11 +204,13 @@ function parseArgs(argv) {
     else if (arg.startsWith("--root=")) out.root = path.resolve(arg.slice(7));
     else if (arg.startsWith("--scenario=")) out.scenario = arg.slice(11);
     else if (arg.startsWith("--rule-exp=")) out.ruleExperimentArm = arg.slice(11);
+    else if (arg.startsWith("--step11-arm=")) out.step11Arm = arg.slice(13).toUpperCase();
     else if (arg.startsWith("--batch-id=")) out.batchId = arg.slice(11);
     else if (arg.startsWith("--experiment-id=")) out.experimentId = arg.slice(16);
     else if (arg.startsWith("--job-id=")) out.jobId = arg.slice(9);
     else if (arg.startsWith("--holdout-approval-id=")) out.holdoutApprovalId = arg.slice(22);
     else if (arg === "--dry-run") out.dryRun = true;
+    else if (arg === "--no-measurement-gate") out.measurementGate = false;
     else if (arg === "--resume") out.resume = true;
     else if (arg.startsWith("--resume=")) out.resume = arg.slice(9) === "1" || arg.slice(9) === "true";
     else if (arg === "--no-worktree") out.worktreeAuto = false;
@@ -224,7 +229,8 @@ Options:
   --baseline=R-main|R78     Rules baseline (default R-main)
   --rids=0-49,60-109        Rid list/ranges (default pilot window)
   --max-steps=N             Step budget per run (default 12000)
-  --parallel=N              Playwright parallelism (default 4)
+  --parallel=N              Playwright parallelism (default 4; clamped to 1 with --measurement-gate)
+  --measurement-gate        Force parallel=1 for digest gates (or set SIM_MEASUREMENT_GATE=1)
   --viewports=blocking|all  Viewport set (default blocking)
   --replicate=N             Repeat each rid N times (default 1)
   --root=PATH               Rules root (index.html tree); auto worktree if omitted
@@ -749,6 +755,18 @@ async function main() {
     process.exit(1);
   }
 
+  const measurementGate = args.measurementGate
+    || process.env.SIM_MEASUREMENT_GATE === "1"
+    || process.env.SIM_MEASUREMENT_GATE === "true";
+  if (measurementGate && args.parallel > 1) {
+    console.log(JSON.stringify({
+      measurementGate: true,
+      parallelClamped: { from: args.parallel, to: 1 },
+      reason: "SIM_NODE_PACED clock bridge unsafe with parallel workers (diagnostics/tracking/step10/HARNESS-GATE-ISOLATION.md)",
+    }));
+    args.parallel = 1;
+  }
+
   const rids = parseRidSpec(args.rids);
   if (!rids.length) {
     console.error("No rids in --rids spec.");
@@ -860,6 +878,7 @@ async function main() {
       ...defaultCdnFixtureEnv(),
       ...(baselineMeta.scoringVariant ? { SIM_SCORING_VARIANT: baselineMeta.scoringVariant } : {}),
       ...(args.ruleExperimentArm ? { SIM_RULE_EXPERIMENTS: args.ruleExperimentArm } : {}),
+      ...(args.step11Arm ? { SIM_STEP11_ARM: args.step11Arm } : {}),
     },
   };
 

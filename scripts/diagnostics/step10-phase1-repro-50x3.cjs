@@ -17,6 +17,24 @@ function stamp() {
   return new Date().toISOString().replace(/[:.]/g, "").slice(0, 15);
 }
 
+function arg(name, dflt) {
+  const hit = process.argv.find((a) => a.startsWith(`--${name}=`));
+  return hit ? hit.split("=").slice(1).join("=") : dflt;
+}
+
+const CHECK_OUT = arg("check-out", "phase1-repro-50x3-check.json");
+const PROGRESS_OUT = arg("progress-out", "phase1-repro-50x3-progress.json");
+
+const SIM_ENV = {
+  SIM_SEED_GAME: "1",
+  SIM_STREET_RAT_PROFILE: "1",
+  SIM_NODE_PACED: "1",
+  SIM_BATCH_CHECKPOINT: "1",
+  SIM_BOOT_SETTLE_MS: "4000",
+  SIM_LINK_OBSERVER: "0",
+  SIM_MEASUREMENT_GATE: "1",
+};
+
 function runBatch(batchId, replicate) {
   const r = spawnSync(
     "node",
@@ -27,21 +45,14 @@ function runBatch(batchId, replicate) {
       `--replicate=${replicate}`,
       `--batch-id=${batchId}`,
       "--viewports=blocking",
-      "--parallel=2",
+      "--measurement-gate",
+      "--parallel=1",
       "--no-worktree",
       `--root=${ROOT}`,
     ],
     {
       cwd: ROOT,
-      env: {
-        ...process.env,
-        SIM_SEED_GAME: "1",
-        SIM_STREET_RAT_PROFILE: "1",
-        SIM_NODE_PACED: "1",
-        SIM_BATCH_CHECKPOINT: "1",
-        SIM_BOOT_SETTLE_MS: "4000",
-        SIM_LINK_OBSERVER: "0",
-      },
+      env: { ...process.env, ...SIM_ENV },
       encoding: "utf8",
       maxBuffer: 20 * 1024 * 1024,
     },
@@ -79,7 +90,7 @@ function compareTriples(paths) {
     const y = b.get(key);
     const z = c.get(key);
     if (!x || !y || !z) continue;
-  const same =
+    const same =
       x.outcome === y.outcome
       && x.outcome === z.outcome
       && x.replay_digest === y.replay_digest
@@ -103,8 +114,8 @@ function main() {
   for (const batchId of batches) {
     runBatch(batchId, 1);
     fs.writeFileSync(
-      path.join(OUT, "phase1-repro-50x3-progress.json"),
-      `${JSON.stringify({ last_batch: batchId, at: new Date().toISOString() }, null, 2)}\n`,
+      path.join(OUT, PROGRESS_OUT),
+      `${JSON.stringify({ last_batch: batchId, at: new Date().toISOString(), check_out: CHECK_OUT }, null, 2)}\n`,
     );
   }
   const csvPaths = batches.map((id) => path.join(RUNS, `${id}.csv`));
@@ -113,11 +124,14 @@ function main() {
     rids: REPRO_RIDS,
     batches,
     gate: "50 permitted rids x3 identical outcome+digest",
+    measurement_gate: true,
+    parallel: 1,
     ...compareTriples(csvPaths),
   };
   fs.mkdirSync(OUT, { recursive: true });
-  fs.writeFileSync(path.join(OUT, "phase1-repro-50x3-check.json"), `${JSON.stringify(report, null, 2)}\n`);
+  fs.writeFileSync(path.join(OUT, CHECK_OUT), `${JSON.stringify(report, null, 2)}\n`);
   console.log(JSON.stringify(report, null, 2));
+  if (report.differing > 0) process.exit(2);
 }
 
 main();

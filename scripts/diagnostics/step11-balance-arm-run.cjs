@@ -1,0 +1,100 @@
+#!/usr/bin/env node
+"use strict";
+
+const { spawnSync } = require("node:child_process");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const ROOT = path.join(__dirname, "../..");
+const BATCH = path.join(ROOT, "scripts/diagnostics/diagnostics-batch.cjs");
+const REPORT = path.join(ROOT, "scripts/diagnostics/step10-shop-v1-150-report.cjs");
+const RUNS = path.join(ROOT, "diagnostics/tracking/runs");
+const OUT = path.join(ROOT, "diagnostics/tracking/step11");
+
+const RID_SPEC = "0-54,60-154";
+const EXPECTED = 150;
+
+function arg(name) {
+  const hit = process.argv.find((a) => a.startsWith(`--${name}=`));
+  return hit ? hit.split("=").slice(1).join("=") : "";
+}
+
+function stamp() {
+  return new Date().toISOString().replace(/[:.]/g, "").slice(0, 15);
+}
+
+function main() {
+  const arm = (arg("arm") || "").trim().toUpperCase();
+  if (!/^[A-F]$/.test(arm)) {
+    console.error("Usage: step11-balance-arm-run.cjs --arm=A|B|C|D|E|F");
+    process.exit(1);
+  }
+  const batchId = arg("batch-id") || `STEP11-ARM-${arm}-${stamp()}`;
+  const parallel = Number(process.env.STEP11_PARALLEL || "1") || 1;
+  fs.mkdirSync(OUT, { recursive: true });
+
+  const r = spawnSync(
+    "node",
+    [
+      BATCH,
+      "--baseline=main-measure-shop-v1",
+      `--rids=${RID_SPEC}`,
+      "--replicate=1",
+      `--parallel=${parallel}`,
+      "--measurement-gate",
+      `--batch-id=${batchId}`,
+      "--viewports=blocking",
+      "--no-worktree",
+      `--root=${ROOT}`,
+      `--step11-arm=${arm}`,
+    ],
+    {
+      cwd: ROOT,
+      env: {
+        ...process.env,
+        SIM_SEED_GAME: "1",
+        SIM_STREET_RAT_PROFILE: "1",
+        SIM_NODE_PACED: "1",
+        SIM_BATCH_CHECKPOINT: "1",
+        SIM_BATCH_AUTO_RESUME: "1",
+        SIM_LINK_OBSERVER: "0",
+        SIM_BOOT_SETTLE_MS: "4000",
+        SIM_POLICY_REVISION: "2026-12-26-main-measure-shop-v1",
+        SIM_STEP11_ARM: arm,
+        SIM_MEASUREMENT_GATE: "1",
+      },
+      stdio: "inherit",
+    },
+  );
+  if (r.status !== 0) process.exit(r.status || 1);
+
+  const csvPath = path.join(RUNS, `${batchId}.csv`);
+  if (!fs.existsSync(csvPath)) {
+    console.error("missing csv", csvPath);
+    process.exit(1);
+  }
+
+  spawnSync(process.execPath, [REPORT, `--batch-id=${batchId}`], { cwd: ROOT, stdio: "inherit" });
+
+  const meta = {
+    arm,
+    batch_id: batchId,
+    expected_runs: EXPECTED,
+    rids: RID_SPEC,
+    holdouts_excluded: "55-59",
+    sim_policy_revision: "2026-12-26-main-measure-shop-v1",
+    finished_at: new Date().toISOString(),
+  };
+  fs.writeFileSync(path.join(OUT, `arm-${arm}-run-meta.json`), `${JSON.stringify(meta, null, 2)}\n`);
+  fs.copyFileSync(
+    path.join(ROOT, "diagnostics/tracking/step10", "shop-v1-150-report.json"),
+    path.join(OUT, `arm-${arm}-report.json`),
+  );
+  const mdSrc = path.join(ROOT, "diagnostics/tracking/step10", "SHOP-V1-150-REPORT.md");
+  if (fs.existsSync(mdSrc)) {
+    fs.copyFileSync(mdSrc, path.join(OUT, `arm-${arm}-REPORT.md`));
+  }
+  console.log(JSON.stringify({ ok: true, arm, batchId, out: OUT }, null, 2));
+}
+
+main();

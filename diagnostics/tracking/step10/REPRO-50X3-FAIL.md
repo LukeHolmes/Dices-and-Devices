@@ -56,8 +56,10 @@ See `firstDivergence` in that JSON when the capture completes.
 
 **Blocked:** corrected shop-v1 150 and Step 11 arms A–F do **not** run until 50×3 is green (`PHASE2-GATE.md`).
 
-## Next options
+## Root cause (Dec 29 follow-up)
 
-1. **Per-rid subprocess** for 50×3 batches (like 10×2) — removes parallel-batch scheduling; ops cost ~150× process overhead per pass.
-2. **`parallel=1`** on 50×3 only — slower, may clear rid 77 flake.
-3. **Digest quarantine** for known flake seeds — rejected unless Luke relaxes strict gate.
+**`--parallel=2`** in v1 batches raced the Node clock bridge (`__GB_SIM_NODE_CLOCK_TICK__`). Rid **77** capture: `rid77-clock-race-divergence.json` — first **`botSeq`** diff at index **109** (`e2e:rollOnce` canonical vs flake ending after `step_tick`). **`parallel=1`** triple-run stable. See **`HARNESS-GATE-ISOLATION.md`**.
+
+## v2 gate
+
+Re-run with `SIM_MEASUREMENT_GATE=1` / `--measurement-gate` → artifact **`phase1-repro-50x3-check-v2.json`** (v1 check retained).
