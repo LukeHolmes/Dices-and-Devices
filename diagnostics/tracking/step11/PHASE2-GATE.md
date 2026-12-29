@@ -7,8 +7,8 @@
 | Gate | Status | Evidence |
 |------|--------|----------|
 | 10 rids ×2 identical outcome + `replay_digest` | **PASS (10/10)** | `shop-v1-repro-check.json` batches `2026-12-28T1659`; Node clock bridge in `run-paced-bot.cjs`. |
-| 50 permitted rids ×3 identical | **RUNNING** | `scripts/diagnostics/step10-phase1-repro-50x3.cjs` → `phase1-repro-50x3-check.json` |
-| Corrected shop-v1 150 baseline (rids 0–54, 60–154) | **PENDING** | Blocked on repro gate |
+| 50 permitted rids ×3 identical | **FAIL (149/150)** — rid **77** batch-1 digest | `phase1-repro-50x3-check.json`, `REPRO-50X3-FAIL.md` |
+| Corrected shop-v1 150 baseline (rids 0–54, 60–154) | **BLOCKED** | Gated on 50×3 |
 | Economy constants match quoted arms | **VERIFIED** | `diagnostics/tracking/step10/ECONOMY-CONSTANTS-READONLY.md` |
 | Refresh/gamble zero on 150 — explained | **VERIFIED (harness/game)** | `diagnostics/tracking/step10/REFRESH-GAMBLE-ZERO.md` |
 
