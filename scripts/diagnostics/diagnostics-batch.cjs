@@ -1000,7 +1000,7 @@ async function main() {
     && process.env.SIM_SUBPROCESS_POOL !== "0";
   if (subprocessPool) {
     const gatePar = Number(process.env.SIM_MEASUREMENT_GATE_PARALLEL || 0);
-  const concurrentPasses = process.env.SIM_GATE_CONCURRENT_PASSES === "1";
+    const concurrentPasses = process.env.SIM_GATE_CONCURRENT_PASSES === "1";
     const defaultPar = concurrentPasses ? 3 : 6;
     if (gatePar > 1) args.parallel = gatePar;
     else if (args.parallel < 2) args.parallel = Number(process.env.SIM_MEASUREMENT_GATE_PARALLEL || defaultPar) || defaultPar;
