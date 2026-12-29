@@ -80,19 +80,24 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
     }
     await spinUntil(() => !playTransitionPending(), 480);
   };
+  const simStateAlignedForDecision = () => {
+    const raw = window.__GB_E2E__?.getState?.();
+    const canon = canonicalState();
+    if (!raw || !canon) return true;
+    if (raw.phase !== canon.phase) return false;
+    if (!!raw.roundClearVisible !== !!canon.roundClearVisible) return false;
+    if (!!raw.roundClearCanContinue !== !!canon.roundClearCanContinue) return false;
+    return true;
+  };
   const harnessQuiescent = () => {
-    if (window.__GB_SIM_MEASUREMENT_STRICT__ !== true && window.__GB_SIM_CLOCK_RESOLVE__) return false;
-    return !playTransitionPending();
+    if (window.__GB_SIM_CLOCK_RESOLVE__ && window.__GB_SIM_MEASUREMENT_STRICT__ !== true) return false;
+    if (playTransitionPending()) return false;
+    return simStateAlignedForDecision();
   };
   const awaitHarnessQuiescence = async () => {
     if (!awaitClock) return;
     await spinUntil(harnessQuiescent, 240);
-    await spinUntil(() => {
-      const c = canonicalState();
-      const s = window.__GB_E2E__?.getState?.();
-      if (!c?.phase || !s?.phase) return true;
-      return c.phase === s.phase;
-    }, 96);
+    await spinUntil(simStateAlignedForDecision, 160);
     await yieldClock(16);
   };
 
@@ -616,7 +621,16 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
     profile.steps += 1;
     const st = mergeSimState(snap.st, snap.canonical);
     const btn = snap.btn;
-    const ph = (st && st.phase) || snap.canonical?.phase || "?";
+    const rawPh = snap.st?.phase;
+    const canonPh = snap.canonical?.phase;
+    let ph = canonPh || rawPh || "?";
+    if (window.__GB_SIM_MEASUREMENT_STRICT__ === true && rawPh && canonPh && rawPh !== canonPh) {
+      // Rid 45 cross-batch: canon reached VICTORY while raw still PLAY (one roll left).
+      if ((canonPh === "VICTORY" || canonPh === "RAP_SHEET") && rawPh === "PLAY") ph = rawPh;
+      else ph = rawPh;
+    } else if (!canonPh && rawPh) {
+      ph = rawPh;
+    }
     const syncRound = snap.canonical?.round ?? st?.round;
     if (ph && ph !== "?") window.__GB_SIM_PHASE__ = ph;
     if (syncRound != null) window.__GB_SIM_ROUND__ = syncRound;
