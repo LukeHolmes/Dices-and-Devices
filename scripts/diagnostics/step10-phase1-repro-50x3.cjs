@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 "use strict";
 
-const { spawnSync, spawn } = require("node:child_process");
+const { spawnSync, spawn, execSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -26,6 +26,10 @@ function arg(name, dflt) {
 const CHECK_OUT = arg("check-out", "phase1-repro-50x3-check.json");
 const PROGRESS_OUT = arg("progress-out", "phase1-repro-50x3-progress.json");
 
+const CONCURRENT_PASSES = process.argv.includes("--concurrent-passes")
+  || process.env.SIM_GATE_CONCURRENT_PASSES === "1";
+const DEFAULT_PARALLEL = CONCURRENT_PASSES ? "3" : "6";
+
 const SIM_ENV = {
   SIM_SEED_GAME: "1",
   SIM_STREET_RAT_PROFILE: "1",
@@ -35,9 +39,21 @@ const SIM_ENV = {
   SIM_LINK_OBSERVER: "0",
   SIM_MEASUREMENT_GATE: "1",
   SIM_SUBPROCESS_POOL: "1",
-  SIM_MEASUREMENT_GATE_PARALLEL: process.env.SIM_MEASUREMENT_GATE_PARALLEL || "6",
+  SIM_RID_PROGRESS_HEARTBEAT: "1",
+  SIM_GATE_CONCURRENT_PASSES: CONCURRENT_PASSES ? "1" : "0",
+  SIM_MEASUREMENT_GATE_PARALLEL: process.env.SIM_MEASUREMENT_GATE_PARALLEL || DEFAULT_PARALLEL,
   SIM_RID_STALL_MS: "600000",
 };
+
+function killStaleWorkersForRunTs(runTs) {
+  if (!runTs) return;
+  const pat = `STEP10-PHASE1-REPRO-R3-.*-${runTs}`;
+  try {
+    execSync(`pkill -KILL -f '${pat}'`, { stdio: "ignore" });
+  } catch (_) {
+    /* none */
+  }
+}
 
 function batchRowCount(batchId) {
   const csvPath = path.join(RUNS, `${batchId}.csv`);
@@ -63,7 +79,11 @@ function runBatch(batchId, replicate) {
     ],
     {
       cwd: ROOT,
-      env: { ...process.env, ...SIM_ENV },
+      env: {
+        ...process.env,
+        ...SIM_ENV,
+        SIM_GATE_CONCURRENT_PASSES: CONCURRENT_PASSES ? "1" : "0",
+      },
       encoding: "utf8",
       maxBuffer: 20 * 1024 * 1024,
     },
@@ -144,7 +164,11 @@ function runPass({ ts, onlyBatch }) {
 async function main() {
   const ts = arg("run-ts", "") || stamp();
   const onlyBatch = arg("only-batch", "");
-  const concurrentPasses = process.argv.includes("--concurrent-passes");
+  const concurrentPasses = CONCURRENT_PASSES;
+  const resuming = [0, 1, 2].some((i) => batchRowCount(`STEP10-PHASE1-REPRO-R3-${i}-${ts}`) > 0);
+  if (resuming || arg("cleanup-stale", "") === "1" || process.env.SIM_GATE_KILL_STALE === "1") {
+    killStaleWorkersForRunTs(ts);
+  }
   const parallel = arg("parallel", SIM_ENV.SIM_MEASUREMENT_GATE_PARALLEL);
 
   if (concurrentPasses && onlyBatch === "") {
@@ -159,7 +183,16 @@ async function main() {
           `--progress-out=${PROGRESS_OUT}`,
           `--parallel=${parallel}`,
         ],
-        { cwd: ROOT, env: { ...process.env, ...SIM_ENV }, stdio: "inherit" },
+        {
+          cwd: ROOT,
+          env: {
+            ...process.env,
+            ...SIM_ENV,
+            SIM_GATE_CONCURRENT_PASSES: "1",
+            SIM_MEASUREMENT_GATE_PARALLEL: parallel,
+          },
+          stdio: "inherit",
+        },
       );
       child.on("close", (code) => (code === 0 ? resolve() : reject(new Error(`batch ${i} exited ${code}`))));
     })));

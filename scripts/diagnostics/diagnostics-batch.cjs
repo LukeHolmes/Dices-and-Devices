@@ -430,34 +430,91 @@ function stallWatchdogMs() {
 }
 
 function runSubprocessJobWithWatchdog(childArgv, env, { stallMs, rid, replicateIndex, attempt }) {
-  const ms = stallMs > 0 ? stallMs : 600_000;
+  const {
+    parseRidProgressLines,
+    killProcessTree,
+    progressSignature,
+  } = require(path.join(ROOT, "scripts/diagnostics/sim-rid-progress.cjs"));
+  const noProgressMs = stallMs > 0 ? stallMs : 600_000;
+  const pollMs = Math.min(30_000, Math.max(5000, Math.floor(noProgressMs / 4)));
+  const absoluteCapMs = noProgressMs * 6;
+
   return new Promise((resolve) => {
     const started = Date.now();
-    const child = spawn(process.execPath, childArgv, {
-      cwd: ROOT,
-      env,
-      stdio: ["ignore", "pipe", "pipe"],
-    });
     let stdout = "";
     let stderr = "";
+    let lastProgressAt = Date.now();
+    let lastSnap = null;
+    let lastSig = "";
+    let settled = false;
+
+    const child = spawn(process.execPath, childArgv, {
+      cwd: ROOT,
+      env: { ...env, SIM_RID_PROGRESS_HEARTBEAT: "1" },
+      stdio: ["ignore", "pipe", "pipe"],
+      detached: process.platform !== "win32",
+    });
+
+    const finish = (payload) => {
+      if (settled) return;
+      settled = true;
+      clearInterval(progressPoll);
+      clearTimeout(absoluteCap);
+      resolve(payload);
+    };
+
+    const onProgressSnap = (snap) => {
+      const sig = progressSignature(snap);
+      if (sig && sig !== lastSig) {
+        lastSig = sig;
+        lastProgressAt = Date.now();
+        lastSnap = snap;
+      } else if (snap && !snap.snapError) {
+        lastSnap = snap;
+      }
+    };
+
     child.stdout.on("data", (d) => { stdout += d; });
-    child.stderr.on("data", (d) => { stderr += d; });
-    const timer = setTimeout(() => {
-      child.kill("SIGKILL");
-      resolve({
+    child.stderr.on("data", (d) => {
+      stderr += d;
+      parseRidProgressLines(d, onProgressSnap);
+    });
+
+    const progressPoll = setInterval(() => {
+      if (Date.now() - lastProgressAt < noProgressMs) return;
+      killProcessTree(child.pid);
+      finish({
         ok: false,
         stall: true,
+        stallReason: "no_bot_or_clock_progress",
         rid,
         replicateIndex,
         attempt,
         wallMs: Date.now() - started,
+        lastSnap,
         stderr: stderr.slice(0, 500),
       });
-    }, ms);
+    }, pollMs);
+
+    const absoluteCap = setTimeout(() => {
+      killProcessTree(child.pid);
+      finish({
+        ok: false,
+        stall: true,
+        stallReason: "absolute_cap",
+        rid,
+        replicateIndex,
+        attempt,
+        wallMs: Date.now() - started,
+        lastSnap,
+        stderr: stderr.slice(0, 500),
+      });
+    }, absoluteCapMs);
+
     child.on("close", (code) => {
-      clearTimeout(timer);
+      if (settled) return;
       if (code !== 0) {
-        resolve({
+        finish({
           ok: false,
           stall: false,
           rid,
@@ -466,14 +523,15 @@ function runSubprocessJobWithWatchdog(childArgv, env, { stallMs, rid, replicateI
           wallMs: Date.now() - started,
           code,
           stderr: (stderr || stdout).slice(0, 2000),
+          lastSnap,
         });
         return;
       }
       try {
         const row = parseSubprocessResults(stdout);
-        resolve({ ok: true, row: row[0], wallMs: Date.now() - started });
+        finish({ ok: true, row: row[0], wallMs: Date.now() - started, lastSnap });
       } catch (e) {
-        resolve({
+        finish({
           ok: false,
           stall: false,
           rid,
@@ -481,6 +539,7 @@ function runSubprocessJobWithWatchdog(childArgv, env, { stallMs, rid, replicateI
           attempt,
           wallMs: Date.now() - started,
           stderr: String(e).slice(0, 500),
+          lastSnap,
         });
       }
     });
@@ -528,17 +587,20 @@ async function runRidWindowViaSubprocessPool({
             replicateIndex: job.replicateIndex,
             wallMs: out.wallMs,
             ...(attempt > 0 ? { stall_watchdog_retry: attempt } : {}),
+            ...(attempt > 0 ? { stall_last_snap: out.lastSnap } : {}),
           };
           break;
         }
         const failLog = {
-          event: out.stall ? "rid_stall_watchdog_kill" : "subprocess_rid_failed",
+          event: out.stall ? "rid_progress_watchdog_kill" : "subprocess_rid_failed",
           batchId,
           rid: job.rid,
           replicateIndex: job.replicateIndex,
           attempt,
           stallMs,
           wallMs: out.wallMs,
+          stallReason: out.stallReason,
+          lastSnap: out.lastSnap,
           willRetry: attempt === 0,
           stderr: out.stderr,
           at: new Date().toISOString(),
@@ -551,10 +613,16 @@ async function runRidWindowViaSubprocessPool({
             replicateIndex: job.replicateIndex,
             stuck: true,
             reason: out.stall ? "stall_watchdog" : "subprocess_failed",
-            detail: (out.stderr || "").slice(0, 240),
+            detail: [
+              out.stallReason || "",
+              out.lastSnap ? `last=${JSON.stringify(out.lastSnap).slice(0, 180)}` : "",
+              (out.stderr || "").slice(0, 120),
+            ].filter(Boolean).join("; ").slice(0, 240),
             steps: 0,
             maxRound: 0,
             wallMs: out.wallMs,
+            stall_watchdog_retry: attempt + 1,
+            stall_last_snap: out.lastSnap,
           };
         }
       }
@@ -887,7 +955,16 @@ function rowsFromResults({
       legal_decisions: naturalMetrics.legal_decisions,
       legal_coverage_pct: naturalMetrics.legal_coverage_pct,
       measurement_valid: norm.measurement_valid,
-      measurement_notes: [norm.measurement_notes || "", r.reason ? `reason=${r.reason}` : "", r.detail ? `detail=${r.detail}` : ""]
+      measurement_notes: [
+        norm.measurement_notes || "",
+        r.reason ? `reason=${r.reason}` : "",
+        r.detail ? `detail=${r.detail}` : "",
+        r.stall_watchdog_retry ? `stall_watchdog_retry=${r.stall_watchdog_retry}` : "",
+        r.stall_last_snap
+          ? `stall_last_snap=${JSON.stringify(r.stall_last_snap).slice(0, 220)}`
+          : "",
+        r.wall_ms_includes_hang ? "wall_ms_includes_hang=1" : "",
+      ]
         .filter(Boolean).join(" | ").slice(0, 900),
       organic_link_count: linkObs?.organicLinkCount ?? "",
       chain_depth_peak: linkObs?.chainDepthPeak ?? "",
@@ -923,8 +1000,10 @@ async function main() {
     && process.env.SIM_SUBPROCESS_POOL !== "0";
   if (subprocessPool) {
     const gatePar = Number(process.env.SIM_MEASUREMENT_GATE_PARALLEL || 0);
+  const concurrentPasses = process.env.SIM_GATE_CONCURRENT_PASSES === "1";
+    const defaultPar = concurrentPasses ? 3 : 6;
     if (gatePar > 1) args.parallel = gatePar;
-    else if (args.parallel < 2) args.parallel = Number(process.env.SIM_MEASUREMENT_GATE_PARALLEL || 6) || 6;
+    else if (args.parallel < 2) args.parallel = Number(process.env.SIM_MEASUREMENT_GATE_PARALLEL || defaultPar) || defaultPar;
     console.log(JSON.stringify({
       measurementGate: true,
       subprocessPerRidPool: true,
@@ -1086,12 +1165,23 @@ async function main() {
     const resume = args.resume === true || args.resume === "1";
     assertNewBatchOutput(csvPath, { batchId, attemptId, resume });
     ensureCsvHeader(csvPath);
+    const sidecar = schemaSidecar(csvPath);
+    const sideMeta = JSON.parse(fs.readFileSync(sidecar, "utf8"));
     for (const p of [telemPath, telemV3Path, telemV4Path, telemHandsPath]) {
+      const telemSide = schemaSidecar(p);
+      if (resume && !fs.existsSync(telemSide) && fs.existsSync(p)) {
+        fs.writeFileSync(telemSide, `${JSON.stringify({
+          schema_version: sideMeta.schema_version,
+          kind: "jsonl",
+          attempt_id: sideMeta.attempt_id || attemptId,
+          batch_id: batchId,
+          incremental_checkpoint: true,
+          created_at: sideMeta.created_at || new Date().toISOString(),
+        }, null, 2)}\n`, "utf8");
+      }
       assertNewBatchOutput(p, { batchId, attemptId, resume });
       if (!fs.existsSync(p)) fs.writeFileSync(p, "", "utf8");
     }
-    const sidecar = schemaSidecar(csvPath);
-    const sideMeta = JSON.parse(fs.readFileSync(sidecar, "utf8"));
     sideMeta.attempt_id = attemptId;
     sideMeta.batch_id = batchId;
     sideMeta.incremental_checkpoint = true;

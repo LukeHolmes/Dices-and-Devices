@@ -2,21 +2,20 @@
   "phase": "running",
   "check_out": "phase1-repro-50x3-check-v2.json",
   "run_ts": "2026-12-29T1057",
-  "batches": [
-    "STEP10-PHASE1-REPRO-R3-0-2026-12-29T1057",
-    "STEP10-PHASE1-REPRO-R3-1-2026-12-29T1057",
-    "STEP10-PHASE1-REPRO-R3-2-2026-12-29T1057"
-  ],
-  "completed_per_batch": { "0": 19, "1": 19, "2": 19 },
+  "completed_per_batch": { "0": 42, "1": 42, "2": 42 },
   "job_total": 150,
-  "measurement_gate": true,
-  "subprocess_pool": true,
-  "parallel": 6,
-  "concurrent_passes": true,
-  "historical_partial": "STEP10-PHASE1-REPRO-R3-0-2026-12-29T0837 (16 rows, abandoned)",
-  "driver_restarted_at": "2026-12-29T14:23:08Z",
-  "in_flight_rids_approx": "19-24",
-  "median_wall_ms_completed": 283000,
-  "note": "Checkpoint CSV at 19 rids; drivers resumed batch with auto-resume. phase1-repro-50x3-check-v2.json not written until all 450 rows complete.",
-  "updated_at": "2026-12-29T14:41:30Z"
+  "watchdog": {
+    "mode": "progress_based",
+    "stall_ms_no_progress": 600000,
+    "parallel_per_batch": 3,
+    "max_chrome_approx": 9
+  },
+  "wall_ms_caveat": "Rows for rids 19-24 (and any pre-fix stall window) include multi-hour hang time in wall_ms; digest/outcome still valid. Post-fix rows use parent watchdog wall_ms and may log stall_watchdog_retry in measurement_notes.",
+  "stall_inspection_2026_12_29": {
+    "workers_alive": "rids 42-47 subprocess Node + ~112 Chrome (18-wide pool)",
+    "cpu": "0.9-12% per worker — not dead, crawling under RAM pressure (~9.2G/15G used)",
+    "checkpoint_gap": "~1h+ with rids mid-flight: slow progress, not frozen process",
+    "old_watchdog_gap": "Wall-clock SIGKILL only on parent wait; restarted drivers orphaned prior Node/Chromium trees; slow tick progress bypassed any wall limit until eventual flush"
+  },
+  "updated_at": "2026-12-29T16:50:00Z"
 }

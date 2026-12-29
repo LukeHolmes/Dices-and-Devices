@@ -15,8 +15,8 @@ Nondeterminism is **harness concurrency**, not gameplay RNG, `Date.now` in rules
 | Repro gates (10×2, 50×3), shop-v1 150, Step 11 arms | `SIM_MEASUREMENT_GATE=1` + **`SIM_SUBPROCESS_POOL=1`** → **one Node child per rid**, `parallel=6` (override via `SIM_MEASUREMENT_GATE_PARALLEL`) |
 | In-process `parallel>1` without subprocess pool | **Unsafe** (rid 77 clock-bridge race); clamped to 1 |
 | 10×2 micro repro | Per-rid **subprocess** (`step10-shop-v1-repro-check.cjs`) |
-| Stall | `SIM_RID_STALL_MS=600000` — **SIGKILL** child, log `rid_stall_watchdog_kill`, **retry once** |
-| Throughput | Subprocess pool + `parallel=6` (~50–90s/rid typical); **do not** widen settle `yieldClock` steps (changes digests — rid 77) |
+| Stall | `SIM_RID_STALL_MS=600000` — no **botSteps/clockDrains** progress → `killProcessTree` (Node + Chromium), **retry once**, CSV `stall_watchdog_retry` + `stall_last_snap` |
+| Throughput | Pool `parallel=3` per batch when `--concurrent-passes` (~9 Chrome); else `parallel=6`. **Do not** widen settle `yieldClock` (rid 77 digest) |
 | Exploratory batches | `parallel>1` in one process only when digest parity is **not** required |
 
 Set in batch child env:

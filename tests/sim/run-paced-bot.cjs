@@ -153,10 +153,44 @@ async function installNodeClockBridge(page) {
   return true;
 }
 
+function startRidProgressHeartbeat(page) {
+  const {
+    ridProgressHeartbeatEnabled,
+    emitRidProgressLine,
+  } = require("../../scripts/diagnostics/sim-rid-progress.cjs");
+  if (!ridProgressHeartbeatEnabled()) return null;
+  const hbMs = Math.max(5000, Number(process.env.SIM_RID_HEARTBEAT_MS || 15000));
+  return setInterval(() => {
+    page.evaluate(() => {
+      const prof = window.__GB_SIM_PROFILE__ || {};
+      const trace = window.__GB_SIM_STEP_TRACE__ || [];
+      const st = window.__GB_E2E__?.getState?.();
+      const last = trace.length ? trace[trace.length - 1] : null;
+      return {
+        botSteps: prof.steps ?? trace.length,
+        settleIters: prof.settleIters ?? 0,
+        settleCalls: prof.settleCalls ?? 0,
+        clockDrains: prof.clockDrains ?? 0,
+        clockAdvances: prof.clockAdvances ?? 0,
+        phase: st?.phase,
+        round: st?.round,
+        score: st?.score,
+        lastAction: last?.action,
+        lastPhase: last?.phase,
+        pendingClock: last?.pendingClock,
+        pendingFinalize: last?.pendingFinalize,
+      };
+    }).then((snap) => emitRidProgressLine(snap)).catch((e) => {
+      emitRidProgressLine({ snapError: String(e.message || e).slice(0, 120) });
+    });
+  }, hbMs);
+}
+
 async function runBotEvaluateWithClock(page, evaluatePayload) {
   const ctx = page.context();
   await ensurePlaywrightClock(ctx);
   const useNodeBridge = await installNodeClockBridge(page);
+  const hb = startRidProgressHeartbeat(page);
   const botPromise = page.evaluate(
     async ({
       botSource,
@@ -235,8 +269,12 @@ async function runBotEvaluateWithClock(page, evaluatePayload) {
     },
     evaluatePayload,
   );
-  if (useNodeBridge) return botPromise;
-  return pumpVirtualClock(page, botPromise, { maxSteps: evaluatePayload.opts.maxSteps });
+  try {
+    if (useNodeBridge) return await botPromise;
+    return await pumpVirtualClock(page, botPromise, { maxSteps: evaluatePayload.opts.maxSteps });
+  } finally {
+    if (hb) clearInterval(hb);
+  }
 }
 
 async function prepareSimRunStart(page, gameSeed) {
