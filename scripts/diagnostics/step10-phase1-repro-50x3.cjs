@@ -13,6 +13,9 @@ const OUT = path.join(ROOT, "diagnostics/tracking/step10");
 
 const REPRO_RIDS = "0-54,60-154";
 const { parseCsv } = require(path.join(ROOT, "scripts/exp-report-common.cjs"));
+const {
+  assertReplayDigestSanity,
+} = require(path.join(ROOT, "scripts/diagnostics/replay-digest-sanity.cjs"));
 
 function stamp() {
   return new Date().toISOString().replace(/[:.]/g, "").slice(0, 15);
@@ -205,12 +208,23 @@ async function main() {
   finalize(ts);
 }
 
+function sanityReportForCsv(csvPath) {
+  const rows = parseCsv(fs.readFileSync(csvPath, "utf8"));
+  return { csvPath, ...assertReplayDigestSanity(rows) };
+}
+
 function finalize(ts) {
   const batches = [0, 1, 2].map((i) => `STEP10-PHASE1-REPRO-R3-${i}-${ts}`);
   const csvPaths = batches.map((id) => path.join(RUNS, `${id}.csv`));
   if (batches.some((id) => !fs.existsSync(path.join(RUNS, `${id}.csv`)) || batchRowCount(id) < 150)) {
     console.error(JSON.stringify({ error: "incomplete_batches", batches }));
     process.exit(2);
+  }
+  const digestSanity = csvPaths.map(sanityReportForCsv);
+  const sanityFail = digestSanity.filter((s) => !s.ok);
+  if (sanityFail.length) {
+    console.error(JSON.stringify({ error: "replay_digest_sanity", batches: digestSanity }));
+    process.exit(3);
   }
   const report = {
     generated_at: new Date().toISOString(),
@@ -221,6 +235,9 @@ function finalize(ts) {
     subprocess_per_rid_pool: true,
     parallel: Number(SIM_ENV.SIM_MEASUREMENT_GATE_PARALLEL),
     stall_watchdog_ms: Number(SIM_ENV.SIM_RID_STALL_MS),
+    digest_sanity: digestSanity,
+    compared_fields: ["outcome", "replay_digest"],
+    digest_field_note: "CSV has replay_digest (not digest_sha256); cross-batch triple match per rid:replicate",
     ...compareTriples(csvPaths),
   };
   fs.mkdirSync(OUT, { recursive: true });

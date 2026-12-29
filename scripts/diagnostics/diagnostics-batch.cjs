@@ -872,6 +872,17 @@ function flushIncrementalBatchResult({
       wins_so_far: paths.winsSoFar,
     }));
   }
+
+  if (args.measurementGate && completedCount >= 5
+    && (completedCount % 10 === 0 || completedCount === jobTotal)) {
+    const { assertReplayDigestSanity } = require(path.join(ROOT, "scripts/diagnostics/replay-digest-sanity.cjs"));
+    const { parseCsv } = require(path.join(ROOT, "scripts/exp-report-common.cjs"));
+    const sanity = assertReplayDigestSanity(parseCsv(fs.readFileSync(paths.csvPath, "utf8")));
+    console.log(JSON.stringify({ replay_digest_sanity_checkpoint: sanity }));
+    if (!sanity.ok) {
+      throw new Error(`replay_digest_sanity: ${JSON.stringify(sanity)}`);
+    }
+  }
 }
 
 function rowsFromResults({
