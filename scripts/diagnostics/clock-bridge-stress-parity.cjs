@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 "use strict";
 /**
- * Stress parity: rids 45 and 77 × N attempts under parallel pool + optional CPU burner.
- * Requires identical replay_digest every attempt (measurement gate env).
+ * Stress parity: rids × N attempts with interleaved parallel workers (attempts = load).
+ * Optional small CPU burner set only when per-attempt wall stays under ~10 min.
  */
-const { spawn, spawnSync } = require("node:child_process");
+const { spawn } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 
 const ROOT = path.join(__dirname, "../..");
 const BATCH = path.join(ROOT, "scripts/diagnostics/diagnostics-batch.cjs");
+const RUNS_DIR = path.join(ROOT, "diagnostics/tracking/runs");
 
 function arg(name, dflt) {
   const hit = process.argv.find((a) => a.startsWith(`--${name}=`));
@@ -34,6 +35,7 @@ const SIM_ENV = {
 };
 
 function startCpuBurner(workers) {
+  if (!workers || workers <= 0) return () => {};
   const kids = [];
   for (let i = 0; i < workers; i += 1) {
     kids.push(spawn(process.execPath, ["-e", "for(;;){}"], { stdio: "ignore" }));
@@ -45,18 +47,43 @@ function startCpuBurner(workers) {
   };
 }
 
-function startBackgroundPoolLoad(tag) {
-  const parallel = Number(arg("parallel", "6"));
-  const kids = [];
-  for (let i = 0; i < parallel; i += 1) {
-    kids.push(spawn(
+function batchIdFor(tag, attemptIdx, rid) {
+  return `STRESS-PARITY-${tag}-a${attemptIdx}-r${rid}`;
+}
+
+function readRowFromCsv(batchId) {
+  const csv = path.join(RUNS_DIR, `${batchId}.csv`);
+  if (!fs.existsSync(csv)) return null;
+  const lines = fs.readFileSync(csv, "utf8").trim().split("\n");
+  if (lines.length < 2) return null;
+  const hdr = lines[0].split(",");
+  const cols = lines[lines.length - 1].split(",");
+  const pick = (name) => cols[hdr.indexOf(name)];
+  return {
+    ok: true,
+    digest: pick("replay_digest"),
+    outcome: pick("outcome"),
+    wall_ms: Number(pick("wall_ms")) || null,
+    batchId,
+  };
+}
+
+function runRidOnceAsync(rid, tag, attemptIdx, workerParallel) {
+  const batchId = batchIdFor(tag, attemptIdx, rid);
+  const resumed = readRowFromCsv(batchId);
+  if (resumed) {
+    return Promise.resolve({ ...resumed, rid, attempt: attemptIdx, resumed: true });
+  }
+  const t0 = Date.now();
+  return new Promise((resolve) => {
+    const child = spawn(
       "node",
       [
         BATCH,
         "--baseline=main-measure-shop-v1",
-        `--rids=${10 + i},${20 + i},${30 + i}`,
+        `--rids=${rid}`,
         "--replicate=1",
-        `--batch-id=STRESS-LOAD-${tag}-w${i}`,
+        `--batch-id=${batchId}`,
         "--viewports=blocking",
         "--measurement-gate",
         "--parallel=1",
@@ -66,109 +93,188 @@ function startBackgroundPoolLoad(tag) {
       ],
       {
         cwd: ROOT,
-        env: { ...process.env, ...SIM_ENV, SIM_MEASUREMENT_GATE_PARALLEL: String(parallel) },
-        stdio: "ignore",
+        env: {
+          ...process.env,
+          ...SIM_ENV,
+          SIM_MEASUREMENT_GATE_PARALLEL: String(workerParallel),
+        },
+        stdio: ["ignore", "pipe", "pipe"],
       },
-    ));
-  }
-  return () => {
-    for (const k of kids) {
-      try { k.kill("SIGKILL"); } catch (_) { /* ignore */ }
-    }
-    try {
-      require("node:child_process").execSync(`pkill -KILL -f STRESS-LOAD-${tag}- 2>/dev/null`, { stdio: "ignore" });
-    } catch (_) { /* ignore */ }
-  };
+    );
+    let stderr = "";
+    child.stderr?.on("data", (d) => { stderr += d; });
+    child.on("close", (status) => {
+      const elapsed = Date.now() - t0;
+      const row = readRowFromCsv(batchId);
+      if (status !== 0 || !row) {
+        resolve({
+          ok: false,
+          rid,
+          attempt: attemptIdx,
+          status,
+          stderr: stderr.slice(0, 500),
+          wall_ms: elapsed,
+          batchId,
+        });
+        return;
+      }
+      resolve({
+        ...row,
+        rid,
+        attempt: attemptIdx,
+        resumed: false,
+        wall_ms: row.wall_ms ?? elapsed,
+      });
+    });
+  });
 }
 
-function runRidOnce(rid, batchTag) {
-  const batchId = `STRESS-PARITY-${batchTag}-r${rid}`;
-  const r = spawnSync(
-    "node",
-    [
-      BATCH,
-      "--baseline=main-measure-shop-v1",
-      `--rids=${rid}`,
-      "--replicate=1",
-      `--batch-id=${batchId}`,
-      "--viewports=blocking",
-      "--measurement-gate",
-      "--parallel=1",
-      "--no-worktree",
-      `--root=${ROOT}`,
-      "--sim-policy-revision=2026-12-26-main-measure-shop-v1",
-    ],
-    {
-      cwd: ROOT,
-      env: {
-        ...process.env,
-        ...SIM_ENV,
-        SIM_MEASUREMENT_GATE_PARALLEL: String(arg("parallel", "6")),
-      },
-      encoding: "utf8",
-      maxBuffer: 8 * 1024 * 1024,
-    },
-  );
-  const csv = path.join(ROOT, "diagnostics/tracking/runs", `${batchId}.csv`);
-  if (r.status !== 0 || !fs.existsSync(csv)) {
-    return { ok: false, rid, status: r.status, stderr: (r.stderr || "").slice(0, 500) };
+function buildInterleavedTasks(rids, attemptsPerRid) {
+  const tasks = [];
+  for (let i = 0; i < attemptsPerRid; i += 1) {
+    for (const rid of rids) {
+      tasks.push({ rid, attempt: i });
+    }
   }
-  const line = fs.readFileSync(csv, "utf8").trim().split("\n").pop();
-  const hdr = fs.readFileSync(csv, "utf8").trim().split("\n")[0].split(",");
-  const cols = line.split(",");
-  const digest = cols[hdr.indexOf("replay_digest")];
-  const outcome = cols[hdr.indexOf("outcome")];
-  return { ok: true, rid, digest, outcome };
+  return tasks;
+}
+
+function formatEta(ms) {
+  if (!Number.isFinite(ms) || ms < 0) return null;
+  const h = Math.floor(ms / 3600000);
+  const m = Math.floor((ms % 3600000) / 60000);
+  return h > 0 ? `${h}h ${m}m` : `${m}m`;
+}
+
+async function runWorkerPool(tasks, workerCount, tag, onProgress) {
+  const results = [];
+  let next = 0;
+  async function worker() {
+    for (;;) {
+      const i = next;
+      next += 1;
+      if (i >= tasks.length) return;
+      const { rid, attempt } = tasks[i];
+      const row = await runRidOnceAsync(rid, tag, attempt, workerCount);
+      results.push(row);
+      if (onProgress) onProgress(row, results.length, tasks.length);
+    }
+  }
+  await Promise.all(Array.from({ length: workerCount }, () => worker()));
+  return results;
 }
 
 async function main() {
   const rids = String(arg("rids", "45,77")).split(",").map((x) => Number(x.trim()));
-  const attempts = Number(arg("attempts", "20"));
-  const parallelPool = Number(arg("parallel", "6"));
-  const burners = Number(arg("cpu-burners", "4"));
+  const attemptsPerRid = Number(arg("attempts", "20"));
+  const workerParallel = Math.max(1, Math.min(12, Number(arg("parallel", "6"))));
+  const burners = Number(arg("cpu-burners", "0"));
+  const legacyPool = arg("background-pool", "0") === "1";
   const tag = arg("tag", new Date().toISOString().replace(/[:.]/g, "").slice(0, 15));
-  const stopBurn = burners > 0 ? startCpuBurner(burners) : () => {};
-  const stopPool = startBackgroundPoolLoad(tag);
-  const results = [];
+  const tasks = buildInterleavedTasks(rids, attemptsPerRid);
+  const totalTasks = tasks.length;
+
+  if (legacyPool) {
+    console.warn("background-pool=1 is deprecated; parallel workers provide load");
+  }
+
+  const stopBurn = startCpuBurner(burners);
+  const started = Date.now();
+  const progressLines = [];
+
   try {
-    for (const rid of rids) {
-      for (let i = 0; i < attempts; i += 1) {
-        const row = runRidOnce(rid, `${tag}-a${i}`);
-        results.push({ ...row, attempt: i });
-        if (!row.ok) break;
-      }
-    }
+    const results = await runWorkerPool(tasks, workerParallel, tag, (row, done, total) => {
+      const line = {
+        at: new Date().toISOString(),
+        done,
+        total,
+        rid: row.rid,
+        attempt: row.attempt,
+        wall_ms: row.wall_ms,
+        resumed: row.resumed,
+        digest: row.digest ? `${row.digest.slice(0, 16)}…` : null,
+        ok: row.ok,
+      };
+      progressLines.push(line);
+      const completed = progressLines.filter((p) => p.ok !== false);
+      const walls = completed.map((p) => p.wall_ms).filter((w) => w > 0);
+      const avg = walls.length ? walls.reduce((a, b) => a + b, 0) / walls.length : null;
+      const remaining = total - done;
+      const etaMs = avg != null ? (remaining * avg) / workerParallel : null;
+      process.stderr.write(
+        `stress ${done}/${total} rid=${row.rid} a${row.attempt} wall_ms=${row.wall_ms}`
+        + `${row.resumed ? " resumed" : ""}`
+        + `${avg != null ? ` avg_ms=${Math.round(avg)} eta=${formatEta(etaMs)}` : ""}\n`,
+      );
+    });
+
+    const byRid = Object.fromEntries(rids.map((rid) => {
+      const rows = results.filter((r) => r.rid === rid && r.ok);
+      const digests = [...new Set(rows.map((r) => r.digest))];
+      const wall_ms = rows.map((r) => r.wall_ms).filter((w) => w != null);
+      return [rid, {
+        attempts: rows.length,
+        unique_digest: digests.length,
+        digests,
+        wall_ms: {
+          min: wall_ms.length ? Math.min(...wall_ms) : null,
+          max: wall_ms.length ? Math.max(...wall_ms) : null,
+          avg: wall_ms.length ? Math.round(wall_ms.reduce((a, b) => a + b, 0) / wall_ms.length) : null,
+        },
+        rows: rows.map((r) => ({
+          attempt: r.attempt,
+          digest: r.digest,
+          outcome: r.outcome,
+          wall_ms: r.wall_ms,
+          resumed: r.resumed,
+        })),
+      }];
+    }));
+
+    const pass = rids.every((rid) => {
+      const b = byRid[rid];
+      return b.attempts === attemptsPerRid && b.unique_digest === 1;
+    });
+
+    const allWalls = results.filter((r) => r.ok && r.wall_ms).map((r) => r.wall_ms);
+    const report = {
+      generated_at: new Date().toISOString(),
+      tag,
+      mode: "interleaved_worker_pool",
+      worker_parallel: workerParallel,
+      cpu_burners: burners,
+      background_pool: false,
+      sim_event_driven: true,
+      attempts_per_rid: attemptsPerRid,
+      interleaved_task_count: totalTasks,
+      pass,
+      timing: {
+        total_wall_ms: Date.now() - started,
+        per_attempt_wall_ms: {
+          min: allWalls.length ? Math.min(...allWalls) : null,
+          max: allWalls.length ? Math.max(...allWalls) : null,
+          avg: allWalls.length ? Math.round(allWalls.reduce((a, b) => a + b, 0) / allWalls.length) : null,
+        },
+      },
+      byRid,
+      progress: progressLines,
+    };
+    const outPath = path.join(
+      ROOT,
+      "diagnostics/tracking/step10",
+      `clock-bridge-stress-parity-${tag}.json`,
+    );
+    fs.writeFileSync(outPath, `${JSON.stringify(report, null, 2)}\n`);
+    console.log(JSON.stringify({
+      pass,
+      outPath,
+      byRid,
+      timing: report.timing,
+    }, null, 2));
+    process.exit(pass ? 0 : 2);
   } finally {
-    stopPool();
     stopBurn();
   }
-  const byRid = Object.fromEntries(rids.map((rid) => {
-    const rows = results.filter((r) => r.rid === rid && r.ok);
-    const digests = [...new Set(rows.map((r) => r.digest))];
-    return [rid, { attempts: rows.length, unique_digest: digests.length, digests, rows }];
-  }));
-  const pass = rids.every((rid) => {
-    const b = byRid[rid];
-    return b.attempts === attempts && b.unique_digest === 1;
-  });
-  const report = {
-    generated_at: new Date().toISOString(),
-    tag,
-    parallel_pool: parallelPool,
-    cpu_burners: burners,
-    sim_event_driven: true,
-    attempts_per_rid: attempts,
-    pass,
-    byRid,
-  };
-  const outPath = path.join(
-    ROOT,
-    "diagnostics/tracking/step10",
-    `clock-bridge-stress-parity-${tag}.json`,
-  );
-  fs.writeFileSync(outPath, `${JSON.stringify(report, null, 2)}\n`);
-  console.log(JSON.stringify({ pass, outPath, byRid }, null, 2));
-  process.exit(pass ? 0 : 2);
 }
 
 if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });
