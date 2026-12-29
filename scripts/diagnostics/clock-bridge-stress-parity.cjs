@@ -197,14 +197,15 @@ async function main() {
       };
       progressLines.push(line);
       const completed = progressLines.filter((p) => p.ok !== false);
-      const walls = completed.map((p) => p.wall_ms).filter((w) => w > 0);
+      const freshWalls = completed.filter((p) => !p.resumed).map((p) => p.wall_ms).filter((w) => w > 0);
+      const walls = freshWalls.length ? freshWalls : completed.map((p) => p.wall_ms).filter((w) => w > 0);
       const avg = walls.length ? walls.reduce((a, b) => a + b, 0) / walls.length : null;
       const remaining = total - done;
       const etaMs = avg != null ? (remaining * avg) / workerParallel : null;
       process.stderr.write(
         `stress ${done}/${total} rid=${row.rid} a${row.attempt} wall_ms=${row.wall_ms}`
         + `${row.resumed ? " resumed" : ""}`
-        + `${avg != null ? ` avg_ms=${Math.round(avg)} eta=${formatEta(etaMs)}` : ""}\n`,
+        + `${avg != null ? ` fresh_avg_ms=${Math.round(avg)} eta=${formatEta(etaMs)}` : ""}\n`,
       );
     });
 
