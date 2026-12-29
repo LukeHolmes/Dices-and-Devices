@@ -8,7 +8,7 @@
  *   node scripts/diagnostics-batch.cjs --baseline=R78 --rids=60-69 --root=.worktrees/r78
  */
 
-const { spawnSync } = require("node:child_process");
+const { spawn, spawnSync } = require("node:child_process");
 const { createHash } = require("node:crypto");
 const fs = require("node:fs");
 const os = require("node:os");
@@ -422,6 +422,157 @@ function parseSubprocessResults(stdout) {
   return JSON.parse(line.slice("SIM_SUBPROCESS_RESULTS:".length));
 }
 
+function stallWatchdogMs() {
+  const raw = process.env.SIM_RID_STALL_MS;
+  if (raw === "0" || raw === "false") return 0;
+  if (raw) return Math.max(60_000, Number(raw) || 0);
+  return 600_000;
+}
+
+function runSubprocessJobWithWatchdog(childArgv, env, { stallMs, rid, replicateIndex, attempt }) {
+  const ms = stallMs > 0 ? stallMs : 600_000;
+  return new Promise((resolve) => {
+    const started = Date.now();
+    const child = spawn(process.execPath, childArgv, {
+      cwd: ROOT,
+      env,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    let stdout = "";
+    let stderr = "";
+    child.stdout.on("data", (d) => { stdout += d; });
+    child.stderr.on("data", (d) => { stderr += d; });
+    const timer = setTimeout(() => {
+      child.kill("SIGKILL");
+      resolve({
+        ok: false,
+        stall: true,
+        rid,
+        replicateIndex,
+        attempt,
+        wallMs: Date.now() - started,
+        stderr: stderr.slice(0, 500),
+      });
+    }, ms);
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      if (code !== 0) {
+        resolve({
+          ok: false,
+          stall: false,
+          rid,
+          replicateIndex,
+          attempt,
+          wallMs: Date.now() - started,
+          code,
+          stderr: (stderr || stdout).slice(0, 2000),
+        });
+        return;
+      }
+      try {
+        const row = parseSubprocessResults(stdout);
+        resolve({ ok: true, row: row[0], wallMs: Date.now() - started });
+      } catch (e) {
+        resolve({
+          ok: false,
+          stall: false,
+          rid,
+          replicateIndex,
+          attempt,
+          wallMs: Date.now() - started,
+          stderr: String(e).slice(0, 500),
+        });
+      }
+    });
+  });
+}
+
+async function runRidWindowViaSubprocessPool({
+  rids,
+  replicate,
+  parallel,
+  args,
+  batchId,
+  plan,
+  onResult = null,
+}) {
+  const { pickViewports } = require(path.join(ROOT, "tests/sim/run.cjs"));
+  const viewportsList = pickViewports(args.viewports || "blocking");
+  const jobs = buildRidWindows(rids, replicate).map((j) => ({
+    ...j,
+    viewport: viewportsList[(j.rid >> 2) % viewportsList.length],
+  }));
+  const results = [];
+  let cursor = 0;
+  const workers = Math.min(parallel, jobs.length);
+  const stallMs = stallWatchdogMs();
+
+  async function worker() {
+    while (true) {
+      const job = jobs[cursor++];
+      if (!job) break;
+      const subBatchId = `${batchId}__sub-r${job.rid}-rep${job.replicateIndex}`;
+      const childArgv = buildSubprocessArgv(args, { rid: job.rid, subBatchId });
+      const env = { ...process.env, ...plan.simEnv, SIM_SUBPROCESS_CHILD: "1" };
+      let completedRow = null;
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const out = await runSubprocessJobWithWatchdog(childArgv, env, {
+          stallMs,
+          rid: job.rid,
+          replicateIndex: job.replicateIndex,
+          attempt,
+        });
+        if (out.ok) {
+          completedRow = {
+            ...out.row,
+            replicateIndex: job.replicateIndex,
+            wallMs: out.wallMs,
+            ...(attempt > 0 ? { stall_watchdog_retry: attempt } : {}),
+          };
+          break;
+        }
+        const failLog = {
+          event: out.stall ? "rid_stall_watchdog_kill" : "subprocess_rid_failed",
+          batchId,
+          rid: job.rid,
+          replicateIndex: job.replicateIndex,
+          attempt,
+          stallMs,
+          wallMs: out.wallMs,
+          willRetry: attempt === 0,
+          stderr: out.stderr,
+          at: new Date().toISOString(),
+        };
+        console.error(JSON.stringify(failLog));
+        if (attempt === 1) {
+          completedRow = {
+            rid: job.rid,
+            seed: job.seed,
+            replicateIndex: job.replicateIndex,
+            stuck: true,
+            reason: out.stall ? "stall_watchdog" : "subprocess_failed",
+            detail: (out.stderr || "").slice(0, 240),
+            steps: 0,
+            maxRound: 0,
+            wallMs: out.wallMs,
+          };
+        }
+      }
+      results.push(completedRow);
+      if (onResult) await onResult(completedRow, results.length, jobs.length);
+    }
+  }
+
+  await Promise.all(Array.from({ length: workers }, () => worker()));
+  return {
+    results,
+    parallelConfigured: parallel,
+    actualWorkers: workers,
+    jobCount: jobs.length,
+    subprocessPerRidPool: true,
+  };
+}
+
 async function runRidWindowViaSubprocesses({
   rids,
   replicate,
@@ -492,20 +643,26 @@ async function runRidWindow({
   const results = [];
   let cursor = 0;
   const workers = Math.min(parallel, jobs.length);
+  const reuseBrowserPerWorker = workers === 1
+    && process.env.SIM_BROWSER_PER_JOB !== "1";
 
   async function worker() {
+    const browser = reuseBrowserPerWorker
+      ? await chromium.launch({ headless: true })
+      : null;
+    try {
     while (true) {
       const job = jobs[cursor++];
       if (!job) break;
       const started = Date.now();
       const ru0 = process.resourceUsage();
       const mem0 = process.memoryUsage();
-      // PROV / DEF-M: one browser per job so HTTP cache and browser-global state cannot
-      // leak between replicates in a single Node process (separate CLI invocations were stable).
-      const browser = await chromium.launch({ headless: true });
+      // PROV / DEF-M: one browser per job when multiple in-process workers share a Node
+      // process (HTTP cache leak). Single-worker batches reuse one browser, fresh context per rid.
+      const jobBrowser = browser || await chromium.launch({ headless: true });
       let context;
       try {
-        context = await browser.newContext({ serviceWorkers: "block" });
+        context = await jobBrowser.newContext({ serviceWorkers: "block" });
         const { installDeterministicNetwork } = require(path.join(ROOT, "tests/sim/run-paced-bot.cjs"));
         await installDeterministicNetwork(context);
         await context.addInitScript(() => {
@@ -558,8 +715,11 @@ async function runRidWindow({
         if (onResult) await onResult(failedRow, results.length, jobs.length);
       } finally {
         if (context) await context.close().catch(() => {});
-        await browser.close().catch(() => {});
+        if (!browser) await jobBrowser.close().catch(() => {});
       }
+    }
+    } finally {
+      if (browser) await browser.close().catch(() => {});
     }
   }
 
@@ -758,11 +918,24 @@ async function main() {
   const measurementGate = args.measurementGate
     || process.env.SIM_MEASUREMENT_GATE === "1"
     || process.env.SIM_MEASUREMENT_GATE === "true";
-  if (measurementGate && args.parallel > 1) {
+  const subprocessPool = measurementGate
+    && process.env.SIM_SUBPROCESS_CHILD !== "1"
+    && process.env.SIM_SUBPROCESS_POOL !== "0";
+  if (subprocessPool) {
+    const gatePar = Number(process.env.SIM_MEASUREMENT_GATE_PARALLEL || 0);
+    if (gatePar > 1) args.parallel = gatePar;
+    else if (args.parallel < 2) args.parallel = Number(process.env.SIM_MEASUREMENT_GATE_PARALLEL || 6) || 6;
+    console.log(JSON.stringify({
+      measurementGate: true,
+      subprocessPerRidPool: true,
+      parallel: args.parallel,
+      stallWatchdogMs: stallWatchdogMs(),
+    }));
+  } else if (measurementGate && args.parallel > 1) {
     console.log(JSON.stringify({
       measurementGate: true,
       parallelClamped: { from: args.parallel, to: 1 },
-      reason: "SIM_NODE_PACED clock bridge unsafe with parallel workers (diagnostics/tracking/step10/HARNESS-GATE-ISOLATION.md)",
+      reason: "in-process parallel unsafe without SIM_SUBPROCESS_POOL (HARNESS-GATE-ISOLATION.md)",
     }));
     args.parallel = 1;
   }
@@ -891,6 +1064,7 @@ async function main() {
   const useSubprocessReplicate = args.replicate > 1
     && process.env.SIM_SUBPROCESS_CHILD !== "1"
     && process.env.SIM_SUBPROCESS_REPLICATE !== "0";
+  const useSubprocessPool = subprocessPool && args.replicate >= 1;
 
   const jobTotal = rids.length * args.replicate;
   const baseCompleted = completedRidsBefore.size;
@@ -969,15 +1143,25 @@ async function main() {
     process.exit(0);
   }
 
-  const windowRun = useSubprocessReplicate
-    ? await runRidWindowViaSubprocesses({
+  const windowRun = useSubprocessPool
+    ? await runRidWindowViaSubprocessPool({
       rids: pendingRids,
       replicate: args.replicate,
+      parallel: args.parallel,
       args,
       batchId,
       plan,
+      onResult,
     })
-    : await runRidWindow({
+    : useSubprocessReplicate
+      ? await runRidWindowViaSubprocesses({
+        rids: pendingRids,
+        replicate: args.replicate,
+        args,
+        batchId,
+        plan,
+      })
+      : await runRidWindow({
       rids: pendingRids,
       replicate: args.replicate,
       maxSteps: args.maxSteps,

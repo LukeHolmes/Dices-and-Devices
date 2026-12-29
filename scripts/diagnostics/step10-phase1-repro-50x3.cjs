@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 "use strict";
 
-const { spawnSync } = require("node:child_process");
+const { spawnSync, spawn } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 
 const ROOT = path.join(__dirname, "../..");
 const BATCH = path.join(ROOT, "scripts/diagnostics/diagnostics-batch.cjs");
+const SELF = path.join(ROOT, "scripts/diagnostics/step10-phase1-repro-50x3.cjs");
 const RUNS = path.join(ROOT, "diagnostics/tracking/runs");
 const OUT = path.join(ROOT, "diagnostics/tracking/step10");
 
@@ -33,6 +34,9 @@ const SIM_ENV = {
   SIM_BOOT_SETTLE_MS: "4000",
   SIM_LINK_OBSERVER: "0",
   SIM_MEASUREMENT_GATE: "1",
+  SIM_SUBPROCESS_POOL: "1",
+  SIM_MEASUREMENT_GATE_PARALLEL: process.env.SIM_MEASUREMENT_GATE_PARALLEL || "6",
+  SIM_RID_STALL_MS: "600000",
 };
 
 function batchRowCount(batchId) {
@@ -42,6 +46,7 @@ function batchRowCount(batchId) {
 }
 
 function runBatch(batchId, replicate) {
+  const parallel = arg("parallel", SIM_ENV.SIM_MEASUREMENT_GATE_PARALLEL);
   const r = spawnSync(
     "node",
     [
@@ -52,13 +57,13 @@ function runBatch(batchId, replicate) {
       `--batch-id=${batchId}`,
       "--viewports=blocking",
       "--measurement-gate",
-      "--parallel=1",
+      `--parallel=${parallel}`,
       "--no-worktree",
       `--root=${ROOT}`,
     ],
     {
       cwd: ROOT,
-      env: { ...process.env, ...SIM_ENV, SIM_BATCH_AUTO_RESUME: "1" },
+      env: { ...process.env, ...SIM_ENV },
       encoding: "utf8",
       maxBuffer: 20 * 1024 * 1024,
     },
@@ -103,21 +108,16 @@ function compareTriples(paths) {
       && x.replay_digest === z.replay_digest;
     if (same) identical += 1;
     else {
-      diffs.push({
-        key,
-        a: x,
-        b: y,
-        c: z,
-      });
+      diffs.push({ key, a: x, b: y, c: z });
     }
   }
   return { identical, differing: diffs.length, diffs, expected: keys.length };
 }
 
-function main() {
-  const ts = arg("run-ts", "") || stamp();
-  const batches = [0, 1, 2].map((i) => `STEP10-PHASE1-REPRO-R3-${i}-${ts}`);
-  for (const batchId of batches) {
+function runPass({ ts, onlyBatch }) {
+  const indices = onlyBatch !== "" && onlyBatch != null ? [Number(onlyBatch)] : [0, 1, 2];
+  for (const i of indices) {
+    const batchId = `STEP10-PHASE1-REPRO-R3-${i}-${ts}`;
     const have = batchRowCount(batchId);
     if (have >= 150) {
       console.log(JSON.stringify({ skip_batch: batchId, rows: have }));
@@ -129,17 +129,65 @@ function main() {
     runBatch(batchId, 1);
     fs.writeFileSync(
       path.join(OUT, PROGRESS_OUT),
-      `${JSON.stringify({ last_batch: batchId, at: new Date().toISOString(), check_out: CHECK_OUT }, null, 2)}\n`,
+      `${JSON.stringify({
+        last_batch: batchId,
+        at: new Date().toISOString(),
+        check_out: CHECK_OUT,
+        run_ts: ts,
+        only_batch: onlyBatch,
+      }, null, 2)}\n`,
     );
   }
+  return indices.map((i) => `STEP10-PHASE1-REPRO-R3-${i}-${ts}`);
+}
+
+async function main() {
+  const ts = arg("run-ts", "") || stamp();
+  const onlyBatch = arg("only-batch", "");
+  const concurrentPasses = process.argv.includes("--concurrent-passes");
+  const parallel = arg("parallel", SIM_ENV.SIM_MEASUREMENT_GATE_PARALLEL);
+
+  if (concurrentPasses && onlyBatch === "") {
+    await Promise.all([0, 1, 2].map((i) => new Promise((resolve, reject) => {
+      const child = spawn(
+        process.execPath,
+        [
+          SELF,
+          `--run-ts=${ts}`,
+          `--only-batch=${i}`,
+          `--check-out=${CHECK_OUT}`,
+          `--progress-out=${PROGRESS_OUT}`,
+          `--parallel=${parallel}`,
+        ],
+        { cwd: ROOT, env: { ...process.env, ...SIM_ENV }, stdio: "inherit" },
+      );
+      child.on("close", (code) => (code === 0 ? resolve() : reject(new Error(`batch ${i} exited ${code}`))));
+    })));
+    finalize(ts);
+    return;
+  }
+
+  runPass({ ts, onlyBatch: onlyBatch === "" ? null : onlyBatch });
+  if (onlyBatch !== "") return;
+  finalize(ts);
+}
+
+function finalize(ts) {
+  const batches = [0, 1, 2].map((i) => `STEP10-PHASE1-REPRO-R3-${i}-${ts}`);
   const csvPaths = batches.map((id) => path.join(RUNS, `${id}.csv`));
+  if (batches.some((id) => !fs.existsSync(path.join(RUNS, `${id}.csv`)) || batchRowCount(id) < 150)) {
+    console.error(JSON.stringify({ error: "incomplete_batches", batches }));
+    process.exit(2);
+  }
   const report = {
     generated_at: new Date().toISOString(),
     rids: REPRO_RIDS,
     batches,
     gate: "50 permitted rids x3 identical outcome+digest",
     measurement_gate: true,
-    parallel: 1,
+    subprocess_per_rid_pool: true,
+    parallel: Number(SIM_ENV.SIM_MEASUREMENT_GATE_PARALLEL),
+    stall_watchdog_ms: Number(SIM_ENV.SIM_RID_STALL_MS),
     ...compareTriples(csvPaths),
   };
   fs.mkdirSync(OUT, { recursive: true });
@@ -148,4 +196,4 @@ function main() {
   if (report.differing > 0) process.exit(2);
 }
 
-main();
+main().catch((e) => { console.error(e); process.exit(1); });
