@@ -245,6 +245,39 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
     !!(document.querySelector('[data-layout-key="boss-intro-overlay"]')
       || window.__GB_E2E__?.isBossIntroVisible?.());
 
+  const decisionInputProbe = (snap) => {
+    const raw = window.__GB_E2E__?.getState?.() || null;
+    const canon = snap?.canonical || canonicalState();
+    const canonKeys = canon && typeof canon === "object" ? Object.keys(canon) : [];
+    const rawKeys = raw && typeof raw === "object" ? Object.keys(raw) : [];
+    const stateFieldDiff = [];
+    for (const k of new Set([...canonKeys, ...rawKeys])) {
+      if (JSON.stringify(raw?.[k]) !== JSON.stringify(canon?.[k])) stateFieldDiff.push(k);
+    }
+    const dbg = window.__GB_E2E__?.debugStuck?.();
+    const probe = window.__GB_SIM_DECISION_PROBE__ || null;
+    const tp = transitionProbe();
+    return {
+      virtualNowMs: window.__GB_SIM_VIRTUAL_NOW_MS__ ?? null,
+      perfNowMs: typeof performance !== "undefined" ? performance.now() : null,
+      wallNowMs: Date.now(),
+      pendingTimers: probe?.pendingTimeouts ?? null,
+      pendingIntervals: probe?.pendingIntervals ?? null,
+      pendingRaf: probe?.pendingRaf ?? null,
+      totalTimeoutScheduled: probe?.totalTimeoutScheduled ?? null,
+      totalRafScheduled: probe?.totalRafScheduled ?? null,
+      clockDrains: profile.clockDrains ?? 0,
+      stateFieldDiff,
+      rawPhase: raw?.phase ?? null,
+      canonPhase: canon?.phase ?? null,
+      rawRoundClear: !!raw?.roundClearVisible,
+      canonRoundClear: !!canon?.roundClearVisible,
+      animating: playTransitionPending(),
+      debugStuck: dbg || null,
+      busy: tp,
+    };
+  };
+
   const transitionProbe = () => {
     const dbg = window.__GB_E2E__?.debugStuck?.();
     return {
@@ -273,6 +306,11 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
   const openStepTrace = (snap, step) => {
     if (!tracingSteps) return;
     const probe = transitionProbe();
+    const decisionInput =
+      window.__GB_SIM_DECISION_PROBE_FLAG__ === true
+        || window.__GB_SIM_DECISION_PROBE__ != null
+        ? decisionInputProbe(snap)
+        : undefined;
     traceEntry = {
       step,
       stateHash: hashCanonical(snap.canonical),
@@ -294,6 +332,7 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
       candidateCount: snap.btn.length,
       candidates: snap.btn.map((b) => `${b.lk}|${b.t}`),
       btnKeys: snap.btn.map((b) => b.lk),
+      decisionInput,
     };
     stepTrace.push(traceEntry);
   };

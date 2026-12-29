@@ -16,6 +16,9 @@ function arg(name, dflt) {
   return hit ? hit.split("=").slice(1).join("=") : dflt;
 }
 
+const measurementStrict = process.argv.some((a) => a === "--measurement-strict")
+  || String(arg("measurement-strict", "0")) === "1";
+
 const SIM_ENV = {
   SIM_SEED_GAME: "1",
   SIM_STREET_RAT_PROFILE: "1",
@@ -27,6 +30,7 @@ const SIM_ENV = {
   SIM_SUBPROCESS_POOL: "1",
   SIM_RID_PROGRESS_HEARTBEAT: "1",
   SIM_GATE_CONCURRENT_PASSES: "0",
+  ...(measurementStrict ? { SIM_MEASUREMENT_STRICT: "1" } : {}),
 };
 
 function startCpuBurner(workers) {

@@ -20,6 +20,14 @@ async function ensurePlaywrightClock(context) {
   return true;
 }
 
+async function syncVirtualNowFromClock(page) {
+  const ctx = page.context();
+  if (!ctx.__gbClockInstalled) return;
+  await page.evaluate(() => {
+    window.__GB_SIM_VIRTUAL_NOW_MS__ = Date.now();
+  });
+}
+
 async function drainClockCallbacks(page) {
   await page.evaluate(() => {
     const prof = window.__GB_SIM_PROFILE__;
@@ -30,6 +38,7 @@ async function drainClockCallbacks(page) {
       done();
     }
   });
+  await syncVirtualNowFromClock(page);
 }
 
 async function advanceVirtualTime(page, ms) {
@@ -243,6 +252,11 @@ async function runBotEvaluateWithClock(page, evaluatePayload) {
       if (typeof window.__GB_SIM_INSTALL_VISUAL_DETERMINISM__ === "function") {
         window.__GB_SIM_INSTALL_VISUAL_DETERMINISM__();
       }
+      if (window.__GB_SIM_DECISION_PROBE_FLAG__ === true) {
+        if (typeof window.__GB_SIM_INSTALL_DECISION_PROBE__ === "function") {
+          window.__GB_SIM_INSTALL_DECISION_PROBE__();
+        }
+      }
       if (linkObsFlag && typeof GutterbonesSimLinkObserver !== "undefined") {
         const telem = window.__GB_SIM_TELEM__;
         if (telem && typeof telem.record === "function" && !telem.linkObserver) {
@@ -310,7 +324,9 @@ async function runBotEvaluateWithClock(page, evaluatePayload) {
       opts: {
         ...evaluatePayload.opts,
         measurementStrict:
-          process.env.SIM_MEASUREMENT_GATE === "1"
+          process.env.SIM_MEASUREMENT_STRICT === "1"
+          || process.env.SIM_MEASUREMENT_STRICT === "true"
+          || process.env.SIM_MEASUREMENT_GATE === "1"
           || process.env.SIM_MEASUREMENT_GATE === "true",
       },
     },

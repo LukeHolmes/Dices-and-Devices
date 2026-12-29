@@ -26,6 +26,16 @@ export SIM_MEASUREMENT_GATE=1
 export SIM_LINK_OBSERVER=0   # gate scripts
 ```
 
+## Harness lock exceptions (sim hooks only)
+
+| Hook | File | Purpose |
+|------|------|---------|
+| `__GB_SIM_INSTALL_DECISION_PROBE__` | `tests/sim/harness-determinism-shim.js` | Count live `setTimeout` / rAF under probe (`SIM_DECISION_PROBE=1`); measurement only |
+| `__GB_SIM_INSTALL_VISUAL_DETERMINISM__` | same | CSS/anim neutralization (existing) |
+| `__GB_SIM_INSTALL_GAME_SEED__` | same | Split RNG (existing) |
+
+No gameplay tuning in these hooks.
+
 ## References
 
 - `diagnostics/tracking/step7/drive-updates/08_Measurement_Defects/DEF-M-SERIAL-REPLICATE-VARIANCE-20261223.md`

@@ -228,4 +228,55 @@
   window.__GB_SIM_STEP_SYNC__ = true;
 
   window.__GB_SIM_HARNESS_REV__ = "2026-12-28-harness-rng-v7-phaseless";
+
+  /**
+   * Measurement-only: count live timers/rAF (sim mode). Lock exception — harness hook only.
+   */
+  window.__GB_SIM_INSTALL_DECISION_PROBE__ = function installDecisionProbe() {
+    if (window.__GB_SIM_DECISION_PROBE__) return;
+    const probe = {
+      pendingTimeouts: 0,
+      pendingIntervals: 0,
+      pendingRaf: 0,
+      totalTimeoutScheduled: 0,
+      totalRafScheduled: 0,
+    };
+    window.__GB_SIM_DECISION_PROBE__ = probe;
+    const origSt = window.setTimeout.bind(window);
+    const origSi = window.setInterval.bind(window);
+    const origStClear = window.clearTimeout.bind(window);
+    const origSiClear = window.clearInterval.bind(window);
+    const origRaf = window.requestAnimationFrame.bind(window);
+    const origCaf = window.cancelAnimationFrame.bind(window);
+    window.setTimeout = function patchedTimeout(fn, ms, ...rest) {
+      probe.pendingTimeouts += 1;
+      probe.totalTimeoutScheduled += 1;
+      return origSt(() => {
+        probe.pendingTimeouts = Math.max(0, probe.pendingTimeouts - 1);
+        fn();
+      }, ms, ...rest);
+    };
+    window.setInterval = function patchedInterval(fn, ms, ...rest) {
+      probe.pendingIntervals += 1;
+      const id = origSi(fn, ms, ...rest);
+      return id;
+    };
+    window.clearInterval = function patchedClearInterval(id) {
+      probe.pendingIntervals = Math.max(0, probe.pendingIntervals - 1);
+      return origSiClear(id);
+    };
+    window.requestAnimationFrame = function patchedRaf(cb) {
+      probe.pendingRaf += 1;
+      probe.totalRafScheduled += 1;
+      return origRaf((ts) => {
+        probe.pendingRaf = Math.max(0, probe.pendingRaf - 1);
+        cb(ts);
+      });
+    };
+    window.cancelAnimationFrame = function patchedCaf(id) {
+      probe.pendingRaf = Math.max(0, probe.pendingRaf - 1);
+      return origCaf(id);
+    };
+    window.clearTimeout = origStClear;
+  };
 })();

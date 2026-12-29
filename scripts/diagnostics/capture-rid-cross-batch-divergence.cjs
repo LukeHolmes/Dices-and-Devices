@@ -106,8 +106,11 @@ async function main() {
   const max = Number(arg("max", "12"));
   process.env.SIM_SEED_GAME = "1";
   process.env.SIM_NODE_PACED = "1";
+  process.env.SIM_EVENT_DRIVEN = "1";
   process.env.SIM_STREET_RAT_PROFILE = "1";
   process.env.SIM_SUBPROCESS_POOL = "0";
+  process.env.SIM_DECISION_PROBE = "1";
+  process.env.SIM_MEASUREMENT_STRICT = "1";
 
   const [aCap, bCap] = await Promise.all([
     captureDigest(rid, canon.row.replay_digest, max),
@@ -121,6 +124,26 @@ async function main() {
     { trace: aCap.trace, shopSteps: [], scoringHands: aCap.scoringHands },
     { trace: bCap.trace, shopSteps: [], scoringHands: bCap.scoringHands },
   );
+  let decisionSnapshotDiff = null;
+  if (firstDivergence && firstDivergence.step >= 0) {
+    const idxFor = (trace, botStep) => {
+      for (let k = 0; k < trace.length; k += 1) {
+        const la = decisionLedgerFromResult({
+          stepTrace: trace.slice(0, k + 1),
+          telem: { shopPolicySteps: [], scoringHands: [] },
+        });
+        if (la.botSeq.length > botStep) return k;
+      }
+      return Math.max(0, trace.length - 1);
+    };
+    const ia = idxFor(aCap.trace, firstDivergence.step);
+    const ib = idxFor(bCap.trace, firstDivergence.step);
+    decisionSnapshotDiff = {
+      traceIndex: { a: ia, b: ib },
+      a: aCap.trace[ia]?.decisionInput ?? aCap.trace[ia],
+      b: bCap.trace[ib]?.decisionInput ?? bCap.trace[ib],
+    };
+  }
   const summary = {
     rid,
     run_ts: ts,
@@ -130,6 +153,7 @@ async function main() {
       b: { digest: flake.row.replay_digest, outcome: flake.row.outcome, batch: flake.batch },
     },
     firstDivergence,
+    decisionSnapshotDiff,
     attempts: { canonical: aCap.attempts, flake: bCap.attempts },
     harness: require(path.join(ROOT, "scripts/harness-commit.cjs")).harnessCommit(),
     rulesRoot: ROOT,

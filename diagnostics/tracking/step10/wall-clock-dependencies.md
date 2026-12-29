@@ -6,6 +6,16 @@ Measurement audit for Phase 1 repro / event-driven clock work. **Gameplay (`inde
 
 - **`replay_digest`** + **`outcome`** per `rid:replicate` across three batch CSVs (`step10-phase1-repro-50x3.cjs`).
 
+## Decision-input probe (`SIM_DECISION_PROBE=1`)
+
+Harness-only (shim lock exception: `__GB_SIM_INSTALL_DECISION_PROBE__`). At each bot decision, `stepTrace[].decisionInput` records:
+
+- `virtualNowMs`, `perfNowMs`, `pendingTimers` / `pendingRaf` (patched counters in sim)
+- `stateFieldDiff` between `getState()` and `getSimCanonicalState()`
+- `busy` (play locks, overlays, pending clock/finalize)
+
+Diff tool: `node scripts/diagnostics/decision-snapshot-load-diff.cjs --rid=45` (background pool + CPU load until two `replay_digest`s, then `summary.json` → `firstDivergence.fieldDiff`).
+
 ## Bot (`tests/sim/in-page-bot.js`)
 
 | Location | Mechanism | Influences decisions under load? | Event-driven mitigation (`SIM_EVENT_DRIVEN=1`) |
