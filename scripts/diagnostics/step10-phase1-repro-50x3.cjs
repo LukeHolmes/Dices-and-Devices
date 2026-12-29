@@ -28,6 +28,7 @@ function arg(name, dflt) {
 
 const CHECK_OUT = arg("check-out", "phase1-repro-50x3-check.json");
 const PROGRESS_OUT = arg("progress-out", "phase1-repro-50x3-progress.json");
+const GATE_VERSION = arg("gate-version", CHECK_OUT.includes("v3") ? "v3" : CHECK_OUT.includes("v2") ? "v2" : "v1");
 
 const CONCURRENT_PASSES = process.argv.includes("--concurrent-passes")
   || process.env.SIM_GATE_CONCURRENT_PASSES === "1";
@@ -46,6 +47,8 @@ const SIM_ENV = {
   SIM_GATE_CONCURRENT_PASSES: CONCURRENT_PASSES ? "1" : "0",
   SIM_MEASUREMENT_GATE_PARALLEL: process.env.SIM_MEASUREMENT_GATE_PARALLEL || DEFAULT_PARALLEL,
   SIM_RID_STALL_MS: "600000",
+  SIM_EVENT_DRIVEN: process.env.SIM_EVENT_DRIVEN
+    || (GATE_VERSION === "v3" ? "1" : "0"),
 };
 
 function killStaleWorkersForRunTs(runTs) {

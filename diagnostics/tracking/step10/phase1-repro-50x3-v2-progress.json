@@ -1,26 +1,11 @@
 {
-  "phase": "running",
+  "phase": "stopped_fail",
   "check_out": "phase1-repro-50x3-check-v2.json",
+  "status": "FAIL",
   "run_ts": "2026-12-29T1057",
-  "completed_per_batch": { "0": 58, "1": 58, "2": 58 },
-  "job_total": 150,
-  "watchdog": {
-    "mode": "progress_based",
-    "stall_ms_no_progress": 600000,
-    "parallel_per_batch": 3,
-    "max_chrome_approx": 9
-  },
-  "wall_ms_caveat": "Rows for rids 19-24 (and any pre-fix stall window) include multi-hour hang time in wall_ms; digest/outcome still valid. Post-fix rows use parent watchdog wall_ms and may log stall_watchdog_retry in measurement_notes.",
-  "stall_inspection_2026_12_29": {
-    "workers_alive": "rids 42-47 subprocess Node + ~112 Chrome (18-wide pool)",
-    "cpu": "0.9-12% per worker — not dead, crawling under RAM pressure (~9.2G/15G used)",
-    "checkpoint_gap": "~1h+ with rids mid-flight: slow progress, not frozen process",
-    "old_watchdog_gap": "Wall-clock SIGKILL only on parent wait; restarted drivers orphaned prior Node/Chromium trees; slow tick progress bypassed any wall limit until eventual flush"
-  },
-  "updated_at": "2026-12-29T18:45:00Z",
-  "digest_correction": "Gate compares replay_digest+outcome across batches (not digest_sha256 — that column does not exist). Per-batch distinct replay_digest ratio 1.0 at last check.",
-  "cross_batch_mismatch_so_far": "rid 45 batch-1 replay_digest differs from batches 0/2 (real repro divergence, not vacuous digest)",
-  "recent_wall_ms_s": "~120-157s per rid post-watchdog (healthy)",
-  "resumed_at": "2026-12-29T16:52:00Z",
-  "commit": "510faa2"
+  "stopped_at": "2026-12-29T18:47:00Z",
+  "reason": "rid 45 cross-batch replay_digest mismatch; not repairing rows",
+  "row_counts_per_batch": 63,
+  "v3_next": "phase1-repro-50x3-check-v3.json after stress 20/20 and SIM_EVENT_DRIVEN harness",
+  "updated_at": "2026-12-29T20:20:00Z"
 }

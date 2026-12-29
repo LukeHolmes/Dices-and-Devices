@@ -81,7 +81,7 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
     await spinUntil(() => !playTransitionPending(), 480);
   };
   const harnessQuiescent = () => {
-    if (window.__GB_SIM_CLOCK_RESOLVE__) return false;
+    if (window.__GB_SIM_MEASUREMENT_STRICT__ !== true && window.__GB_SIM_CLOCK_RESOLVE__) return false;
     return !playTransitionPending();
   };
   const awaitHarnessQuiescence = async () => {
@@ -124,16 +124,20 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
       await spinUntil(harnessQuiescent, 240);
       return;
     }
+    const measurementStrict = window.__GB_SIM_MEASUREMENT_STRICT__ === true;
+    if (measurementStrict) await awaitHarnessQuiescence();
     profile.settleCalls += 1;
     let prev = null;
     let stable = 0;
-    for (let i = 0; i < 120; i += 1) {
+    const stableNeed = measurementStrict ? 12 : 8;
+    const settleCap = measurementStrict ? 240 : 120;
+    for (let i = 0; i < settleCap; i += 1) {
       profile.settleIters += 1;
       const c = canonicalState();
       const sig = `${hashCanonical(c)}|${c?.phase ?? ""}|${c?.score ?? ""}|${c?.hands ?? ""}`;
       if (sig === prev) stable += 1;
       else { stable = 0; prev = sig; }
-      if (stable >= 8 && harnessQuiescent()) return;
+      if (stable >= stableNeed && harnessQuiescent()) return;
       await yieldClock(16);
     }
     profile.settleCaps += 1;
