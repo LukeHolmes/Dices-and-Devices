@@ -123,7 +123,7 @@ function runRidOnce(rid, batchTag) {
 
 async function main() {
   const rids = String(arg("rids", "45,77")).split(",").map((x) => Number(x.trim()));
-  const attempts = Number(arg("attempts", "10"));
+  const attempts = Number(arg("attempts", "20"));
   const parallelPool = Number(arg("parallel", "6"));
   const burners = Number(arg("cpu-burners", "4"));
   const tag = arg("tag", new Date().toISOString().replace(/[:.]/g, "").slice(0, 15));
