@@ -35,6 +35,12 @@ const SIM_ENV = {
   SIM_MEASUREMENT_GATE: "1",
 };
 
+function batchRowCount(batchId) {
+  const csvPath = path.join(RUNS, `${batchId}.csv`);
+  if (!fs.existsSync(csvPath)) return 0;
+  return parseCsv(fs.readFileSync(csvPath, "utf8")).length;
+}
+
 function runBatch(batchId, replicate) {
   const r = spawnSync(
     "node",
@@ -52,7 +58,7 @@ function runBatch(batchId, replicate) {
     ],
     {
       cwd: ROOT,
-      env: { ...process.env, ...SIM_ENV },
+      env: { ...process.env, ...SIM_ENV, SIM_BATCH_AUTO_RESUME: "1" },
       encoding: "utf8",
       maxBuffer: 20 * 1024 * 1024,
     },
@@ -109,9 +115,17 @@ function compareTriples(paths) {
 }
 
 function main() {
-  const ts = stamp();
+  const ts = arg("run-ts", "") || stamp();
   const batches = [0, 1, 2].map((i) => `STEP10-PHASE1-REPRO-R3-${i}-${ts}`);
   for (const batchId of batches) {
+    const have = batchRowCount(batchId);
+    if (have >= 150) {
+      console.log(JSON.stringify({ skip_batch: batchId, rows: have }));
+      continue;
+    }
+    if (have > 0) {
+      console.log(JSON.stringify({ resume_batch: batchId, rows: have, pending: 150 - have }));
+    }
     runBatch(batchId, 1);
     fs.writeFileSync(
       path.join(OUT, PROGRESS_OUT),
