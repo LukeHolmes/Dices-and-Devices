@@ -13,6 +13,18 @@ const fixtures = require("./fixtures/runs.cjs");
 const ROOT = path.join(__dirname, "..");
 const RUN_KEY = "gutterbones1977:run:v1";
 
+// Since #150 (96c3df7) the sim bot labels a natural end: reason "rap_sheet_bust" on a normal
+// RAP_SHEET bust and "run_won" on a VICTORY. Both are normal terminal ends. Anything else
+// (softlock_no_progress, budget_exhausted, boot_failed, round_regression, ...) still fails,
+// as does a label that does not match the run end state.
+function isNormalTerminalReason(result) {
+  if (result.reason === undefined) return true;
+  if (result.stuck) return false;
+  if (result.reason === "rap_sheet_bust") return result.outcome === "BUST" && result.phase === "RAP_SHEET";
+  if (result.reason === "run_won") return result.outcome === "WIN" && result.phase === "VICTORY";
+  return false;
+}
+
 let server;
 let baseUrl;
 let chromium;
@@ -255,7 +267,7 @@ test("r15 — harness seed 483059 greedy tablet_portrait no R9 shop softlock", {
       maxFallbacks: 20,
     });
     assert.notEqual(result.outcome, "INCOMPLETE:SHOP", JSON.stringify(result));
-    assert.equal(result.reason, undefined, JSON.stringify(result));
+    assert.ok(isNormalTerminalReason(result), JSON.stringify(result));
     assert.ok(result.outcome === "BUST" || result.outcome === "WIN", JSON.stringify(result));
   } finally {
     await browser.close();
@@ -292,7 +304,7 @@ test("r15 — harness seed 831495 greedy phone_landscape no R9 shop softlock", {
       maxFallbacks: 20,
     });
     assert.notEqual(result.outcome, "INCOMPLETE:SHOP", JSON.stringify(result));
-    assert.equal(result.reason, undefined, JSON.stringify(result));
+    assert.ok(isNormalTerminalReason(result), JSON.stringify(result));
     assert.ok(result.outcome === "BUST" || result.outcome === "WIN", JSON.stringify(result));
   } finally {
     await browser.close();
@@ -329,7 +341,7 @@ test("r13 — harness seed 546411 greedy desktop_fhd reaches terminal without sh
       maxFallbacks: 20,
     });
     assert.ok(result.outcome === "BUST" || result.outcome === "WIN", JSON.stringify(result));
-    assert.equal(result.reason, undefined);
+    assert.ok(isNormalTerminalReason(result), JSON.stringify(result));
   } finally {
     await browser.close();
   }
