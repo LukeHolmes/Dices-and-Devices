@@ -24,6 +24,7 @@
     }
   },
   "differing_input": "Sim canonical phase advanced to VICTORY (win screen) while live getState() remained PLAY with one legal roll left; roundClearVisible / roundClearCanContinue disagree between raw and canonical at settle time. Under load, one path exits early (extra bot decision avoided); the other takes e2e:rollOnce — same rng, different actions_sha256 / replay_digest.",
-  "harness_fix": "tests/sim/in-page-bot.js — measurement strict: simStateAlignedForDecision in harnessQuiescent; do not use canon-only VICTORY when raw is still PLAY",
+  "harness_fix": "tests/sim/in-page-bot.js — measurement strict: simStateAlignedForDecision in harnessQuiescent (v1); sim terminal (v2 c70e31e): exit on canonical VICTORY/RAP without further PLAY when raw still PLAY",
+  "post_align_d66_digest_note": "d66c9433… in STRESS-PARITY a2-r45 is subprocess_failed (steps=0), not gameplay — see rid45-post-align-stress-fail-20261230.json",
   "evidence_offline_diff": "/opt/cursor/artifacts/rid45-offline-diff-provisional.json"
 }
