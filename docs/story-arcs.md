@@ -272,12 +272,12 @@ Short runs (bust on Round 3): 1 prologue + 1-2 transitions + 1 bust = **3-4 pane
 | 40 | `panels/borough/victory.png` | D | Victory | Clean train platform, looking back at smoky skyline, train arriving |
 | 41 | `panels/witness/prologue.png` | E | Run start | Rain-soaked alley, body on ground, figure holstering, broken glass |
 | 42 | `panels/witness/r2.png` | E | Round 2 | Eye reflected in car mirror, two men exiting black sedan |
-| 43 | `panels/witness/r3.png` | E | Round 3 | Subway newspaper: "NO WITNESSES" circled in red |
-| 44 | `panels/witness/r4.png` | E | Round 4 | Detective's desk, description notepad, phone being picked up |
-| 45 | `panels/witness/r5.png` | E | Round 5 | Laundromat at night, slow-moving car through window |
-| 46 | `panels/witness/r6.png` | E | Round 6 | Sketch pinned to telephone pole, $5,000 private bounty |
-| 47 | `panels/witness/r7.png` | E | Round 7 | Empty interrogation room, open door, tape recorder running |
-| 48 | `panels/witness/r8.png` | E | Round 8 | Bus station bathroom, scissors, cutting hair, cheap glasses |
+| 43 | `panels/witness/r3.png` (archived: `assets/_archive/legacy-png/assets/panels/witness/r3.png`; live art `assets/panels/witness/r3.webp`) | E | Round 3 | Subway newspaper: "NO WITNESSES" circled in red |
+| 44 | `panels/witness/r4.png` (archived: `assets/_archive/legacy-png/assets/panels/witness/r4.png`; live art `assets/panels/witness/r4.webp`) | E | Round 4 | Detective's desk, description notepad, phone being picked up |
+| 45 | `panels/witness/r5.png` (archived: `assets/_archive/legacy-png/assets/panels/witness/r5.png`; live art `assets/panels/witness/r5.webp`) | E | Round 5 | Laundromat at night, slow-moving car through window |
+| 46 | `panels/witness/r6.png` (archived: `assets/_archive/legacy-png/assets/panels/witness/r6.png`; live art `assets/panels/witness/r6.webp`) | E | Round 6 | Sketch pinned to telephone pole, $5,000 private bounty |
+| 47 | `panels/witness/r7.png` (archived: `assets/_archive/legacy-png/assets/panels/witness/r7.png`; live art `assets/panels/witness/r7.webp`) | E | Round 7 | Empty interrogation room, open door, tape recorder running |
+| 48 | `panels/witness/r8.png` (archived: `assets/_archive/legacy-png/assets/panels/witness/r8.png`; live art `assets/panels/witness/r8.webp`) | E | Round 8 | Bus station bathroom, scissors, cutting hair, cheap glasses |
 | 49 | `panels/witness/bust.png` | E | Bust | Split: empty witness stand / hands in cuffs in car trunk |
 | 50 | `panels/witness/victory.png` | E | Victory | Motel room, TV news "case closed", new face in mirror |
 
@@ -370,6 +370,8 @@ art/
         ├── prologue.png
         ├── r2.png ... victory.png
 ```
+
+Archived (GV-33, 28 Dec 2026): the legacy Witness panels `assets/panels/witness/r3.png` to `r8.png` were moved, not deleted, to `assets/_archive/legacy-png/assets/panels/witness/`. The live Witness panels are WebP under `assets/panels/witness/`.
 
 ---
 
