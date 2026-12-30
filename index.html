@@ -10387,6 +10387,102 @@
       padding-bottom: 0.25rem !important;
     }
   }
+    /* GB1977 Phase 1 P1: ONE MORE RUN / CHANGE OPERATOR. Only active with the local review switch (?oneMoreRun=1 on a local host). */
+    #root-gutterbones[data-gb-one-more-run="1"] .gb-end-run-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      width: 100%;
+      margin-top: 12px;
+      padding: 6px;
+      box-sizing: border-box;
+      flex: 0 0 auto;
+      pointer-events: auto;
+    }
+    #root-gutterbones[data-gb-one-more-run="1"] [data-layout-key="rap-sheet-footer"] .gb-end-run-actions { margin-top: 0; }
+    #root-gutterbones[data-gb-one-more-run="1"] [data-layout-key="rap-sheet-footer"]:has(> [data-layout-key="end-run-actions"]) {
+      box-sizing: border-box;
+      left: env(safe-area-inset-left, 0px);
+      right: env(safe-area-inset-right, 0px);
+      width: calc(100% - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+      padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
+      background: rgba(18, 17, 19, .96);
+    }
+    #root-gutterbones[data-gb-one-more-run="1"] .gb-end-run-actions > button {
+      box-sizing: border-box;
+      position: static;
+      width: 100%;
+      min-width: 44px;
+      min-height: 48px;
+      margin: 0;
+      padding: 8px 10px;
+      font-family: "Courier Prime", "Courier New", monospace !important;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: .04em;
+      white-space: normal;
+      text-align: center;
+      touch-action: manipulation;
+      pointer-events: auto;
+      cursor: pointer;
+    }
+    #root-gutterbones[data-gb-one-more-run="1"] .gb-end-run-actions > button[data-layout-key="end-run-one-more"] {
+      background-color: #c78b16 !important;
+      color: #140d02 !important;
+      border: 2px solid #5c4305 !important;
+      box-shadow: 0 4px 0 #5c4305, 0 6px 12px rgba(0,0,0,.35) !important;
+    }
+    #root-gutterbones[data-gb-one-more-run="1"] .gb-end-run-actions > button.gb-end-run-secondary {
+      background: #1a1510 !important;
+      color: #d6b85c !important;
+      border: 2px solid #c78b16 !important;
+      box-shadow: none !important;
+    }
+    @media (hover: hover) {
+      #root-gutterbones[data-gb-one-more-run="1"] .gb-end-run-actions > button[data-layout-key="end-run-one-more"]:hover:not(:disabled) { background-color: #e0a020 !important; }
+      #root-gutterbones[data-gb-one-more-run="1"] .gb-end-run-actions > button.gb-end-run-secondary:hover { background: #2a2114 !important; color: #f5ecd6 !important; }
+    }
+    #root-gutterbones[data-gb-one-more-run="1"] .gb-end-run-actions > button:disabled,
+    #root-gutterbones[data-gb-one-more-run="1"] .gb-end-run-actions > button[aria-disabled="true"] {
+      background: #241a10 !important;
+      color: #f1dcae !important;
+      border-color: #c78b16 !important;
+      box-shadow: none !important;
+      opacity: 1;
+      cursor: default;
+    }
+    #root-gutterbones[data-gb-one-more-run="1"] .gb-end-run-actions > button:focus-visible {
+      outline: 3px solid #f5ecd6 !important;
+      outline-offset: 3px !important;
+      box-shadow: 0 0 0 3px #140d02, 0 0 0 7px #140d02 !important;
+    }
+    #root-gutterbones[data-gb-one-more-run="1"] [data-end-run-heading]:focus-visible { outline: 3px solid #140d02; outline-offset: 3px; }
+    #root-gutterbones[data-gb-one-more-run="1"][data-phase="RAP_SHEET"] [data-end-run-heading]:focus-visible { outline-color: #f5ecd6; }
+    #root-gutterbones[data-gb-one-more-run="1"][data-phase="VICTORY"] [data-layout-key="victory-card"].gb-end-run-victory { max-width: min(35rem, 96vw) !important; }
+    #root-gutterbones[data-gb-one-more-run="1"] [data-layout-key="lineup-toast"] { font-size: 14px !important; }
+    @media (max-width: 600px) and (orientation: portrait) {
+      #root-gutterbones[data-gb-one-more-run="1"] .gb-end-run-actions { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    }
+    @media (max-height: 500px) and (orientation: landscape) {
+      #root-gutterbones[data-gb-one-more-run="1"] .gb-end-run-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 6px; gap: 12px; padding: 4px 6px; }
+      #root-gutterbones[data-gb-one-more-run="1"] .gb-end-run-actions > button { min-height: 44px; padding: 4px 10px; font-size: 14px; }
+      #root-gutterbones[data-gb-one-more-run="1"][data-phase="VICTORY"] [data-layout-key="victory-card"].gb-end-run-victory {
+        transform: none !important;
+        rotate: 0deg !important;
+        max-width: min(45rem, calc(100vw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px) - 16px)) !important;
+        max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 12px) !important;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #root-gutterbones[data-gb-one-more-run="1"] .gb-end-run-actions,
+      #root-gutterbones[data-gb-one-more-run="1"] .gb-end-run-actions > button,
+      #root-gutterbones[data-gb-one-more-run="1"] .gb-end-run-actions > button:hover,
+      #root-gutterbones[data-gb-one-more-run="1"] .gb-end-run-actions > button:active { animation: none !important; transition: none !important; transform: none !important; }
+    }
+    #root-gutterbones[data-gb-one-more-run="1"][data-gb-reduced-motion="1"] .gb-end-run-actions,
+    #root-gutterbones[data-gb-one-more-run="1"][data-gb-reduced-motion="1"] .gb-end-run-actions > button { animation: none !important; transition: none !important; transform: none !important; }
+
     /* GV-37 VD-10: hide the duplicate opening-sniff banner while the tutorial coach card is showing. */
   #root-gutterbones[data-phase="PLAY"]:has([data-layout-key="tutorial-coach"]) [data-layout-key="opening-sniff-banner"] {
     opacity: 0 !important;
@@ -20317,6 +20413,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
 
         const resumeRun = () => {
             const saved = loadSavedRun();
+            if (typeof gbOmrNoteResume === 'function') gbOmrNoteResume(saved);
             if (!saved) return;
             if (saved.tutorialActive) {
                 clearSavedRun();
@@ -20426,6 +20523,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         };
 
         const awardLaunderedCash = ({ victory, totalHeat, cash }) => {
+            if (!runMetaAwardedRef.current && typeof gbOmrNoteSettled === 'function') gbOmrNoteSettled(victory);
             if (runMetaAwardedRef.current) {
                 return Math.max(0, victory ? Math.floor(totalHeat / 10) + Math.max(0, cash) : Math.floor(totalHeat / 25));
             }
@@ -20714,7 +20812,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 if (!wrap) return;
                 wrap.style.marginTop = '';
                 const margin = 14;
-                const footerReserve = 92;
+                const footerReserve = (gbOneMoreRunEnabled && window.innerWidth <= 600 && window.innerHeight > window.innerWidth) ? 190 : 92; // P1: stacked ONE MORE RUN footer on phone portrait
                 const vh = window.innerHeight;
                 const naturalH = inner.scrollHeight || inner.offsetHeight;
                 if (naturalH <= 0) return;
@@ -20812,7 +20910,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 }
                 if (settledRect.bottom > vh - margin + 0.5) {
                     const innerH = inner.scrollHeight || settledRect.height;
-                    const footerReserve = 92;
+                    const footerReserve = (gbOneMoreRunEnabled && window.innerWidth <= 600 && window.innerHeight > window.innerWidth) ? 190 : 92; // P1: stacked ONE MORE RUN footer on phone portrait
                     const avail = Math.max(120, vh - margin * 2 - footerReserve);
                     const needScale = Math.max(0.48, Math.min(1, avail / innerH));
                     if (needScale < 0.995) {
@@ -20876,6 +20974,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         }, [phase, runClosed, arcId, persona.id, personaIdx, round, score, target, hands, discards, pillRunBonus, gold, debt, stash, insaneContract, inventory, consumables, dice, kept, hasRolled, usedCats, handLevels, flowStreak, shopItems, shopRefreshes, gambleStake, activeWager, currentRouteEffect, nextShopTag, activeShopTag, routeModifiers, synergyState, categoryMarkedThisRound, blueprints, paths, activeBoss, selectedItem, carvingDie, swapMode, swapIdx, history, runStats, runModifierIds, runExclusiveShopIds, selectedShopPathId, dailyRunActive]);
 
         const beginContract = ({ tutorial = false, daily = false, guidedFirstHand: guidedHand = false } = {}) => {
+            if (typeof gbOmrNoteRunStart === 'function') gbOmrNoteRunStart({ tutorial, daily, guidedFirstHand: guidedHand });
             const p = PERSONAS[guidedHand ? 0 : personaIdx];
             if (!meta.unlockedPersonaIds.includes(p.id)) return;
             setShowFirstRunTutorialChoice(false);
@@ -21050,6 +21149,313 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         };
 
         const startRun = () => beginContract({ tutorial: false });
+
+        // GB1977 Phase 1 P1 — ONE MORE RUN. Local review switch, OFF by default:
+        // enabled only on a local host with ?oneMoreRun=1. With it off nothing below
+        // adds listeners, writes storage or loads assets, and the end screens render as before.
+        // Optional meta field, written only while the switch is on: meta.gbOneMoreRunSelection
+        const GB_OMR_META_FIELD = 'gbOneMoreRunSelection';
+        const gbOneMoreRunEnabled = (() => {
+            try {
+                if (typeof window === 'undefined') return false;
+                const host = window.location.hostname;
+                const local = host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '';
+                return local && new URLSearchParams(window.location.search).get('oneMoreRun') === '1';
+            } catch (_) {
+                return false;
+            }
+        })();
+        // Selection of the run in progress / the run that just ended. The ended selection is
+        // also mirrored to storage (only while the switch is on) so it survives a reload.
+        const gbOmrRunRef = useRef(null);
+        const gbOmrEndedRef = useRef(null);
+        const gbOmrGuardRef = useRef(false);
+        const gbOmrKeysDownRef = useRef(new Set());
+        const gbOmrFocusedRef = useRef(null);
+        const gbOmrSuppressRef = useRef(null);
+        const gbOmrRestoredRef = useRef(false);
+        const [gbOmrLocked, setGbOmrLocked] = useState(false);
+        const [gbOmrEndedTick, setGbOmrEndedTick] = useState(0);
+
+        const gbOmrReadStored = () => {
+            if (!gbOneMoreRunEnabled) return null;
+            try {
+                const raw = window.localStorage?.getItem(STORAGE_KEYS.meta);
+                if (!raw) return null;
+                const m = JSON.parse(raw);
+                const v = m && typeof m === 'object' ? m[GB_OMR_META_FIELD] : null;
+                if (!v || typeof v !== 'object' || typeof v.personaId !== 'string') return null;
+                return v;
+            } catch (_) {
+                return null;
+            }
+        };
+        // Goes through the existing updateMeta -> saveMetaState path; keeps every other meta field.
+        const gbOmrWriteStored = (value) => {
+            if (!gbOneMoreRunEnabled) return;
+            try {
+                updateMeta((prev) => {
+                    const next = { ...prev };
+                    if (value) next[GB_OMR_META_FIELD] = value;
+                    else delete next[GB_OMR_META_FIELD];
+                    return next;
+                });
+            } catch (_) { /* storage unavailable: in-memory selection still works */ }
+        };
+
+        const gbOmrNoteRunStart = (opts = {}) => {
+            if (!gbOneMoreRunEnabled) return;
+            const idx = opts.guidedFirstHand ? 0 : personaIdx;
+            const p = PERSONAS[idx];
+            gbOmrRunRef.current = {
+                personaId: p?.id || null,
+                personaIdx: idx,
+                insaneContract: !!insaneContract,
+                tutorial: !!opts.tutorial,
+                guided: !!opts.guidedFirstHand,
+                daily: !!opts.daily,
+            };
+            gbOmrEndedRef.current = null;
+            gbOmrGuardRef.current = false;
+            setGbOmrLocked(false);
+        };
+        const gbOmrNoteResume = (saved) => {
+            if (!gbOneMoreRunEnabled || !saved) return;
+            const idx = Math.max(0, PERSONAS.findIndex((p) => p.id === saved.personaId));
+            gbOmrRunRef.current = {
+                personaId: saved.personaId || PERSONAS[idx]?.id || null,
+                personaIdx: idx,
+                insaneContract: !!saved.insaneContract,
+                tutorial: !!saved.tutorialActive,
+                guided: false,
+                daily: !!saved.dailyRunActive,
+            };
+            gbOmrEndedRef.current = null;
+        };
+        const gbOmrNoteSettled = (victory) => {
+            if (!gbOneMoreRunEnabled) return;
+            const run = gbOmrRunRef.current || {
+                personaId: PERSONAS[personaIdx]?.id || null,
+                personaIdx,
+                insaneContract: !!insaneContract,
+                tutorial: !!tutorialActive,
+                guided: false,
+                daily: !!dailyRunActive,
+            };
+            const ended = { ...run, outcome: victory ? 'victory' : 'bust' };
+            gbOmrEndedRef.current = ended;
+            gbOmrGuardRef.current = false;
+            setGbOmrLocked(false);
+            setGbOmrEndedTick((t) => t + 1);
+            if (!ended.tutorial && !ended.guided && !ended.daily) gbOmrWriteStored({
+                personaId: ended.personaId,
+                personaIdx: ended.personaIdx,
+                insaneContract: !!ended.insaneContract,
+                tutorial: !!ended.tutorial,
+                guided: !!ended.guided,
+                daily: !!ended.daily,
+                outcome: ended.outcome,
+            });
+        };
+
+        const gbOmrEligibleEnded = () => {
+            const e = gbOmrEndedRef.current;
+            if (!gbOneMoreRunEnabled || !e) return false;
+            if (e.tutorial || e.guided || e.daily) return false;
+            if (dailyRunActive || tutorialActive) return false;
+            return true;
+        };
+        // Which end screen, if any, currently offers the pair. Bust (including voluntary
+        // forfeit) and victory only; never the Safehouse.
+        const gbOmrScreen = (() => {
+            if (!gbOmrEligibleEnded()) return null;
+            if (storyBeat) return null;
+            if (phase === 'RAP_SHEET') return rapSheetRevealReady ? 'bust' : null;
+            if (phase === 'VICTORY') return cinematic ? null : 'victory';
+            return null;
+        })();
+        const gbOmrBustSettled = phase === 'RAP_SHEET' && rapSheetRevealReady && rapSheetCanContinue && rapSheetSettled && runClosed;
+        const gbOmrVictorySettled = phase === 'VICTORY' && runClosed && !cinematic && !storyBeat;
+        const gbOmrCanStart = gbOmrScreen === 'bust' ? gbOmrBustSettled
+            : gbOmrScreen === 'victory' ? gbOmrVictorySettled : false;
+
+        const gbOmrSelectionProblem = () => {
+            const e = gbOmrEndedRef.current;
+            if (!e) return 'That operator or contract is no longer available. Choose another.';
+            const p = PERSONAS[personaIdx];
+            if (!p || p.id !== e.personaId) return 'That operator is no longer selected. Choose another.';
+            if (!meta.unlockedPersonaIds.includes(e.personaId)) return 'That operator is no longer available. Choose another.';
+            if (!!insaneContract !== !!e.insaneContract) return 'That contract setting is no longer available. Choose another.';
+            if (wantsFirstRunTutorialChoice()) return 'Choose how to start from the Lineup.';
+            return null;
+        };
+
+        // Swallow the remainder of the activating gesture (held Enter/Space, synthetic click)
+        // so it cannot roll or act on the new table. Short window; no blocking wait.
+        const gbOmrArmGestureSuppress = () => {
+            const held = new Set(gbOmrKeysDownRef.current);
+            const until = Date.now() + 700;
+            const state = { held, until };
+            gbOmrSuppressRef.current = state;
+            const swallow = (ev) => {
+                ev.preventDefault();
+                ev.stopPropagation();
+                if (typeof ev.stopImmediatePropagation === 'function') ev.stopImmediatePropagation();
+            };
+            const onKeyDown = (ev) => {
+                if (gbOmrSuppressRef.current !== state) return;
+                if (ev.key !== 'Enter' && ev.key !== ' ' && ev.key !== 'Spacebar') return;
+                if (ev.repeat || state.held.has(ev.key) || Date.now() < state.until) swallow(ev);
+            };
+            const onKeyUp = (ev) => {
+                if (gbOmrSuppressRef.current !== state) return;
+                if (ev.key !== 'Enter' && ev.key !== ' ' && ev.key !== 'Spacebar') return;
+                const wasHeld = state.held.has(ev.key);
+                state.held.delete(ev.key);
+                if (wasHeld || Date.now() < state.until) swallow(ev);
+                if (!state.held.size && Date.now() >= state.until) cleanup();
+            };
+            const onPointer = (ev) => {
+                if (gbOmrSuppressRef.current !== state) return;
+                if (Date.now() < state.until) swallow(ev);
+            };
+            function cleanup() {
+                window.removeEventListener('keydown', onKeyDown, true);
+                window.removeEventListener('keyup', onKeyUp, true);
+                window.removeEventListener('pointerdown', onPointer, true);
+                window.removeEventListener('click', onPointer, true);
+                if (gbOmrSuppressRef.current === state) gbOmrSuppressRef.current = null;
+            }
+            state.cleanup = cleanup;
+            window.addEventListener('keydown', onKeyDown, true);
+            window.addEventListener('keyup', onKeyUp, true);
+            window.addEventListener('pointerdown', onPointer, true);
+            window.addEventListener('click', onPointer, true);
+            window.setTimeout(() => { if (!state.held.size) cleanup(); }, 1500);
+        };
+
+        const gbOmrGoLineup = (message) => {
+            setBustActive(false);
+            if (message) {
+                setLineupToast(message);
+                scheduleTimeout(() => setLineupToast(null), 6000);
+            }
+            setPhase('LINEUP');
+            window.setTimeout(() => {
+                const t = document.querySelector('[data-layout-key="lineup-title"]');
+                if (t) { t.setAttribute('tabindex', '-1'); try { t.focus({ preventScroll: true }); } catch (_) {} }
+            }, 60);
+        };
+
+        const gbOmrChangeOperator = () => {
+            if (!gbOneMoreRunEnabled) return;
+            if (gbOmrGuardRef.current) return;
+            gbOmrGuardRef.current = true;
+            setGbOmrLocked(true);
+            gbOmrEndedRef.current = null;
+            gbOmrGoLineup(null);
+        };
+
+        const gbOmrStartOneMoreRun = () => {
+            if (!gbOneMoreRunEnabled) return;
+            if (gbOmrGuardRef.current) return;
+            if (!gbOmrScreen || !gbOmrCanStart) return;
+            gbOmrGuardRef.current = true;
+            setGbOmrLocked(true);
+            const problem = gbOmrSelectionProblem();
+            if (problem) {
+                gbOmrEndedRef.current = null;
+                gbOmrGoLineup(problem);
+                gbOmrGuardRef.current = false;
+                setGbOmrLocked(false);
+                return;
+            }
+            gbOmrArmGestureSuppress();
+            gbOmrEndedRef.current = null;
+            setBustActive(false);
+            startRun();
+        };
+
+        // Keyboard activation is handled here, not through the synthesized click, because the
+        // existing click-through guard swallows a click that has no preceding pointerdown.
+        const gbOmrKeyDown = (action) => (ev) => {
+            if (ev.key !== 'Enter' && ev.key !== ' ' && ev.key !== 'Spacebar') return;
+            ev.preventDefault();
+            ev.stopPropagation();
+            if (ev.repeat) return;
+            action();
+        };
+        const gbOmrKeyUp = (ev) => {
+            if (ev.key === 'Enter' || ev.key === ' ' || ev.key === 'Spacebar') {
+                ev.preventDefault();
+                ev.stopPropagation();
+            }
+        };
+        // A pointer press that lands on one of these buttons absorbs a pending click-through
+        // guard on pointerdown; nothing else is done here, activation stays on click.
+        const gbOmrPointerDown = () => {
+            if (consumeNextClickRef.current) consumeNextClickRef.current = false;
+        };
+
+        useEffect(() => {
+            if (!gbOneMoreRunEnabled) return undefined;
+            const down = (ev) => { if (!ev.repeat) gbOmrKeysDownRef.current.add(ev.key); };
+            const up = (ev) => { gbOmrKeysDownRef.current.delete(ev.key); };
+            window.addEventListener('keydown', down, true);
+            window.addEventListener('keyup', up, true);
+            const root = document.getElementById('root-gutterbones');
+            if (root) root.setAttribute('data-gb-one-more-run', '1');
+            return () => {
+                window.removeEventListener('keydown', down, true);
+                window.removeEventListener('keyup', up, true);
+                if (root) root.removeAttribute('data-gb-one-more-run');
+                gbOmrSuppressRef.current?.cleanup?.();
+            };
+        }, []);
+
+        useEffect(() => {
+            if (!gbOneMoreRunEnabled) return;
+            const root = document.getElementById('root-gutterbones');
+            if (!root) return;
+            if (reducedMotion) root.setAttribute('data-gb-reduced-motion', '1');
+            else root.removeAttribute('data-gb-reduced-motion');
+        }, [reducedMotion]);
+
+        // After a reload the end screen is gone, but the Lineup comes back with the last
+        // operator and contract setting selected. Skipped when a saved mid-run exists.
+        useEffect(() => {
+            if (!gbOneMoreRunEnabled || gbOmrRestoredRef.current) return;
+            gbOmrRestoredRef.current = true;
+            const stored = gbOmrReadStored();
+            if (!stored || stored.tutorial || stored.guided || stored.daily) return;
+            if (hasSavedRun) return;
+            const idx = PERSONAS.findIndex((p) => p.id === stored.personaId);
+            if (idx < 0 || !meta.unlockedPersonaIds.includes(stored.personaId)) return;
+            setPersonaIdx(idx);
+            setInsaneContract(!!stored.insaneContract);
+        }, []);
+
+        // Initial focus on the outcome heading, once per settled end screen.
+        useEffect(() => {
+            if (!gbOneMoreRunEnabled) return undefined;
+            const screen = gbOmrScreen;
+            if (!screen || !gbOmrCanStart) return undefined;
+            const key = screen + ':' + gbOmrEndedTick;
+            if (gbOmrFocusedRef.current === key) return undefined;
+            gbOmrFocusedRef.current = key;
+            const id = window.setTimeout(() => {
+                const sel = screen === 'bust' ? '[data-layout-key="rap-sheet-header"]'
+                    : '[data-layout-key="victory-card"] .font-marker';
+                const el = document.querySelector(sel);
+                if (!el) return;
+                const active = document.activeElement;
+                if (active && active !== document.body && active.closest && active.closest('[data-layout-key="end-run-actions"]')) return;
+                el.setAttribute('tabindex', '-1');
+                el.setAttribute('data-end-run-heading', '1');
+                try { el.focus({ preventScroll: true }); } catch (_) {}
+            }, 30);
+            return () => window.clearTimeout(id);
+        }, [gbOmrScreen, gbOmrCanStart, gbOmrEndedTick]);
 
         const calculateScore = (catId, currentDice) => {
             const flowCap = GutterbonesRoutes.effectiveFlowCap(FLOW_TUNING.maxStreak, routeModifiers);
@@ -28112,7 +28518,15 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                         +{rapSheetHistoryMoreCount(history)} more hand{rapSheetHistoryMoreCount(history) === 1 ? '' : 's'} this run
                                     </div>
                                 )}
+                                {gbOmrScreen === 'bust' ? (
+                                    <div data-layout-key="end-run-actions" className="gb-end-run-actions" role="group" aria-label="Next contract">
+                                        <button type="button" data-layout-key="end-run-one-more" disabled={!gbOmrCanStart || gbOmrLocked} aria-disabled={(!gbOmrCanStart || gbOmrLocked) ? 'true' : undefined} aria-describedby="gb-omr-desc" onClick={gbOmrStartOneMoreRun} onPointerDown={gbOmrPointerDown} onKeyDown={gbOmrKeyDown(gbOmrStartOneMoreRun)} onKeyUp={gbOmrKeyUp}>ONE MORE RUN</button>
+                                        <button data-layout-key="rap-play-again" type="button" aria-disabled={gbOmrLocked ? 'true' : undefined} onClick={() => { if (gbOmrLocked) return; gbOmrChangeOperator(); }} onPointerDown={gbOmrPointerDown} onKeyDown={gbOmrKeyDown(gbOmrChangeOperator)} onKeyUp={gbOmrKeyUp} className="gb-end-run-secondary pointer-events-auto shrink-0 px-8 py-3 min-h-[44px] bg-white text-black font-bold font-mono border-2 border-black hover:bg-red-600 hover:text-white transition-colors w-full">CHANGE OPERATOR</button>
+                                        <span id="gb-omr-desc" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>Starts a new contract with the same operator and settings</span>
+                                    </div>
+                                ) : (
                                 <button data-layout-key="rap-play-again" type="button" onClick={() => { setBustActive(false); setPhase('LINEUP'); }} className="pointer-events-auto shrink-0 px-8 py-3 min-h-[44px] bg-white text-black font-bold font-mono border-2 border-black hover:bg-red-600 hover:text-white transition-colors w-full">PLAY AGAIN</button>
+                                )}
                             </div>
                         )}
                     </div>
@@ -28122,7 +28536,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     <div className="gb-screen items-center justify-center z-[500] relative p-[var(--gb-pad)]">
                         <div className="victory-escape-backdrop" aria-hidden></div>
                         <CashRain count={30} reducedMotion={reducedMotion} layerZ="z-[5] victory-cash-rain" billArt />
-                        <div data-layout-key="victory-card" className="paper-card gb-modal-fit bg-[#e8e6e1] p-4 shadow-[10px_15px_25px_black] relative z-20 w-full max-w-md rotate-3" style={{ '--paper-rot': '3deg' }}>
+                        <div data-layout-key="victory-card" className={`paper-card gb-modal-fit bg-[#e8e6e1] p-4 shadow-[10px_15px_25px_black] relative z-20 w-full max-w-md rotate-3${gbOmrScreen === 'victory' ? ' gb-end-run-victory' : ''}`} style={{ '--paper-rot': '3deg' }}>
                             <div className="gb-modal-body">
                             <div className="bg-[#111] h-[min(38vh,220px)] shadow-[inset_0_0_20px_black] overflow-hidden relative flex flex-col items-center"><div className="w-full h-full bg-gradient-to-b from-[#ff007f] to-[#0a001a] border-4 border-white flex flex-col items-center relative overflow-hidden"><div className="absolute top-8 w-24 h-24 bg-gradient-to-b from-yellow-300 to-orange-500 rounded-full shadow-[0_0_30px_orange] sunrise"></div><div className="absolute top-1/2 w-full text-center font-mono text-xl md:text-2xl bg-white text-black py-2 mt-4 -rotate-12 border-y-4 border-dashed border-gray-400 font-bold animate-[stampSlam_.3s_cubic-bezier(.25,1,.5,1)_forwards]">GREYHOUND - ONE WAY</div></div></div>
                             <div className="text-center mt-4"><div className="font-marker text-3xl md:text-4xl text-black rotate-2">See ya, Lou.</div><svg viewBox="0 0 220 70" className="mx-auto mt-1 w-44"><path className="signature-path" d="M10 44 C40 8, 55 64, 88 32 C115 8, 120 58, 155 30 C170 18, 186 26, 208 18" fill="none" stroke="#111" strokeWidth="3" strokeLinecap="round"/></svg><div className="font-mono text-sm text-gray-500 mt-2 text-left px-4">Heat Evaded: {runStats.totalHeat}<br/>Run Cash: ${gold}<br/>Safehouse Cut: +${lastLaundered}</div></div>
@@ -28134,7 +28548,14 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                 </div>
                             )}
                             </div>
+                            {gbOmrScreen === 'victory' ? (
+                                <div data-layout-key="end-run-actions" className="gb-end-run-actions" role="group" aria-label="Next contract">
+                                    <button type="button" data-layout-key="end-run-one-more" disabled={!gbOmrCanStart || gbOmrLocked} aria-disabled={(!gbOmrCanStart || gbOmrLocked) ? 'true' : undefined} onClick={gbOmrStartOneMoreRun} onPointerDown={gbOmrPointerDown} onKeyDown={gbOmrKeyDown(gbOmrStartOneMoreRun)} onKeyUp={gbOmrKeyUp}>ONE MORE RUN</button>
+                                    <button type="button" data-layout-key="victory-change-operator" aria-disabled={gbOmrLocked ? 'true' : undefined} onClick={() => { if (gbOmrLocked) return; gbOmrChangeOperator(); }} onPointerDown={gbOmrPointerDown} onKeyDown={gbOmrKeyDown(gbOmrChangeOperator)} onKeyUp={gbOmrKeyUp} className="gb-end-run-secondary shrink-0 mt-3 w-full px-8 py-3 bg-white text-black font-bold font-mono border-2 border-black hover:bg-green-600 hover:text-white transition-colors whitespace-nowrap">CHANGE OPERATOR</button>
+                                </div>
+                            ) : (
                             <button onClick={() => setPhase('LINEUP')} className="shrink-0 mt-3 w-full px-8 py-3 bg-white text-black font-bold font-mono border-2 border-black hover:bg-green-600 hover:text-white transition-colors whitespace-nowrap">START NEW RUN</button>
+                            )}
                         </div>
                     </div>
                 )}
