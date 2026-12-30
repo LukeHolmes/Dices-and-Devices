@@ -25,7 +25,7 @@ For ChatGPT / Midjourney / image models. Regenerate the assets below in the game
 
 ## 1. STORY PANELS — "THE WITNESS" ARC (HIGHEST PRIORITY)
 
-**Why change:** all 10 files (`assets/panels/witness/*.png`) are currently **the same placeholder image** (identical 900×600 file). The whole narrative arc shows one picture. Need 10 distinct panels.
+**Why change:** all 10 files (`assets/panels/witness/*.png`) are currently **the same placeholder image** (identical 900×600 file). The whole narrative arc shows one picture. Need 10 distinct panels. (Update, GV-33 28 Dec 2026: the legacy `r3.png` to `r8.png` were archived, moved not deleted, under `assets/_archive/legacy-png/assets/panels/witness/`; the live Witness panels are WebP in `assets/panels/witness/`.)
 
 **Logline:** *You saw a killing — now everyone wants you.* Noir paranoia; the protagonist is an ordinary person turned hunted.
 
@@ -77,7 +77,7 @@ The only warm, hopeful image: dawn. A lone figure with a duffel bag walks toward
 
 ## 3. CHARACTER PORTRAITS — legacy fallbacks (regenerate to match)
 
-**Why change:** `assets/personas/*.png` and `assets/bosses/*.png` are **720×480 landscape** (spec is 3:4 portrait) and several are **duplicated placeholders** (hustler=card-counter, enforcer=bouncer, crooked-cop=informant share bytes). The new WebP portraits (600×800) are the real art and override these at runtime — but these PNGs remain as fallback and must not show a wrong/duplicate face.
+**Why change:** `assets/personas/*.png` and `assets/bosses/*.png` are **720×480 landscape** (spec is 3:4 portrait) and several are **duplicated placeholders** (hustler=card-counter, enforcer=bouncer, crooked-cop=informant share bytes). The new WebP portraits (600×800) are the real art and override these at runtime — but these PNGs remain as fallback and must not show a wrong/duplicate face. (Update, GV-33 28 Dec 2026: the six legacy boss PNGs were archived, moved not deleted, to `assets/_archive/legacy-png/assets/bosses/`; `assets/personas/*.png` stay in place.)
 
 **Spec:** 3:4 portrait, 900×1200 PNG, head-and-shoulders filling 70–85% of frame, flat ink-black `#121113` background (or one suggestive element), thick rough 10px panel border, halftone + ink + crosshatch, character's dominant palette, hard/guarded/manic expression.
 

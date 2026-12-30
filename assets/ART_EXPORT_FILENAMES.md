@@ -30,6 +30,8 @@ Recommended: **~720×480** or similar wide mug, PNG.
 
 ## `assets/bosses/` (bosses)
 
+> Archived (GV-33, 28 Dec 2026): the legacy boss PNGs listed below were moved, not deleted, to `assets/_archive/legacy-png/assets/bosses/`. The live boss portraits are WebP under `assets/art/bosses/`.
+
 | Filename | Boss |
 |----------|------|
 | `informant.png` | The Informant |
@@ -45,6 +47,8 @@ Recommended: **~720×480**, PNG.
 ---
 
 ## `assets/scenes/` (environment plates)
+
+> Archived (GV-33, 28 Dec 2026): the eight legacy scene PNGs listed below were moved, not deleted, to `assets/_archive/legacy-png/assets/scenes/`. The live scene plates are WebP under `assets/art/scenes/`. The roll-hand sprites `hand-closed.png` and `hand-open.png` stay in `assets/scenes/`.
 
 | Filename | Where it appears |
 |----------|------------------|
@@ -71,8 +75,8 @@ Recommended: **~900–1280 px wide**, landscape PNG, optimized for web.
 
 - https://github.com/LukeHolmes/Dices-and-Devices/tree/main/assets
 - https://github.com/LukeHolmes/Dices-and-Devices/tree/main/assets/personas
-- https://github.com/LukeHolmes/Dices-and-Devices/tree/main/assets/bosses
-- https://github.com/LukeHolmes/Dices-and-Devices/tree/main/assets/scenes
+- https://github.com/LukeHolmes/Dices-and-Devices/tree/main/assets/bosses (legacy folder archived; see https://github.com/LukeHolmes/Dices-and-Devices/tree/main/assets/_archive/legacy-png/assets/bosses and https://github.com/LukeHolmes/Dices-and-Devices/tree/main/assets/art/bosses)
+- https://github.com/LukeHolmes/Dices-and-Devices/tree/main/assets/scenes (legacy scene PNGs archived; see https://github.com/LukeHolmes/Dices-and-Devices/tree/main/assets/_archive/legacy-png/assets/scenes and https://github.com/LukeHolmes/Dices-and-Devices/tree/main/assets/art/scenes)
 
 **GitHub Pages** (only after you enable Pages for this repo; URL pattern is usually)
 

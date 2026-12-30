@@ -38,7 +38,7 @@ node scripts/art/build-art.mjs --items-only
 
 The script verifies each item master against `manifest.csv` sha256 before deriving WebPs. **Brass Knuckles** has no approved master — runtime keeps the legacy letter tile.
 
-Legacy PNGs under `assets/personas/`, `assets/bosses/`, and `assets/scenes/` are kept as fallbacks; the game prefers WebP via `PORTRAIT_ART` and updated CSS / `SCENE_BACKDROP_URLS`.
+Legacy PNGs under `assets/personas/`, `assets/bosses/`, and `assets/scenes/` are kept as fallbacks (GV-33, 28 Dec 2026: the unused legacy boss PNGs and scene PNGs were archived, moved not deleted, under `assets/_archive/legacy-png/assets/bosses/` and `assets/_archive/legacy-png/assets/scenes/`; `assets/personas/` and the roll-hand `assets/scenes/hand-*.png` stay in place); the game prefers WebP via `PORTRAIT_ART` and updated CSS / `SCENE_BACKDROP_URLS`.
 
 ## ID mismatches (art → game)
 
