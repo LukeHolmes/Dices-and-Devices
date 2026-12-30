@@ -10360,6 +10360,33 @@
       letter-spacing: 0.22em !important;
       text-shadow: none !important;
     }
+    /* GV-37 VD-09: compact desktop score breakdown so the dice row stays visible. */
+  @media (min-width: 1024px) and (min-height: 600px) {
+    #root-gutterbones[data-phase="PLAY"] [data-layout-key="score-breakdown-overlay"] .score-explanation-panel {
+      padding-top: 0.5rem !important;
+      padding-bottom: 0.5rem !important;
+    }
+    #root-gutterbones[data-phase="PLAY"] [data-layout-key="score-breakdown-overlay"] .score-explanation-panel > div.flex.items-start {
+      margin-bottom: 0.35rem !important;
+    }
+    #root-gutterbones[data-phase="PLAY"] [data-layout-key="score-breakdown-overlay"] .score-explanation-panel > div.grid {
+      margin-bottom: 0.4rem !important;
+    }
+    #root-gutterbones[data-phase="PLAY"] [data-layout-key="score-breakdown-overlay"] .score-explanation-panel > div.grid > div {
+      padding-top: 0.2rem !important;
+      padding-bottom: 0.2rem !important;
+    }
+    #root-gutterbones[data-phase="PLAY"] [data-layout-key="score-breakdown-overlay"] .score-explanation-panel > div.space-y-2 {
+      display: grid !important;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.35rem !important;
+    }
+    #root-gutterbones[data-phase="PLAY"] [data-layout-key="score-breakdown-overlay"] .score-explanation-panel > div.space-y-2 > div {
+      margin-top: 0 !important;
+      padding-top: 0.25rem !important;
+      padding-bottom: 0.25rem !important;
+    }
+  }
 </style>
 
 <!-- Shared pure rules. The game and Node tests execute this exact block.
