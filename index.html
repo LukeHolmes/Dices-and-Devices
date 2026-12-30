@@ -18620,7 +18620,8 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             if (!win) return false;
             const host = win.location.hostname;
             const local = host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '';
-            return local && new URLSearchParams(win.location.search).get('goldDebrief') === '1';
+            const preview = host.endsWith('.vercel.app') && host.includes('-git-'); // GB1 review build: Vercel branch previews only
+            return (local || preview) && new URLSearchParams(win.location.search).get('goldDebrief') === '1';
         } catch (_) {
             return false;
         }
@@ -21531,7 +21532,8 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 if (typeof window === 'undefined') return false;
                 const host = window.location.hostname;
                 const local = host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '';
-                return local && new URLSearchParams(window.location.search).get('oneMoreRun') === '1';
+                const preview = host.endsWith('.vercel.app') && host.includes('-git-'); // GB1 review build: Vercel branch previews only
+                return (local || preview) && new URLSearchParams(window.location.search).get('oneMoreRun') === '1';
             } catch (_) {
                 return false;
             }
