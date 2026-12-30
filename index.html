@@ -15331,6 +15331,68 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         rec.settled = true;
         Object.assign(rec, d);
     };
+    /* GB-G3-PURE-START */
+    // Read-only shop compatibility. Carved faces and carried hardware are the only ownership sources.
+    const gbG3Matches = (offer, ctx) => {
+        if (!offer || !ctx || ctx.sold || ctx.synergyEnabled === false || offer.type === 'consumable') return [];
+        const dice = Array.isArray(ctx.dice) ? ctx.dice : [];
+        const inventory = Array.isArray(ctx.inventory) ? ctx.inventory : [];
+        const modifiers = ['MULT_FACE', 'GOLD_FACE', 'FUSE_FACE', 'MARK_FACE', 'DOUBLE_DOWN_FACE'];
+        const names = {
+            GHOST_FACE: 'Ghost', ECHO_FACE: 'Echo', GOLD_FACE: '+$2 CASH', WIREBAG_FACE: 'Wirebag',
+            MULT_FACE: '+1 MULT', FUSE_FACE: 'Fuse', MARK_FACE: 'Mark', DOUBLE_DOWN_FACE: 'Double Down'
+        };
+        const find = (ids) => {
+            if (dice.length < 2) return null;
+            for (let i = 0; i < dice.length; i++) {
+                const faces = dice[i] && Array.isArray(dice[i].faces) ? dice[i].faces : [];
+                const f = faces.find((x) => x && ids.includes(x.id));
+                if (f) return { id: f.id, label: names[f.id] + ' (B' + (i + 1) + ')' };
+            }
+            return null;
+        };
+        const out = [];
+        const add = (pair, label, cardCondition, detailCondition) => out.push({
+            pair,
+            card: label + ': compatible, when ' + cardCondition + '.',
+            detail: label + ': compatible, when ' + detailCondition + '.'
+        });
+        const mirror = !ctx.hardwareDisabled && inventory.some((x) => x && x.id === 'MIRROR_RIG');
+        const neighbours = (pair, first, second, firstName, secondName) => {
+            const other = offer.id === first ? second : offer.id === second ? first : null;
+            if (!other) return;
+            const owned = find([other]);
+            if (!owned) return;
+            const a = firstName === '+$2 CASH' ? '+$2 CASH' : firstName;
+            add(pair, owned.label,
+                a + ' and ' + secondName + ' land on neighbouring bones',
+                'this face is carved and both faces land undestroyed as neighbouring bones in either order' +
+                (mirror ? ' after Mirror Rig swaps slots 2 and 4' : '') + ' in a scored hand');
+        };
+        neighbours('ghost_echo', 'GHOST_FACE', 'ECHO_FACE', 'Ghost', 'Echo');
+        neighbours('wire_feed', 'GOLD_FACE', 'WIREBAG_FACE', '+$2 CASH', 'Wirebag');
+        if (!ctx.hardwareDisabled) {
+            let label = null;
+            if (offer.id === 'ENGINE') {
+                const owned = find(modifiers);
+                if (owned) label = owned.label;
+            } else if (modifiers.includes(offer.id) && inventory.some((x) => x && x.id === 'ENGINE')) {
+                label = 'The Engine';
+            }
+            if (label) add('engine_link', label,
+                'a modifier face lands and the roll meets Engine conditions',
+                'a carved modifier face lands undestroyed, hardware is enabled, and slot 1 shows an undestroyed number lower than two or more later bones (or one later bone with two or more mult-engine hardware items)');
+        }
+        return out;
+    };
+    /* GB-G3-PURE-END */
+
+    const gbGoldShopMatchEnabled = gbG2Switch(typeof window !== 'undefined' ? window : null, 'goldShopMatch');
+    const gbG3Css = [
+        '#root-gutterbones .gb-g3-card{box-sizing:border-box;display:block;margin-top:4px;padding:3px 5px;border-left:2px solid #d6b85c;background:#171411;color:#f5ecd6;font:12px/1.3 "Courier Prime","Courier New",monospace;letter-spacing:normal;text-align:left;white-space:normal;word-break:normal;overflow-wrap:break-word;pointer-events:none}',
+        '#root-gutterbones .gb-g3-detail{box-sizing:border-box;margin-top:6px;padding:4px 6px;border-left:2px solid #d6b85c;background:#171411;color:#f5ecd6;font:12px/1.35 "Courier Prime","Courier New",monospace;text-align:left;white-space:normal;overflow-wrap:break-word;pointer-events:none}'
+    ].join('\n');
+
     const gbG2PhoneQuery = '(max-width: 767px), (max-height: 500px) and (orientation: landscape)';
     const gbG2IsPhone = () => {
         try { return !!window.matchMedia && window.matchMedia(gbG2PhoneQuery).matches; } catch (_) { return false; }
@@ -15363,6 +15425,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         '@media (min-width: 768px) and (min-height: 501px){#root-gutterbones[data-gb-g2-receipt="1"] .matchbook-compact-head:has(.gb-g2-head-label),#root-gutterbones[data-gb-g2-receipt="1"][data-ui-redesign] .matchbook-compact-head:has(.gb-g2-head-label){padding-top:1.15rem!important;padding-bottom:.4rem!important}}',
         'body .gb-g2-receipt .gb-g2-grid{grid-template-columns:auto 1fr}' ,
         'body .gb-g2-receipt .gb-g2-grid>*:nth-child(even){text-align:right}',
+        '@media (min-width: 768px) and (min-height: 501px){#root-gutterbones[data-gb-g2-receipt="1"] .matchbook-compact-head h2:has(.gb-g2-head-label){display:flex!important;flex-wrap:nowrap;align-items:center;justify-content:center;gap:.3em;letter-spacing:.04em!important;padding-bottom:.35rem}#root-gutterbones[data-gb-g2-receipt="1"] .matchbook-compact-head .gb-g2-head-label{display:inline-block!important;font-size:10px!important;letter-spacing:0!important;white-space:nowrap;border-left:1px solid rgba(80,50,20,.55);padding-left:.35em}}',
 ].join('\n');
 
     const GbG2Receipt = ({ id, rowId, result, catName, ruleTooltip, handLevel, masteryBonus, onClose }) => {
@@ -15809,7 +15872,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         );
     };
 
-    const ShopBoneInspectionStrip = ({ dice, inspectBone, onPickBone, previewItem, onOpenFaceIntel }) => {
+    const ShopBoneInspectionStrip = ({ dice, inspectBone, onPickBone, previewItem, onOpenFaceIntel, gbG3Pairs }) => {
         if (!previewItem) return null;
         return (
         <div data-layout-key="shop-bone-inspection-strip" className="shop-bone-inspection-strip shrink-0">
@@ -15861,6 +15924,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     })}
                 </div>
             )}
+            {gbGoldShopMatchEnabled && gbG3Pairs && gbG3Pairs.map((m) => <div key={m.pair} className="gb-g3-detail" data-gb-shop-match={m.pair}>{m.detail}</div>)}
         </div>
         );
     };
@@ -16933,7 +16997,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         </div>
     );
 
-    const UpgradeIntelPanel = ({ intel, onClose }) => {
+    const UpgradeIntelPanel = ({ intel, onClose, gbG3Pairs }) => {
         const panelRef = useRef(null);
         useEffect(() => {
             if (!intel) return undefined;
@@ -16989,6 +17053,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                         </div>
                         <button type="button" data-layout-key="upgrade-intel-close" className="gb-tappable-label min-h-[var(--gb-min-tap)] min-w-[var(--gb-min-tap)] border border-gray-600 font-mono text-sm text-gray-200" onClick={onClose} aria-label="Close upgrade details">✕</button>
                     </div>
+                    {gbGoldShopMatchEnabled && gbG3Pairs && gbG3Pairs.length > 0 && <div className="mb-3">{gbG3Pairs.map((m) => <div key={m.pair} className="gb-g3-detail" data-gb-shop-match={m.pair}>{m.detail}</div>)}</div>}
                     <dl className="space-y-3 font-mono text-xs leading-relaxed">
                         {rows.map((row) => (
                             <div key={row.label}>
@@ -19969,6 +20034,12 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         const crookedCopActive = activeBoss?.id === 'CROOKED_COP';
         const bossHardwareDampen = crookedCopActive ? (BOSS_TUNING.crookedCopHardwareMult ?? 0.55) : 1;
         const hardwareDisabled = false;
+        function gbG3ForOffer(offer, sold = false) {
+            if (!gbGoldShopMatchEnabled || !offer) return [];
+            const current = Array.isArray(shopItems) && shopItems.some((x) => x && x.id === offer.id);
+            if (!current || soldItems.includes(offer.id)) return [];
+            return gbG3Matches(offer, { dice, inventory, sold, hardwareDisabled, synergyEnabled: !!SYNERGY_TUNING.enabled });
+        }
         const scoreOverlayOpen = !!(scoreBreakdown || scoreResolution);
         scoreOverlayLockRef.current = scoreOverlayOpen;
         const rollBlockedByPresentation = scoreOverlayOpen || payoutInputLock || !!bossIntro || !!storyBeat
@@ -22098,11 +22169,13 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         const [gbG2Focus, setGbG2Focus] = useState(null);
         const gbG2Debrief = gbGoldSwitch(typeof window !== 'undefined' ? window : null, 'goldDebrief');
         useLayoutEffect(() => {
-            if (!gbG2GuidanceOn && !gbG2ReceiptOn && !gbG2Debrief) return undefined;
+            if (!gbG2GuidanceOn && !gbG2ReceiptOn && !gbG2Debrief && !gbGoldShopMatchEnabled) return undefined;
             const root = document.getElementById('root-gutterbones');
             const style = document.createElement('style');
             style.id = 'gb-g2-styles';
-            style.textContent = gbG2Css;
+            style.textContent = gbGoldShopMatchEnabled
+                ? ((gbG2GuidanceOn || gbG2ReceiptOn || gbG2Debrief) ? gbG2Css + '\n' : '') + gbG3Css
+                : gbG2Css;
             document.head.appendChild(style);
             if (root && gbG2GuidanceOn) root.setAttribute('data-gb-g2-guidance', '1');
             if (root && gbG2ReceiptOn) root.setAttribute('data-gb-g2-receipt', '1');
@@ -29105,6 +29178,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                     const primaryBuild = buildAnalysis.primaryBuild;
                                     const fits = itemFitsCurrentBuild(item.id, primaryBuild);
                                     const syn = synergyLabelForItem(item.id, primaryBuild);
+                                    const gbG3Card = gbGoldShopMatchEnabled ? gbG3ForOffer(item, sold)[0] : null;
                                     const hint = synergyHintForItem(item.id);
                                     const intelAvailable = typeof GutterbonesIntel !== 'undefined' && GutterbonesIntel.hasUpgradeIntel(item.id);
                                     const listPrice = shopListPrice(item);
@@ -29145,7 +29219,8 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                                 {fits && !sold && <span className="text-[8px] font-mono tracking-[0.15em] text-cyan-200/90 border border-cyan-500/35 px-1 py-0.5 rounded bg-black/60 shrink-0">FIT</span>}
                                             </div>
                                         </div>
-                                        <div className="flex items-start gap-2 sm:gap-3 mb-2"><ShopItemIconSlot item={item} isFace={isFace} isConsumable={isConsumable} /><div className="min-w-0 flex-1"><div className="shop-item-card__title font-bold text-base leading-snug text-white">{isFace ? item.label : item.name}</div><div className="shop-item-card__effect text-[10px] text-gray-300 mt-0.5 font-mono leading-snug">{effectLine}</div><RiskBadges item={item} />{syn && <div className="shop-item-card__syn text-[9px] font-mono text-cyan-300/90 mt-1">{syn}</div>}</div></div>
+                                        <div className="flex items-start gap-2 sm:gap-3 mb-2"><ShopItemIconSlot item={item} isFace={isFace} isConsumable={isConsumable} /><div className="min-w-0 flex-1"><div className="shop-item-card__title font-bold text-base leading-snug text-white">{isFace ? item.label : item.name}</div><div className="shop-item-card__effect text-[10px] text-gray-300 mt-0.5 font-mono leading-snug">{effectLine}</div><RiskBadges item={item} />{gbG3Card ? null : syn && <div className="shop-item-card__syn text-[9px] font-mono text-cyan-300/90 mt-1">{syn}</div>}</div></div>
+                                        {gbG3Card && <div className="gb-g3-card mb-2" data-gb-shop-match={gbG3Card.pair}>{gbG3Card.card}</div>}
                                         <button type="button" data-layout-key="shop-buy-button" title={item.desc || item.label || item.name} onClick={() => handlePurchase(item)} disabled={sold} className="gb-btn-shop gb-tappable-label relative z-[5] w-full py-3 min-h-[var(--gb-min-tap)] bg-[#c78b16] text-black font-bold rounded shadow-[0_4px_0_#5c4305] active:translate-y-1 active:shadow-none group-hover:bg-yellow-500 font-mono tracking-wide disabled:opacity-50 mt-auto">{buyLabel}</button>
                                         </div>
                                     </div>;
@@ -29159,6 +29234,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                     inspectBone={shopInspectBone}
                                     onPickBone={setShopInspectBone}
                                     previewItem={shopPreviewItem}
+                                    {...(gbGoldShopMatchEnabled && shopPreviewItem ? { gbG3Pairs: gbG3ForOffer(shopPreviewItem) } : {})}
                                     onOpenFaceIntel={(id) => openUpgradeIntel(id)}
                                 />
                                 </div>
@@ -29541,6 +29617,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 </div>
                 <UpgradeIntelPanel
                     intel={upgradeIntelId && typeof GutterbonesIntel !== 'undefined' ? GutterbonesIntel.getUpgradeIntel(upgradeIntelId) : null}
+                    {...(gbGoldShopMatchEnabled && phase === 'SHOP' && upgradeIntelId ? { gbG3Pairs: gbG3ForOffer({ id: upgradeIntelId }) } : {})}
                     onClose={closeUpgradeIntel}
                 />
             </div>
