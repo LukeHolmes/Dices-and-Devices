@@ -11,6 +11,15 @@ const path = require("node:path");
 const ROOT = path.join(__dirname, "../..");
 const BATCH = path.join(ROOT, "scripts/diagnostics/diagnostics-batch.cjs");
 const RUNS_DIR = path.join(ROOT, "diagnostics/tracking/runs");
+const STEP10 = path.join(ROOT, "diagnostics/tracking/step10");
+const { parseCsv } = require(path.join(ROOT, "scripts/exp-report-common.cjs"));
+const {
+  probeEnv,
+  traceDirFor,
+  rowMeasurementOk,
+  archiveNonCanonicalProbe,
+  pruneCanonicalProbe,
+} = require("./probe-trace-policy.cjs");
 
 function arg(name, dflt) {
   const hit = process.argv.find((a) => a.startsWith(`--${name}=`));
@@ -54,26 +63,36 @@ function batchIdFor(tag, attemptIdx, rid) {
 function readRowFromCsv(batchId) {
   const csv = path.join(RUNS_DIR, `${batchId}.csv`);
   if (!fs.existsSync(csv)) return null;
-  const lines = fs.readFileSync(csv, "utf8").trim().split("\n");
-  if (lines.length < 2) return null;
-  const hdr = lines[0].split(",");
-  const cols = lines[lines.length - 1].split(",");
-  const pick = (name) => cols[hdr.indexOf(name)];
+  const rows = parseCsv(fs.readFileSync(csv, "utf8"));
+  if (!rows.length) return null;
+  const row = rows[rows.length - 1];
+  const measurementOk = rowMeasurementOk(row);
   return {
-    ok: true,
-    digest: pick("replay_digest"),
-    outcome: pick("outcome"),
-    wall_ms: Number(pick("wall_ms")) || null,
+    ok: measurementOk,
+    measurementOk,
+    digest: row.replay_digest,
+    outcome: row.outcome,
+    terminal_reason: row.terminal_reason,
+    steps: Number(row.steps) || 0,
+    wall_ms: Number(row.wall_ms) || null,
     batchId,
+    raw: row,
   };
 }
 
-function runRidOnceAsync(rid, tag, attemptIdx, workerParallel) {
+function runRidOnceAsync(rid, tag, attemptIdx, workerParallel, traceRoot, canonicalByRid) {
   const batchId = batchIdFor(tag, attemptIdx, rid);
   const resumed = readRowFromCsv(batchId);
-  if (resumed) {
+  if (resumed?.measurementOk) {
     return Promise.resolve({ ...resumed, rid, attempt: attemptIdx, resumed: true });
   }
+  if (resumed && !resumed.measurementOk) {
+    try {
+      fs.unlinkSync(path.join(RUNS_DIR, `${batchId}.csv`));
+    } catch (_) { /* ignore */ }
+    pruneCanonicalProbe({ traceRoot, batchId, digest: resumed.digest, canonicalDigest: canonicalByRid[rid] });
+  }
+  const traceOutDir = traceDirFor(traceRoot, batchId);
   const t0 = Date.now();
   return new Promise((resolve) => {
     const child = spawn(
@@ -96,6 +115,7 @@ function runRidOnceAsync(rid, tag, attemptIdx, workerParallel) {
         env: {
           ...process.env,
           ...SIM_ENV,
+          ...probeEnv(traceOutDir),
           SIM_MEASUREMENT_GATE_PARALLEL: String(workerParallel),
         },
         stdio: ["ignore", "pipe", "pipe"],
@@ -115,8 +135,23 @@ function runRidOnceAsync(rid, tag, attemptIdx, workerParallel) {
           stderr: stderr.slice(0, 500),
           wall_ms: elapsed,
           batchId,
+          measurementOk: false,
         });
         return;
+      }
+      if (row.measurementOk && !canonicalByRid[rid]) canonicalByRid[rid] = row.digest;
+      const canon = canonicalByRid[rid] || row.digest;
+      if (row.measurementOk && row.digest !== canon) {
+        archiveNonCanonicalProbe({
+          traceRoot,
+          batchId,
+          rid,
+          digest: row.digest,
+          canonicalDigest: canon,
+          step10Dir: STEP10,
+        });
+      } else {
+        pruneCanonicalProbe({ traceRoot, batchId, digest: row.digest, canonicalDigest: canon });
       }
       resolve({
         ...row,
@@ -146,7 +181,7 @@ function formatEta(ms) {
   return h > 0 ? `${h}h ${m}m` : `${m}m`;
 }
 
-async function runWorkerPool(tasks, workerCount, tag, onProgress) {
+async function runWorkerPool(tasks, workerCount, tag, traceRoot, canonicalByRid, onProgress) {
   const results = [];
   let next = 0;
   async function worker() {
@@ -155,7 +190,7 @@ async function runWorkerPool(tasks, workerCount, tag, onProgress) {
       next += 1;
       if (i >= tasks.length) return;
       const { rid, attempt } = tasks[i];
-      const row = await runRidOnceAsync(rid, tag, attempt, workerCount);
+      const row = await runRidOnceAsync(rid, tag, attempt, workerCount, traceRoot, canonicalByRid);
       results.push(row);
       if (onProgress) onProgress(row, results.length, tasks.length);
     }
@@ -181,9 +216,21 @@ async function main() {
   const stopBurn = startCpuBurner(burners);
   const started = Date.now();
   const progressLines = [];
+  const traceRoot = path.join(STEP10, `stress-probe-traces-${tag}`);
+  fs.mkdirSync(traceRoot, { recursive: true });
+  const canonicalByRid = {};
+  for (const rid of rids) {
+    for (let a = 0; a < attemptsPerRid; a += 1) {
+      const row = readRowFromCsv(batchIdFor(tag, a, rid));
+      if (row?.measurementOk) {
+        canonicalByRid[rid] = row.digest;
+        break;
+      }
+    }
+  }
 
   try {
-    const results = await runWorkerPool(tasks, workerParallel, tag, (row, done, total) => {
+    const results = await runWorkerPool(tasks, workerParallel, tag, traceRoot, canonicalByRid, (row, done, total) => {
       const line = {
         at: new Date().toISOString(),
         done,
@@ -196,7 +243,7 @@ async function main() {
         ok: row.ok,
       };
       progressLines.push(line);
-      const completed = progressLines.filter((p) => p.ok !== false);
+      const completed = progressLines.filter((p) => p.ok === true);
       const freshWalls = completed.filter((p) => !p.resumed).map((p) => p.wall_ms).filter((w) => w > 0);
       const walls = freshWalls.length ? freshWalls : completed.map((p) => p.wall_ms).filter((w) => w > 0);
       const avg = walls.length ? walls.reduce((a, b) => a + b, 0) / walls.length : null;
@@ -210,7 +257,8 @@ async function main() {
     });
 
     const byRid = Object.fromEntries(rids.map((rid) => {
-      const rows = results.filter((r) => r.rid === rid && r.ok);
+      const rows = results.filter((r) => r.rid === rid && r.measurementOk);
+      const invalid = results.filter((r) => r.rid === rid && !r.measurementOk);
       const digests = [...new Set(rows.map((r) => r.digest))];
       const wall_ms = rows.map((r) => r.wall_ms).filter((w) => w != null);
       return [rid, {
@@ -222,6 +270,15 @@ async function main() {
           max: wall_ms.length ? Math.max(...wall_ms) : null,
           avg: wall_ms.length ? Math.round(wall_ms.reduce((a, b) => a + b, 0) / wall_ms.length) : null,
         },
+        invalid_attempts: invalid.length,
+        invalid_rows: invalid.map((r) => ({
+          attempt: r.attempt,
+          digest: r.digest,
+          outcome: r.outcome,
+          terminal_reason: r.terminal_reason,
+          wall_ms: r.wall_ms,
+        })),
+        canonical_digest: canonicalByRid[rid] || null,
         rows: rows.map((r) => ({
           attempt: r.attempt,
           digest: r.digest,
@@ -234,7 +291,8 @@ async function main() {
 
     const pass = rids.every((rid) => {
       const b = byRid[rid];
-      return b.attempts === attemptsPerRid && b.unique_digest === 1;
+      const validCount = results.filter((r) => r.rid === rid && r.measurementOk).length;
+      return validCount === attemptsPerRid && b.unique_digest === 1;
     });
 
     const allWalls = results.filter((r) => r.ok && r.wall_ms).map((r) => r.wall_ms);
@@ -249,6 +307,8 @@ async function main() {
       attempts_per_rid: attemptsPerRid,
       interleaved_task_count: totalTasks,
       pass,
+      canonical_digest_by_rid: canonicalByRid,
+      probe_trace_root: traceRoot,
       timing: {
         total_wall_ms: Date.now() - started,
         per_attempt_wall_ms: {

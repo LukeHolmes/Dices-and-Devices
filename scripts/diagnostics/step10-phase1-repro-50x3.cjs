@@ -34,6 +34,12 @@ const CONCURRENT_PASSES = process.argv.includes("--concurrent-passes")
   || process.env.SIM_GATE_CONCURRENT_PASSES === "1";
 const DEFAULT_PARALLEL = CONCURRENT_PASSES ? "3" : "6";
 
+const {
+  probeEnv,
+  archiveNonCanonicalProbe,
+  rowMeasurementOk,
+} = require("./probe-trace-policy.cjs");
+
 const SIM_ENV = {
   SIM_SEED_GAME: "1",
   SIM_STREET_RAT_PROFILE: "1",
@@ -44,6 +50,7 @@ const SIM_ENV = {
   SIM_MEASUREMENT_GATE: "1",
   SIM_SUBPROCESS_POOL: "1",
   SIM_RID_PROGRESS_HEARTBEAT: "1",
+  ...probeEnv(null),
   SIM_GATE_CONCURRENT_PASSES: CONCURRENT_PASSES ? "1" : "0",
   SIM_MEASUREMENT_GATE_PARALLEL: process.env.SIM_MEASUREMENT_GATE_PARALLEL || DEFAULT_PARALLEL,
   SIM_RID_STALL_MS: "600000",
@@ -69,6 +76,7 @@ function batchRowCount(batchId) {
 
 function runBatch(batchId, replicate) {
   const parallel = arg("parallel", SIM_ENV.SIM_MEASUREMENT_GATE_PARALLEL);
+  const traceRoot = path.join(OUT, `gate-probe-traces-${arg("run-ts", "local")}`);
   const r = spawnSync(
     "node",
     [
@@ -88,6 +96,7 @@ function runBatch(batchId, replicate) {
       env: {
         ...process.env,
         ...SIM_ENV,
+        ...probeEnv(path.join(traceRoot, batchId)),
         SIM_GATE_CONCURRENT_PASSES: CONCURRENT_PASSES ? "1" : "0",
       },
       encoding: "utf8",
@@ -246,7 +255,25 @@ function finalize(ts) {
   fs.mkdirSync(OUT, { recursive: true });
   fs.writeFileSync(path.join(OUT, CHECK_OUT), `${JSON.stringify(report, null, 2)}\n`);
   console.log(JSON.stringify(report, null, 2));
-  if (report.differing > 0) process.exit(2);
+  if (report.differing > 0) {
+    for (const d of report.diffs.slice(0, 25)) {
+      const digests = new Set([d.a?.replay_digest, d.b?.replay_digest, d.c?.replay_digest].filter(Boolean));
+      if (digests.size < 2) continue;
+      const sorted = [...digests].sort();
+      const canonical = sorted[0];
+      for (const digest of sorted.slice(1)) {
+        archiveNonCanonicalProbe({
+          traceRoot: path.join(OUT, `gate-probe-traces-${ts}`),
+          batchId: batches[0],
+          rid: Number(String(d.key).split(":")[0]),
+          digest,
+          canonicalDigest: canonical,
+          step10Dir: OUT,
+        });
+      }
+    }
+    process.exit(2);
+  }
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

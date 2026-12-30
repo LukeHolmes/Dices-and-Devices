@@ -80,6 +80,14 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
     }
     await spinUntil(() => !playTransitionPending(), 480);
   };
+  const canonTerminalPhase = (canon) => {
+    const ph = canon?.phase;
+    return ph === "VICTORY" || ph === "RAP_SHEET" ? ph : null;
+  };
+  const simTerminalReached = () => {
+    if (window.__GB_SIM_MEASUREMENT_STRICT__ !== true) return null;
+    return canonTerminalPhase(canonicalState());
+  };
   const simStateAlignedForDecision = () => {
     const raw = window.__GB_E2E__?.getState?.();
     const canon = canonicalState();
@@ -92,6 +100,7 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
   const harnessQuiescent = () => {
     if (window.__GB_SIM_CLOCK_RESOLVE__ && window.__GB_SIM_MEASUREMENT_STRICT__ !== true) return false;
     if (playTransitionPending()) return false;
+    if (simTerminalReached()) return true;
     return simStateAlignedForDecision();
   };
   const awaitHarnessQuiescence = async () => {
@@ -624,10 +633,12 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
     const rawPh = snap.st?.phase;
     const canonPh = snap.canonical?.phase;
     let ph = canonPh || rawPh || "?";
-    if (window.__GB_SIM_MEASUREMENT_STRICT__ === true && rawPh && canonPh && rawPh !== canonPh) {
-      // Rid 45 cross-batch: canon reached VICTORY while raw still PLAY (one roll left).
-      if ((canonPh === "VICTORY" || canonPh === "RAP_SHEET") && rawPh === "PLAY") ph = rawPh;
-      else ph = rawPh;
+    if (window.__GB_SIM_MEASUREMENT_STRICT__ === true) {
+      const term = canonTerminalPhase(snap.canonical);
+      // Sim terminal: stop before any further UI actions; digest ends at canonical terminal.
+      if (term) ph = term;
+      else if (rawPh && canonPh && rawPh !== canonPh) ph = rawPh;
+      else if (!canonPh && rawPh) ph = rawPh;
     } else if (!canonPh && rawPh) {
       ph = rawPh;
     }

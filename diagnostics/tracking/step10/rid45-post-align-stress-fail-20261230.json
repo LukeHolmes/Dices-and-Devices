@@ -1,0 +1,26 @@
+{
+  "generated_at": "2026-12-30T01:05:00Z",
+  "tag": "20261229T2225-post-align",
+  "pass": false,
+  "why_recorded_fail": "User gate: counted d66c9433… as second digest; investigation shows it is subprocess_failed placeholder (steps=0, measurement_valid=0), not gameplay.",
+  "rid45_valid_digests": {
+    "canonical": "3ae64e701e6ef219c76f2b243a196d326804e308053168c7aeda0149a1d8f34f",
+    "unique_among_valid": 1,
+    "invalid_rows": [
+      {
+        "batch": "STRESS-PARITY-20261229T2225-post-align-a2-r45",
+        "replay_digest": "d66c9433eac998a0a892f5ac8d724b27df14e5efc79736118420908e11c85082",
+        "outcome": "INCOMPLETE:UNKNOWN",
+        "terminal_reason": "subprocess_failed",
+        "wall_ms": 3212
+      }
+    ]
+  },
+  "historical_gameplay_flake": {
+    "digest": "423478b1e9615ad923ea17b4bf00a88cd7c80fc65dea9df65e28746a51063c26",
+    "firstDivergence_botStep": 103,
+    "boundary": "canon VICTORY vs raw PLAY (e2e:rollOnce)",
+    "summary": "diagnostics/tracking/step10/rid45-decision-input-diff.summary.json"
+  },
+  "harness_fix_v2": "measurement strict: exit on sim canonical VICTORY/RAP (no extra PLAY actions when sim terminal); harnessQuiescent allows terminal without raw/canon phase align"
+}
