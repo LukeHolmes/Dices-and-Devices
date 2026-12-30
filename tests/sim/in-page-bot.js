@@ -191,6 +191,15 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
     localStorage.removeItem("gutterbones1977:run:v1");
   }
 
+  const buttonScanLabel = (el) => {
+    const lk = el.getAttribute("data-layout-key") || "";
+    const fromText = (el.innerText || "").trim().replace(/\s+/g, " ");
+    if (fromText) return fromText.slice(0, 80);
+    const stableLayoutKeys = new Set(["title-mute", "title-settings", "shop-refresh-stock"]);
+    if (stableLayoutKeys.has(lk)) return lk;
+    return (el.getAttribute("aria-label") || "").trim().replace(/\s+/g, " ").slice(0, 80);
+  };
+
   const scan = () => {
     document.querySelectorAll("[data-pt]").forEach((e) => e.removeAttribute("data-pt"));
     const W = innerWidth;
@@ -211,7 +220,7 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
       if (cs.visibility === "hidden" || cs.pointerEvents === "none" || +cs.opacity === 0) continue;
       const r = b.getBoundingClientRect();
       if (r.width < 2 || r.height < 2) continue;
-      const t = (b.innerText || b.getAttribute("aria-label") || "").trim().replace(/\s+/g, " ").slice(0, 80);
+      const t = buttonScanLabel(b);
       const cx = r.x + r.width / 2;
       const cy = r.y + r.height / 2;
       if (cx < 0 || cy < 0 || cx > W || cy > H) continue;
