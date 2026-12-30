@@ -41,7 +41,6 @@ function compareLedgers(a, b) {
 
 async function captureDigest(rid, targetDigest, maxAttempts) {
   const seed = (rid * 7919) >>> 0;
-  const rulesRoot = arg("root", ROOT);
   const viewports = pickViewports("blocking");
   const viewport = viewports[(rid >> 2) % viewports.length];
   const server = await startServer(0, rulesRoot);
@@ -87,8 +86,10 @@ async function captureDigest(rid, targetDigest, maxAttempts) {
 async function main() {
   const rid = Number(arg("rid", "45"));
   const ts = arg("run-ts", "2026-12-29T1057");
+  const gateFamily = arg("gate-family", "R3");
+  const rulesRoot = arg("root", ROOT);
   const rows = [0, 1, 2].map((b) => {
-    const csv = path.join(ROOT, "diagnostics/tracking/runs", `STEP10-PHASE1-REPRO-R3-${b}-${ts}.csv`);
+    const csv = path.join(rulesRoot, "diagnostics/tracking/runs", `STEP10-PHASE1-REPRO-${gateFamily}-${b}-${ts}.csv`);
     const row = parseCsv(fs.readFileSync(csv, "utf8")).find((r) => Number(r.rid) === rid);
     return { batch: b, row };
   });
