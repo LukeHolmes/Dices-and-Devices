@@ -15254,6 +15254,246 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         );
     };
 
+    /* GB-G2-PURE-START */
+    const gbG2Switch = (win, name) => {
+        try {
+            if (!win) return false;
+            const host = win.location.hostname;
+            const local = host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '';
+            const preview = host.endsWith('.vercel.app') && host.includes('-git-');
+            return (local || preview) && new URLSearchParams(win.location.search).get(name) === '1';
+        } catch (_) {
+            return false;
+        }
+    };
+    const gbG2Num = (v) => typeof v === 'number' && Number.isFinite(v);
+    const gbG2Fmt = (v) => v.toLocaleString('en-US', { maximumFractionDigits: 20 });
+    const gbG2Cash = (label, v) => label + ' ' + (v < 0 ? '−$' + gbG2Fmt(-v) : '+$' + gbG2Fmt(v));
+    const gbG2Guidance = (s) => {
+        if (!s || s.busy || s.onboarding) return null;
+        const known = gbG2Num(s.score) && gbG2Num(s.target);
+        if (s.warning) return { kind: 'warning', text: '⚠ ' + s.warning };
+        if (known && s.score >= s.target) return null;
+        if (s.mode) return { kind: 'mode', text: s.mode };
+        if (s.focused && gbG2Num(s.focused.total)) return { kind: 'focus', text: s.focused.name + ' · Hand value ' + gbG2Fmt(s.focused.total) };
+        const need = known ? gbG2Fmt(s.target - s.score) + ' heat needed' : '';
+        const join = (a, b) => [a, b].filter(Boolean).join(' · ');
+        if (s.hands === 1) return { kind: 'last', text: join('Last play', need) };
+        if (s.sniff) return { kind: 'sniff', text: s.sniff };
+        if (s.hint && !s.phone) return { kind: 'hint', text: 'Tap a payout row on the Matchbook to score' + (gbG2Num(s.best) && s.best > 0 ? ' · best hand value ' + gbG2Fmt(s.best) : '') };
+        if (s.stashFull) return { kind: 'stash', text: 'Stash full · spend it on a program' };
+        if (s.hands === 0) return null;
+        if (!s.hasRolled) return { kind: 'objective', text: join(need, "Hit ROLL 'EM") };
+        return { kind: 'objective', text: need || 'Choose a payout row to score' };
+    };
+    const gbG2SettledLines = (s) => {
+        if (!s) return [];
+        const out = [];
+        if (gbG2Num(s.raw)) out.push('Hand value ' + gbG2Fmt(s.raw));
+        if (s.pending) {
+            out.push('Heat banked: pending');
+            return out;
+        }
+        if (!s.settled) return out;
+        if (gbG2Num(s.heat)) out.push('Heat banked ' + (s.heat < 0 ? '' : '+') + gbG2Fmt(s.heat));
+        if (s.capped) out.push('First-round heat cap applied.');
+        if (gbG2Num(s.roundHeat) && gbG2Num(s.quota)) out.push('Round heat ' + gbG2Fmt(s.roundHeat) + ' / ' + gbG2Fmt(s.quota));
+        if (gbG2Num(s.hustleCash)) out.push(gbG2Cash('Hustle cash', s.hustleCash));
+        if (gbG2Num(s.overflowCash) && s.overflowCash > 0) out.push(gbG2Cash('Overflow cash', s.overflowCash));
+        if (gbG2Num(s.handEffect) && s.handEffect !== 0) out.push(gbG2Cash('Hand effect cash', s.handEffect) + (s.handEffectLimited ? ' (limited by available cash)' : ''));
+        if (gbG2Num(s.sideBetCash) && s.sideBetCash > 0) out.push(gbG2Cash('Side bet cash', s.sideBetCash));
+        return out;
+    };
+    /* GB-G2-PURE-END */
+
+    const gbG2GuidanceOn = gbG2Switch(typeof window !== 'undefined' ? window : null, 'goldGuidance');
+    const gbG2ReceiptOn = gbG2Switch(typeof window !== 'undefined' ? window : null, 'goldReceipt');
+    const gbG2DebriefOn = gbG2Switch(typeof window !== 'undefined' ? window : null, 'goldDebrief');
+    // In-memory presentation data only. Never written to gameplay saves.
+    let gbG2Store = { payloads: new WeakMap(), history: new WeakMap(), current: null };
+    const gbG2Reset = () => {
+        if (gbG2ReceiptOn) gbG2Store = { payloads: new WeakMap(), history: new WeakMap(), current: null };
+    };
+    const gbG2Begin = (payload, result) => {
+        if (!gbG2ReceiptOn) return null;
+        const rec = { raw: gbG2Num(result.total) ? result.total : undefined, pending: true };
+        gbG2Store.current = rec;
+        if (payload && typeof payload === 'object') gbG2Store.payloads.set(payload, rec);
+        return rec;
+    };
+    const gbG2Memory = (rec, entry) => {
+        if (rec && entry) gbG2Store.history.set(entry, rec);
+        return entry;
+    };
+    const gbG2Settle = (rec, d) => {
+        if (!rec) return;
+        rec.pending = false;
+        rec.settled = true;
+        Object.assign(rec, d);
+    };
+    const gbG2PhoneQuery = '(max-width: 767px), (max-height: 500px) and (orientation: landscape)';
+    const gbG2IsPhone = () => {
+        try { return !!window.matchMedia && window.matchMedia(gbG2PhoneQuery).matches; } catch (_) { return false; }
+    };
+    const gbG2Css = [
+        '#root-gutterbones .gb-g2-guidance{box-sizing:border-box;width:100%;min-height:2rem;padding:.3rem .65rem;display:flex;align-items:center;justify-content:center;text-align:center;font-family:"Courier Prime","Courier New",monospace;font-size:13px;line-height:1.3;color:#f5ecd6;background:#1a1510;border:1px solid #806d3c;overflow-wrap:anywhere;pointer-events:none}',
+        '#root-gutterbones .gb-g2-guidance.gb-g2-is-hint{padding:0;border:0;background:transparent}',
+        '#root-gutterbones .gb-g2-guidance.gb-g2-is-hint [data-layout-key="play-score-hint"]{padding:.3rem .65rem;border:1px solid;box-sizing:border-box}',
+        '#root-gutterbones .gb-g2-guidance[data-kind="warning"]{color:#fff1f2;background:#4c0519;border-color:#fb7185}',
+        '#root-gutterbones .gb-g2-guidance .gb-g2-phone{display:none}',
+        '#root-gutterbones .gb-g2-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}',
+        '@media ' + gbG2PhoneQuery + '{#root-gutterbones[data-gb-g2-guidance="1"] .play-score-hint-slot{display:block!important;min-height:1.45rem!important;max-height:none!important;margin:0 .4rem .15rem!important;overflow:visible}#root-gutterbones .gb-g2-guidance{min-height:1.35rem;padding:.1rem .4rem;font-size:12px;line-height:1.2}#root-gutterbones .gb-g2-guidance .gb-g2-wide,#root-gutterbones .play-score-hint-slot [data-layout-key="play-score-hint"]{display:none!important}#root-gutterbones .gb-g2-guidance .gb-g2-phone{display:inline}}',
+        'body .gb-g2-receipt{position:fixed!important;z-index:100000!important;box-sizing:border-box;width:min(19rem,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:hidden;margin:0;padding:10px 12px;background:#171411;color:#f5ecd6;border:1px solid #d6b85c;border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.65);font:13px/1.35 "Courier Prime","Courier New",monospace;text-align:left;white-space:normal;pointer-events:none!important;opacity:1!important;visibility:visible}',
+        'body .gb-g2-receipt .gb-g2-grid{display:grid;grid-template-columns:1fr auto;gap:2px 10px}',
+        'body .gb-g2-receipt .gb-g2-title{font-weight:700;color:#f3d77e;margin-bottom:2px}',
+        'body .gb-g2-receipt .gb-g2-rule{color:#e5dfd1;margin-bottom:6px}',
+        'body .gb-g2-receipt .gb-g2-settlement{margin-top:6px;padding-top:6px;border-top:1px solid #806d3c}',
+        '#root-gutterbones .gb-g2-settled{box-sizing:border-box;display:flex;flex-wrap:wrap;gap:3px 12px;margin:4px 0 8px;padding:6px 8px;background:#171411;color:#f5ecd6;border:1px solid #a88d45;border-radius:5px;font:12px/1.35 "Courier Prime","Courier New",monospace;text-align:left;position:relative;z-index:1}',
+        '#root-gutterbones .gb-g2-settled strong{color:#f3d77e;font-weight:700}',
+        '#root-gutterbones .gb-g2-inline-label{font:600 11px/1.2 "Courier Prime","Courier New",monospace;letter-spacing:.08em;color:#f5ecd6;text-align:center}',
+        '@media ' + gbG2PhoneQuery + '{body .gb-g2-receipt{font-size:12px;padding:8px 10px}body .gb-g2-receipt .gb-g2-extra{display:none}#root-gutterbones [data-gb-g2-receipt="1"]{overflow-y:auto!important;box-sizing:border-box}}',
+        '#root-gutterbones .gb-g2-log{display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.35}',
+        'body[data-gb-gold-debrief="1"]:has([aria-label="Story panel"]) [data-layout-key="loss-explanation-overlay"]{display:none!important}',
+        'body[data-gb-gold-debrief="1"] #root-gutterbones[data-gb-gold-debrief="1"][data-phase="VICTORY"] [data-layout-key="victory-card"]:has([data-layout-key="gold-newspaper"]):not(:has([data-layout-key="gold-newspaper-details"][open])){height:auto!important;min-height:0!important;margin-top:auto!important}',
+        'body[data-gb-gold-debrief="1"] #root-gutterbones[data-gb-gold-debrief="1"][data-phase="VICTORY"] [data-layout-key="victory-card"]:has([data-layout-key="gold-newspaper"]):not(:has([data-layout-key="gold-newspaper-details"][open])) > .gb-modal-body{flex:0 1 auto!important}',
+            '#root-gutterbones[data-ui-redesign] .matchbook-compact-head:has(.gb-g2-head-label),#root-gutterbones .matchbook-compact-head:has(.gb-g2-head-label){height:auto!important;min-height:3rem!important;max-height:none!important;overflow:visible!important}',
+        '#root-gutterbones .matchbook-compact-head h2:has(.gb-g2-head-label){line-height:1.15!important;white-space:normal!important;height:auto!important;overflow:visible!important}',
+        '#root-gutterbones .matchbook-compact-head .gb-g2-head-label{display:block!important;font-size:11px!important;letter-spacing:.03em!important;line-height:1.15!important;color:#1a1208!important}',
+        '@media (max-height: 500px) and (orientation: landscape){#root-gutterbones[data-gb-g2-receipt="1"] .matchbook-compact-head:has(.gb-g2-head-label),#root-gutterbones[data-gb-g2-receipt="1"][data-ui-redesign] .matchbook-compact-head:has(.gb-g2-head-label){min-height:2.45rem!important}#root-gutterbones[data-gb-g2-receipt="1"] .matchbook-compact-head .gb-g2-head-label,#root-gutterbones[data-gb-g2-receipt="1"][data-ui-redesign] .matchbook-compact-head .gb-g2-head-label{display:none!important}}',
+        '@media (min-width: 768px) and (min-height: 501px){#root-gutterbones[data-gb-g2-receipt="1"] .matchbook-compact-head:has(.gb-g2-head-label),#root-gutterbones[data-gb-g2-receipt="1"][data-ui-redesign] .matchbook-compact-head:has(.gb-g2-head-label){padding-top:1.15rem!important;padding-bottom:.4rem!important}}',
+        'body .gb-g2-receipt .gb-g2-grid{grid-template-columns:auto 1fr}' ,
+        'body .gb-g2-receipt .gb-g2-grid>*:nth-child(even){text-align:right}',
+].join('\n');
+
+    const GbG2Receipt = ({ id, rowId, result, catName, ruleTooltip, handLevel, masteryBonus, onClose }) => {
+        const ref = useRef(null);
+        const closeRef = useRef(onClose);
+        closeRef.current = onClose;
+        useLayoutEffect(() => {
+            const place = () => {
+                const el = ref.current;
+                if (!el) return;
+                const rows = [...document.querySelectorAll('button[data-payout-row]')].filter((r) => r.getAttribute('data-payout-row') === rowId && r.getClientRects().length && getComputedStyle(r).visibility !== 'hidden');
+                const anchor = rows.find((r) => r.matches(':hover')) || rows.find((r) => r === document.activeElement) || rows.find((r) => r.closest('[data-layout-key="play-mobile-score-sheet"]')) || rows[0];
+                if (!anchor) return;
+                const a = anchor.getBoundingClientRect();
+                const vw = window.innerWidth, vh = window.innerHeight, gap = 8;
+                const w = el.offsetWidth, h = el.offsetHeight;
+                let left, top;
+                if (vw >= 768 && a.left - w - gap >= gap) {
+                    const ledger = anchor.closest('[data-layout-key="play-ledger-column"]');
+                    const edge = ledger ? Math.min(a.left, ledger.getBoundingClientRect().left) : a.left;
+                    left = edge - w - gap >= gap ? edge - w - gap : a.left - w - gap;
+                    top = a.top + a.height / 2 - h / 2;
+                } else {
+                    left = (vw - w) / 2;
+                    if (a.top - h - gap >= gap) top = a.top - h - gap;
+                    else if (a.bottom + h + gap <= vh - gap) top = a.bottom + gap;
+                    else top = a.top > vh - a.bottom ? gap : vh - h - gap;
+                }
+                left = Math.max(gap, Math.min(left, vw - w - gap));
+                top = Math.max(gap, Math.min(top, vh - h - gap));
+                el.style.left = left + 'px';
+                el.style.top = top + 'px';
+            };
+            place();
+            const key = (e) => {
+                if (e.key === 'Escape') {
+                    e.preventDefault();
+                    closeRef.current?.();
+                }
+            };
+            window.addEventListener('resize', place);
+            window.addEventListener('scroll', place, true);
+            window.addEventListener('keydown', key);
+            return () => {
+                window.removeEventListener('resize', place);
+                window.removeEventListener('scroll', place, true);
+                window.removeEventListener('keydown', key);
+            };
+        }, [rowId, result.total]);
+        if (!result?.valid || typeof document === 'undefined') return null;
+        const triggers = (result.triggers || []).filter(Boolean);
+        const names = [];
+        for (const t of triggers) {
+            const name = t.name == null ? '' : String(t.name);
+            if (name && !names.includes(name)) names.push(name);
+        }
+        const pair = (label, value) => <><span>{label}</span><span>{value}</span></>;
+        return ReactDOM.createPortal(
+            <div ref={ref} id={id} role="tooltip" data-layout-key="gold-g2-receipt" className="gb-g2-receipt">
+                <div className="gb-g2-title">{catName}</div>
+                {ruleTooltip && <div className="gb-g2-rule">{ruleTooltip}</div>}
+                <div className="gb-g2-grid">
+                    {pair('Base chips', result.chips)}
+                    {pair('Mult', '×' + Number(result.mult || 1).toFixed(2))}
+                    {masteryBonus > 0 && pair('Mastery Lv' + handLevel, '+' + masteryBonus)}
+                    {gbG2Num(result.gDelta) && result.gDelta !== 0 && pair('Hand effect (preview)', gbG2Cash('', result.gDelta).trim())}
+                    {result.chainDepth > 0 && pair('Chain depth', result.chainDepth)}
+                </div>
+                {names.length > 0 && <div className="gb-g2-extra" style={{ marginTop: 4 }}>{names.slice(0, 4).join(' · ')}{names.length > 4 ? ' · +' + (names.length - 4) + ' more' : ''}</div>}
+                <div className="gb-g2-grid gb-g2-settlement">
+                    <strong>Hand value (gross)</strong><strong>{gbG2Num(result.total) ? gbG2Fmt(result.total) : ''}</strong>
+                    {pair('Heat banked', 'Shown after scoring')}
+                    {pair('Cash', 'Shown after scoring')}
+                </div>
+            </div>,
+            document.body
+        );
+    };
+    const GbG2Settled = ({ record, className = '' }) => {
+        const lines = gbG2SettledLines(record);
+        if (!lines.length) return null;
+        return <span data-layout-key="gold-g2-settled" className={'gb-g2-settled ' + className}>{lines.map((line, i) => i < 2 ? <strong key={i}>{line}</strong> : <span key={i}>{line}</span>)}</span>;
+    };
+    const GbG2Guidance = ({ state, announceKey }) => {
+        const [phone, setPhone] = useState(gbG2IsPhone);
+        useLayoutEffect(() => {
+            const mq = window.matchMedia(gbG2PhoneQuery);
+            const update = () => setPhone(mq.matches);
+            update();
+            mq.addEventListener('change', update);
+            return () => mq.removeEventListener('change', update);
+        }, []);
+        const shown = gbG2Guidance({ ...state, phone });
+        const liveRef = useRef(null);
+        const lastRef = useRef('');
+        useLayoutEffect(() => {
+            const text = shown ? shown.text : '';
+            const key = announceKey + '|' + text;
+            if (key !== lastRef.current) {
+                lastRef.current = key;
+                if (liveRef.current) liveRef.current.textContent = text;
+            }
+        });
+        return <>
+            {shown ? (
+                <div data-layout-key="gold-guidance" data-kind={shown.kind} className={'gb-g2-guidance' + (shown.kind === 'hint' ? ' gb-g2-is-hint' : '')}>
+                    <span aria-hidden="true" style={{ width: '100%' }}>
+                        {shown.kind === 'hint' && !phone
+                            ? <span data-layout-key="play-score-hint" style={{ display: 'block', textAlign: 'center' }}>{shown.text}</span>
+                            : <span>{shown.text}</span>}
+                    </span>
+                </div>
+            ) : null}
+            <span className="gb-g2-sr" role="status" aria-live="polite" aria-atomic="true" ref={liveRef} />
+        </>;
+    };
+    const GbG2FocusSync = ({ id, name, total, valid, onChange }) => {
+        useLayoutEffect(() => {
+            if (!onChange) return;
+            const el = document.activeElement;
+            if (el && el.getAttribute('data-payout-row') === id && el.matches(':focus-visible')) {
+                onChange((prev) => {
+                    if (!prev || prev.id !== id) return prev;
+                    if (!valid) return null;
+                    return prev.total === total ? prev : { id, name, total };
+                });
+            }
+        });
+        return null;
+    };
+
     const ScorePreview = ({ result }) => {
         if (!result.valid) return null;
         return (
@@ -15271,7 +15511,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                         ))}
                     </div>
                 )}
-                <div className="mt-1 text-yellow-400 font-bold">TOTAL: {result.total}</div>
+                <div className="mt-1 text-yellow-400 font-bold">{gbG2ReceiptOn ? "HAND VALUE: " : "TOTAL: "}{result.total}</div>
             </div>
         );
     };
@@ -15722,7 +15962,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     if (rowCanScore) onScore(cat.id);
                 }}
                 className={`mobile-payout-chip gb-tappable-label min-h-11 min-w-11 px-2 py-1 font-mono text-[10px] border rounded-md flex flex-col items-center justify-center gap-0.5 ${tierClass}`}
-                aria-label={rowCanScore ? `Score ${cat.name} for ${result.total} heat` : `${cat.name} not available`}
+                aria-label={rowCanScore ? (gbG2ReceiptOn ? 'Score ' + cat.name + ', hand value ' + result.total : 'Score ' + cat.name + ' for ' + result.total + ' heat') : cat.name + ' not available'}
             >
                 <span className="score-row-name font-bold truncate max-w-full">{cat.name}</span>
                 <span className="tabular-nums font-bold">{rowCanScore ? `+${result.total}` : (result.valid === false ? 'BUST' : '—')}</span>
@@ -15788,7 +16028,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                         <div data-layout-key="mobile-score-sheet-collapsed" className="mobile-score-sheet-collapsed-inner">
                             <p className="mobile-score-best-line m-0 text-center text-[10px] font-semibold leading-snug">
                                 {bestPreviewHeat > 0
-                                    ? `Best: ${bestPreviewLabel} · ${bestPreviewHeat} heat`
+                                    ? (gbG2ReceiptOn ? 'Best hand value: ' + bestPreviewLabel + ' · ' + bestPreviewHeat : `Best: ${bestPreviewLabel} · ${bestPreviewHeat} heat`)
                                     : 'Tap a chip to score or open the full sheet'}
                             </p>
                             <div className="mobile-score-chip-row flex gap-1 justify-center items-stretch px-1 py-0.5">
@@ -15818,6 +16058,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                 <span className="text-[10px] tracking-[0.2em] text-zinc-600">MATCHBOOK</span>
                             </button>
                             {unlockHeader}
+                            {gbG2ReceiptOn && <div className="shrink-0 px-2 pt-1 text-center text-xs font-bold text-zinc-900">HAND VALUE</div>}
                             <div className="mobile-score-sheet-body min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 pt-1">
                                 <PayoutSheetRows>{payoutRows}</PayoutSheetRows>
                             </div>
@@ -15868,7 +16109,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         );
     };
 
-    const ScoreRow = ({ id, cat, result, used, canScore, onScore, handLevel = HAND_MASTERY_TUNING.baseLevel, ruleTooltip = '', onPreviewChange = null, payoutSquash = false, scoringLocked = false, keyboardFocus = false, postRollReveal = false, postRollDelayMs = 0, isBestPreview = false, compactLedger = false, pinBest = false }) => {
+    const ScoreRow = ({ id, cat, result, used, canScore, onScore, handLevel = HAND_MASTERY_TUNING.baseLevel, ruleTooltip = '', onPreviewChange = null, payoutSquash = false, scoringLocked = false, keyboardFocus = false, postRollReveal = false, postRollDelayMs = 0, isBestPreview = false, compactLedger = false, pinBest = false, onGuidanceFocus = null }) => {
         const [hover, setHover] = useState(false);
         const [receiptOpen, setReceiptOpen] = useState(false);
         const longPressRef = useRef(null);
@@ -15881,7 +16122,8 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         const rowCanScore = canScore && !scoringLocked;
         const tierClass = used ? 'payout-tier-done' : (rowCanScore && result.valid ? `payout-tier-live${isBestPreview ? ' payout-tier-best' : ''}` : (rowCanScore ? 'payout-tier-bust' : 'payout-tier-idle'));
         const receiptVisible = !compactLedger && (hover || receiptOpen || keyboardFocus) && rowCanScore && result.valid;
-        const ruleTipVisible = compactLedger && ruleTooltip && (hover || receiptOpen || keyboardFocus);
+        const gbG2ShowReceipt = gbG2ReceiptOn && rowCanScore && result.valid && (hover || receiptOpen);
+        const ruleTipVisible = !gbG2ShowReceipt && compactLedger && ruleTooltip && (hover || receiptOpen || keyboardFocus);
         const setPreview = (active) => {
             if (onPreviewChange) onPreviewChange(active ? id : null);
         };
@@ -15898,8 +16140,8 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 onClick={() => onScore(id)}
                 onMouseEnter={() => { setHover(true); setPreview(true); }}
                 onMouseLeave={() => { setHover(false); setPreview(false); clearLongPress(); setBustTipOpen(false); setReceiptOpen(false); }}
-                onFocus={() => { setHover(true); setPreview(true); }}
-                onBlur={() => { setHover(false); setPreview(false); clearLongPress(); setBustTipOpen(false); setReceiptOpen(false); }}
+                onFocus={(e) => { setHover(true); setPreview(true); if (onGuidanceFocus && rowCanScore && result.valid && e.currentTarget.matches(':focus-visible')) onGuidanceFocus({ id, name: cat.name, total: result.total }); }}
+                onBlur={() => { setHover(false); setPreview(false); clearLongPress(); setBustTipOpen(false); setReceiptOpen(false); if (onGuidanceFocus) onGuidanceFocus(null); }}
                 onTouchStart={() => {
                     clearLongPress();
                     if (bustHint) {
@@ -15913,7 +16155,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 disabled={!rowCanScore}
                 title={titleParts.join(' — ')}
                 aria-label={titleParts.length ? `${cat.name}. ${titleParts.join(' ')}` : cat.name}
-                aria-describedby={receiptVisible ? `payout-receipt-${id}` : undefined}
+                aria-describedby={(receiptVisible || gbG2ShowReceipt) ? `payout-receipt-${id}` : undefined}
                 style={postRollReveal ? { animationDelay: `${postRollDelayMs}ms` } : undefined}
                 className={`score-row score-row-fixed gb-payout-row-btn gb-tappable-label w-full flex justify-between py-2 px-2 border-b border-dashed transition-colors text-xs md:text-base relative ${tierClass}${compactLedger ? ' score-row--compact' : ''}${pinBest ? ' score-row-pinned' : ''} ${used ? 'opacity-55 border-gray-400' : rowCanScore && result.valid ? `bg-black/10 hover:bg-black/20 border-transparent font-bold score-row-ready score-row-valid-accent${chainHot ? ' score-row-chain-hot' : ''}${payoutSquash ? ' score-row-payout-squash' : ''}` : rowCanScore ? 'text-red-700 hover:bg-red-100 border-gray-400 score-row-danger' : 'border-gray-400 opacity-70'}${scoringLocked ? ' pointer-events-none opacity-80' : ''}${keyboardFocus ? ' score-row-key-focus' : ''}${postRollReveal ? ' score-row-post-roll' : ''}${receiptOpen ? ' payout-receipt-open' : ''}`}
             >
@@ -15923,7 +16165,20 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 {bustTipOpen && bustHint && (
                     <span className="absolute left-2 right-2 -top-1 z-20 translate-y-[-100%] bg-red-950 border border-red-500/70 text-red-100 text-[10px] px-2 py-1 rounded shadow-lg pointer-events-none">{bustHint}</span>
                 )}
-                {receiptVisible && (
+                {onGuidanceFocus && <GbG2FocusSync id={id} name={cat.name} total={result.total} valid={!!(rowCanScore && result.valid)} onChange={onGuidanceFocus} />}
+                {gbG2ShowReceipt && (
+                    <GbG2Receipt
+                        id={'payout-receipt-' + id}
+                        rowId={id}
+                        result={result}
+                        catName={cat.name}
+                        ruleTooltip={ruleTooltip}
+                        handLevel={handLevel}
+                        masteryBonus={masteryBonus}
+                        onClose={() => { setReceiptOpen(false); setHover(false); if (onGuidanceFocus) onGuidanceFocus(null); }}
+                    />
+                )}
+                {!gbG2ReceiptOn && receiptVisible && (
                     <PayoutReceiptPopover
                         id={`payout-receipt-${id}`}
                         result={result}
@@ -16112,7 +16367,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         return Math.max(0, reversed.length - RAP_SHEET_HISTORY_VISIBLE);
     };
 
-    const HistoryPanel = ({ history, hideMoreLine = false }) => {
+    const HistoryPanel = ({ history, hideMoreLine = false, gbG2Log = false }) => {
         const reversed = [...history].reverse();
         const shown = reversed.slice(0, RAP_SHEET_HISTORY_VISIBLE);
         const moreCount = Math.max(0, reversed.length - shown.length);
@@ -16127,7 +16382,13 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                             R{h.round} {CATEGORIES[h.category]?.name || h.category}
                             <span className="opacity-70 text-[10px] block truncate">[{h.values.join(', ')}]</span>
                         </span>
-                        <span className="rap-sheet-history-score">{h.total}</span>
+                        <span className="rap-sheet-history-score">{gbG2Log ? (() => {
+                                const rec = gbG2Store.history.get(h);
+                                return <span className="gb-g2-log">
+                                    {gbG2Num(h.total) ? 'Hand value ' + gbG2Fmt(h.total) : ''}
+                                    {rec && rec.settled ? gbG2SettledLines({ ...rec, raw: undefined }).map((line, i) => <span key={i} style={{ display: 'block' }}>{line}</span>) : null}
+                                </span>;
+                            })() : h.total}</span>
                     </div>
                 ))}
                 {moreCount > 0 && !hideMoreLine && (
@@ -16814,6 +17075,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                         {data.flowMult > 1 && <> x <span className="text-[#ff9fcf]">{data.flowMult.toFixed(2)} FLOW</span></>}
                     </div>
                     <div className="font-marker text-5xl text-[#ff007f] text-center mt-2">{displayTotal || '…'}</div>
+                    {gbG2ReceiptOn && <div className="gb-g2-inline-label mt-1">HAND VALUE</div>}
                     <div className="font-mono text-[10px] text-gray-400 text-center mt-3 tracking-[.28em]">{canDismiss ? 'TAP TO CONTINUE' : '…'}</div>
                 </button>
             </div>
@@ -16902,7 +17164,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                             { label: 'CHIPS', value: result.chips, tone: 'border-yellow-500/60 bg-yellow-900/30 text-yellow-100' },
                             { label: 'MULT', value: `${result.mult.toFixed(2)}x`, tone: 'border-cyan-500/60 bg-cyan-900/30 text-cyan-100' },
                             { label: 'FLOW', value: `${flowDisplay}x`, tone: 'border-fuchsia-500/60 bg-fuchsia-900/30 text-fuchsia-100' },
-                            { label: 'TOTAL', value: result.total, tone: 'border-[#ff007f]/70 bg-[#ff007f]/25 text-[#ffd1e8]' }
+                            { label: gbG2ReceiptOn ? 'HAND VALUE' : 'TOTAL', value: result.total, tone: 'border-[#ff007f]/70 bg-[#ff007f]/25 text-[#ffd1e8]' }
                         ].map((tile, tileIdx) => (
                             <div
                                 key={tile.label}
@@ -16912,6 +17174,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                             </div>
                         ))}
                     </div>
+                    {gbG2ReceiptOn && <GbG2Settled record={gbG2Store.payloads.get(result) || { raw: result.total }} />}
                     <div className="space-y-2 pr-1">
                         {visibleSteps.map((step, idx) => (
                             <div key={`${step.label}-${idx}`} className={`border rounded-lg px-3 py-2 text-sm font-mono bg-black/80 ${stepTone(step.type)} ${String(step.label || '').startsWith('CHAIN:') && !reducedMotion ? 'breakdown-chain-step' : ''}`}>
@@ -17965,7 +18228,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                         <div className="tracking-[0.2em] text-amber-300 text-xs font-bold">RAP SHEET · LOG</div>
                         <button type="button" data-layout-key="play-history-close" onClick={onClose} className="gb-tappable-label px-3 py-1 border border-zinc-600 text-zinc-200 text-xs">CLOSE</button>
                     </div>
-                    <HistoryPanel history={history} hideMoreLine={false} />
+                    <HistoryPanel history={history} hideMoreLine={false} gbG2Log={gbG2ReceiptOn} />
                     {!history?.length && <div className="text-zinc-400 text-xs">No scored hands yet this run.</div>}
                 </div>
             </div>
@@ -20780,6 +21043,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             const saved = loadSavedRun();
             if (typeof gbOmrNoteResume === 'function') gbOmrNoteResume(saved);
             if (saved && typeof gbGoldResume === 'function') gbGoldResume(saved);
+            if (saved && typeof gbG2Reset === 'function') gbG2Reset();
             if (!saved) return;
             if (saved.tutorialActive) {
                 clearSavedRun();
@@ -21348,6 +21612,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             if (typeof gbGoldStart === 'function') gbGoldStart({ tutorial, guided: guidedHand });
             const p = PERSONAS[guidedHand ? 0 : personaIdx];
             if (!meta.unlockedPersonaIds.includes(p.id)) return;
+            if (typeof gbG2Reset === 'function') gbG2Reset();
             setShowFirstRunTutorialChoice(false);
             setDailyShareBanner(null);
             if (daily && GutterbonesReplay && !GutterbonesReplay.canStartDaily(meta)) {
@@ -21829,6 +22094,30 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             }, 30);
             return () => window.clearTimeout(id);
         }, [gbOmrScreen, gbOmrCanStart, gbOmrEndedTick]);
+
+        const [gbG2Focus, setGbG2Focus] = useState(null);
+        const gbG2Debrief = gbGoldSwitch(typeof window !== 'undefined' ? window : null, 'goldDebrief');
+        useLayoutEffect(() => {
+            if (!gbG2GuidanceOn && !gbG2ReceiptOn && !gbG2Debrief) return undefined;
+            const root = document.getElementById('root-gutterbones');
+            const style = document.createElement('style');
+            style.id = 'gb-g2-styles';
+            style.textContent = gbG2Css;
+            document.head.appendChild(style);
+            if (root && gbG2GuidanceOn) root.setAttribute('data-gb-g2-guidance', '1');
+            if (root && gbG2ReceiptOn) root.setAttribute('data-gb-g2-receipt', '1');
+            if (gbG2Debrief) document.body.setAttribute('data-gb-gold-debrief', '1');
+            return () => {
+                style.remove();
+                if (root) root.removeAttribute('data-gb-g2-guidance');
+                if (root) root.removeAttribute('data-gb-g2-receipt');
+                if (gbG2Debrief) document.body.removeAttribute('data-gb-gold-debrief');
+            };
+        }, []);
+        const gbG2Onboarding = !!(guidedFirstHand || tutorialActive);
+        const gbG2GuidanceActive = gbG2GuidanceOn;
+        const gbG2Consolidate = gbG2GuidanceOn && !gbG2Onboarding;
+        const gbG2FocusHandler = gbG2GuidanceOn ? setGbG2Focus : null;
 
         // GB1977 P2+G1 — THE MIDNIGHT EXTRA. Local review switch ?goldDebrief=1, OFF by default.
         // Presentation snapshots stay in memory; existing settlement and P1 restart are unchanged.
@@ -22943,6 +23232,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 setSynergyChainBanner(null);
             }
             const useResolutionGate = result.valid && result.total >= 120;
+            const gbG2Rec = typeof gbG2Begin === 'function' ? gbG2Begin(breakdownPayload, result) : null;
             if (useResolutionGate) {
                 pendingScoreBreakdownRef.current = breakdownPayload;
                 setScoreBreakdown(null);
@@ -23231,7 +23521,18 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     setCategoryMarkedThisRound((prev) => (prev.includes(catId) ? prev : [...prev, catId]));
                 }
                 if (typeof gbGoldHand === 'function') gbGoldHand({ round, category: catId, raw: result.total, credited: heatBanked, triggers: result.triggers });
-                setHistory(h => [...h, {
+                if (gbG2Rec) {
+                    gbG2Rec.heat = heatBanked;
+                    gbG2Rec.capped = gbG2Num(result.total) && heatBanked !== result.total;
+                    gbG2Rec.hustleCash = hustleCash;
+                    gbG2Rec.overflowCash = overkillCash;
+                    if (gbG2Num(result.gDelta) && result.gDelta !== 0) {
+                        const gbG2Applied = gbG2Num(gold) ? Math.max(0, gold + result.gDelta) - gold : result.gDelta;
+                        gbG2Rec.handEffect = gbG2Applied;
+                        gbG2Rec.handEffectLimited = gbG2Applied !== result.gDelta;
+                    }
+                }
+                setHistory(h => [...h, (typeof gbG2Memory === 'function' && gbG2Rec ? (entry) => gbG2Memory(gbG2Rec, entry) : (entry) => entry)({
                     id: Math.random(),
                     round,
                     category: catId,
@@ -23239,7 +23540,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     values: dice.map(d => d.value),
                     triggers: result.triggers,
                     chainDepth: result.chainDepth || 0
-                }]);
+                })]);
                 playSynergySequence(result, () => {
                     if (useResolutionGate) {
                         pendingHandJuiceRef.current = { result, catId };
@@ -23276,6 +23577,15 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     spawnPaperStamp('BET LOST');
                 }
                 setActiveWager(null);
+            }
+            if (typeof gbG2Rec !== 'undefined' && gbG2Rec) {
+                gbG2Settle(gbG2Rec, {
+                    valid: !!result.valid,
+                    heat: result.valid ? gbG2Rec.heat : 0,
+                    roundHeat: scoreAfter,
+                    quota: quotaTargetAtPlay,
+                    sideBetCash: wager && wagerNet > 0 ? wagerNet : undefined
+                });
             }
             queueFinalizeRound(settlementCash, projectedCash);
         };
@@ -27527,7 +27837,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                         canContinue={bossIntroCanContinue}
                     />
                 )}
-                {toastStack.length > 0 && <ToastStack items={toastStack} onDismissToast={dismissToast} />}
+                {toastStack.length > 0 && <ToastStack items={gbG2GuidanceActive && phase === 'PLAY' && toastStack.length > 1 ? [([...toastStack].reverse().find((t) => t && (t.kind === 'warning' || t.kind === 'danger' || t.kind === 'error')) || toastStack[toastStack.length - 1])] : toastStack} onDismissToast={dismissToast} />}
                 {storyBeat && (
                     <StoryPanelOverlay
                         beat={storyBeat}
@@ -27963,7 +28273,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                         CHAIN · {synergyChainBanner.steps} LINK{synergyChainBanner.steps === 1 ? '' : 'S'}
                     </div>
                 )}
-                {openingSniffBanner && phase === 'PLAY' && (
+                {openingSniffBanner && phase === 'PLAY' && !gbG2Consolidate && (
                     <div data-layout-key="opening-sniff-banner" className="fixed left-1/2 -translate-x-1/2 z-[280] pointer-events-none w-[min(calc(100vw - 1.5rem),22rem)] px-2" style={{ top: 'var(--gb-sniff-banner-top, 5.5rem)', left: 'var(--gb-sniff-banner-left, 50%)', maxWidth: 'var(--gb-sniff-banner-width, calc(100vw - 1.5rem))' }}>
                         <div className="readable-panel border-emerald-500/70 rounded-xl px-3 py-2 text-center font-mono text-xs text-emerald-100 leading-snug animate-[paperRevealIn_.22s_cubic-bezier(.25,1,.5,1)_forwards]">
                             {openingSniffBanner}
@@ -28032,7 +28342,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                 </div>
                                 <div className="street-ledger-quota-labels">
                                     <span className={`${displayScore >= currentTarget * 0.8 ? 'text-[#ff007f]' : 'text-red-400'}`}>{displayScore.toString().padStart(4, '0')} heat</span>
-                                    <span className="play-hud-fixer-line hidden md:inline truncate max-w-[45%] opacity-70">{fixerLine}</span>
+                                    <span className={'play-hud-fixer-line hidden md:inline truncate max-w-[45%] opacity-70' + (gbG2GuidanceActive ? ' !hidden' : '')}>{fixerLine}</span>
                                     <span>quota {currentTarget} · flow ×{flowMultiplier.toFixed(2)}</span>
                                 </div>
                             </div>
@@ -28115,7 +28425,25 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                 ))}
                             </div>
                             <div className="play-score-hint-slot relative mx-3 md:mx-4 mb-1 min-h-[2.75rem] shrink-0">
-                                {!audioSettings.dismissScoreHint && hasRolled && !rolling && usedCats.length === 0 && (
+                                {gbG2GuidanceActive && (() => {
+                                    const warningToast = (toastStack || []).find((t) => t && (t.kind === 'warning' || t.kind === 'danger' || t.kind === 'error'));
+                                    const state = {
+                                        busy: !!(rolling || rollLocked || payoutInputLock || storyBeat || scoreBreakdown || scoreResolution || roundClearCardActive || lossExplanation || runClosed || bossIntro || screenTransition || showSystemMenu || showHelpOverlay || showLorePanel || playHistoryDrawerOpen || payoutUnlockOpen || showMobileStash || (showFirstRunOverlay && !gbG2Onboarding && !coachOverlaysSuppressed())),
+                                        onboarding: gbG2Onboarding,
+                                        warning: warningToast ? (warningToast.body || warningToast.title) : null,
+                                        score, target: currentTarget, hands, hasRolled,
+                                        mode: swapMode
+                                            ? (swapIdx === null ? 'SHUFFLE: tap two bones to swap their slots (free). Tap SHUFFLE again to exit.' : 'Pick a second bone to complete the swap.')
+                                            : (pillTrayArmed && pillInteractReady ? (pillAttachedSlot != null ? 'Tap bone again to pop' : 'Tap a highlighted bone') : null),
+                                        focused: gbG2Focus && hasRolled && !usedCats.includes(gbG2Focus.id) ? gbG2Focus : null,
+                                        sniff: openingSniffBanner,
+                                        hint: !audioSettings.dismissScoreHint && hasRolled && !rolling && usedCats.length === 0,
+                                        best: bestPreviewHeat,
+                                        stashFull: stash >= 100 && hasRolled && activeBoss?.id !== 'INFORMANT'
+                                    };
+                                    return <GbG2Guidance state={state} announceKey={[round, hands, usedCats.length].join(':')} />;
+                                })()}
+                                {!gbG2GuidanceActive && !audioSettings.dismissScoreHint && hasRolled && !rolling && usedCats.length === 0 && (
                                     <div data-layout-key="play-score-hint" className="absolute inset-0 px-3 py-2 border border-[#0df]/40 bg-cyan-950/30 font-mono text-[10px] md:text-xs text-cyan-100 text-center tracking-wide flex items-center justify-center pointer-events-none md:!absolute">
                                         <span className="md:hidden">Swipe a payout chip below to score this hand{bestPreviewHeat > 0 ? ` — best preview: ${bestPreviewHeat} heat` : ''}.</span>
                                         <span className="hidden md:inline">Tap a payout row on the Matchbook to score this hand{bestPreviewHeat > 0 ? ` — best preview: ${bestPreviewHeat} heat` : ''}.</span>
@@ -28130,7 +28458,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                     const unlockInfo = getCategoryUnlockInfo(meta);
                                     return (
                                         <div className="matchbook-compact-head flex items-center justify-between gap-2 border-b border-zinc-800/40 pb-2 mb-2 shrink-0">
-                                            <h2 className="font-bold tracking-[0.2em] text-sm flex-1 text-center">MATCHBOOK</h2>
+                                            <h2 className="font-bold tracking-[0.2em] text-sm flex-1 text-center">MATCHBOOK{gbG2ReceiptOn && <span className="gb-g2-head-label">HAND VALUE</span>}</h2>
                                             {unlockInfo.locked.length > 0 && (
                                                 <button
                                                     type="button"
@@ -28161,6 +28489,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                             const rowResult = calculateScore(cat.id, dice);
                                             return (
                                                 <ScoreRow
+                                    onGuidanceFocus={gbG2FocusHandler}
                                                     key={cat.id}
                                                     id={cat.id}
                                                     cat={cat}
@@ -28235,14 +28564,14 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                 </div>
                                 {pillBursts.map((pill) => <div key={pill.id} className="pill-burst" style={{ left: `${18 + (pill.idx * 15)}%`, top: '72%', '--pill-x': `${(pill.idx - 2) * 30}px`, '--pill-y': '-90px' }}></div>)}
                                 <div className="absolute top-5 text-2xl md:text-3xl text-[#ff007f] font-marker opacity-20 tracking-widest italic animate-[flicker_4s_infinite]">THE ALLEYWAY</div>
-                                {swapMode && (
+                                {swapMode && !gbG2Consolidate && (
                                     <div className="absolute top-14 left-2 right-2 z-40 px-3 py-2 bg-black/80 border border-[#0df]/50 font-mono text-[10px] md:text-xs text-cyan-100 text-center">
                                         {swapIdx === null
                                             ? 'SHUFFLE: tap two bones to swap their slots (free). Tap SHUFFLE again to exit.'
                                             : 'Pick a second bone to complete the swap.'}
                                     </div>
                                 )}
-                                {!hasRolled && !rolling && (
+                                {!hasRolled && !rolling && !gbG2Consolidate && (
                                     <div className="absolute inset-x-4 top-[22%] md:top-[18%] z-30 px-3 py-2 bg-black/75 border border-[#ff007f]/40 font-mono text-xs md:text-sm text-[#ff9fcf] text-center pointer-events-none">
                                         Hit ROLL 'EM to throw your bones.
                                     </div>
@@ -28356,7 +28685,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                             <span>PILL · {discards}</span>
                                             {activeBoss?.id === 'THE_RAID' && <span className="text-[9px] text-red-400 font-mono">−$2</span>}
                                         </button>
-                                        {pillTrayArmed && (
+                                        {pillTrayArmed && !gbG2Consolidate && (
                                             <span className="pill-attach-tray-hint">
                                                 {pillAttachedSlot != null ? 'Tap bone again to pop' : 'Tap a highlighted bone'}
                                             </span>
@@ -28469,6 +28798,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                         const rowResult = calculateScore(cat.id, dice);
                                         return (
                                             <ScoreRow
+                                    onGuidanceFocus={gbG2FocusHandler}
                                                 key={`m-sheet-${cat.id}`}
                                                 id={cat.id}
                                                 cat={cat}
@@ -28598,7 +28928,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                             )}
                                         </div>
                                     )}
-                                    {stash >= 100 && hasRolled && activeBoss?.id !== 'INFORMANT' && (
+                                    {stash >= 100 && hasRolled && activeBoss?.id !== 'INFORMANT' && !gbG2Consolidate && (
                                         <div data-layout-key="stash-full-banner" className="mt-2 font-mono text-[10px] text-[#0df] border border-[#0df]/40 rounded px-2 py-1 bg-cyan-950/30 text-center leading-snug">
                                             Stash full — spend on a program below (SNIFF reroll, BRIBE quota cut, FIX GAME, LAUNDER debt).
                                         </div>
