@@ -243,7 +243,7 @@ test("DEF-M-PROV-06 gameplay RNG entry points are routed to the seeded stream in
     "const gbSimGameplayRng =",
     "const gameplayRandom =",
     "const runRandomFn = () => gameplayRandom()",
-    "const rng = simSeededGameplay() ? runRandomRef.current : Math.random",
+    "const rng = (dailyRunActive || (typeof window !== 'undefined' && typeof window.__GB_SIM_GAME_RANDOM__ === 'function'))",
     "(daily || typeof window.__GB_SIM_GAME_RANDOM__ === 'function')",
     "runRandomRef.current = window.__GB_SIM_GAME_RANDOM__",
   ]) {

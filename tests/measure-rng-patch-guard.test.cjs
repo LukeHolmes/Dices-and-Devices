@@ -72,7 +72,7 @@ describe("production RNG guard (index.html)", () => {
       "const gameplayRandom =",
       "const simSeededGameplay =",
       "const runRandomFn = () => gameplayRandom()",
-      "const rng = simSeededGameplay() ? runRandomRef.current : Math.random",
+      "const rng = (dailyRunActive || (typeof window !== 'undefined' && typeof window.__GB_SIM_GAME_RANDOM__ === 'function'))",
     ]) {
       assert.ok(html.includes(needle), `missing ${needle}`);
     }
