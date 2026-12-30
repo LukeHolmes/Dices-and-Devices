@@ -112,30 +112,65 @@ function buildLists() {
   };
 }
 
+function sha256File(absPath) {
+  const { createHash } = require("node:crypto");
+  return createHash("sha256").update(fs.readFileSync(absPath)).digest("hex");
+}
+
+function writeSha256Sums(files) {
+  const lines = files.map(({ rel, abs }) => `${sha256File(abs)}  ${rel}`);
+  const out = path.join(OUT, "SEED-LISTS-SHA256SUMS");
+  fs.writeFileSync(out, `${lines.join("\n")}\n`);
+  return { path: out, lines };
+}
+
 function main() {
+  const freeze = process.argv.includes("--freeze");
   const doc = buildLists();
+  const frozenAt = freeze ? new Date().toISOString() : "";
+  if (freeze) {
+    doc.frozen = true;
+    doc.frozen_at_utc = frozenAt;
+    doc.freeze_note =
+      "Screen and confirmation lists locked for GB1977 A–F; confirmation IDs are not scheduled until explicit approval.";
+  }
   fs.mkdirSync(OUT, { recursive: true });
+  const screenPath = path.join(OUT, "SCREEN-SEED-LIST.json");
+  const confirmPath = path.join(OUT, "CONFIRMATION-SEED-LIST.json");
+  const manifestPath = path.join(OUT, "SEED-LISTS-MANIFEST.json");
   fs.writeFileSync(
-    path.join(OUT, "SCREEN-SEED-LIST.json"),
-    `${JSON.stringify({ ...doc, confirmation: { count: 1000, note: doc.confirmation.note } }, null, 2)}\n`,
+    screenPath,
+    `${JSON.stringify({
+      ...doc,
+      confirmation: { count: 1000, note: doc.confirmation.note, frozen: !!freeze },
+    }, null, 2)}\n`,
   );
   fs.writeFileSync(
-    path.join(OUT, "CONFIRMATION-SEED-LIST.json"),
+    confirmPath,
     `${JSON.stringify({
       generated_at: doc.generated_at,
       prereg: doc.prereg,
+      frozen: !!freeze,
+      frozen_at_utc: frozenAt || undefined,
       note: doc.confirmation.note,
       count: doc.confirmation.count,
       run_ids: doc.confirmation.run_ids,
     }, null, 2)}\n`,
   );
-  fs.writeFileSync(path.join(OUT, "SEED-LISTS-MANIFEST.json"), `${JSON.stringify(doc, null, 2)}\n`);
+  fs.writeFileSync(manifestPath, `${JSON.stringify(doc, null, 2)}\n`);
+  const sums = writeSha256Sums([
+    { rel: "diagnostics/tracking/step11/SCREEN-SEED-LIST.json", abs: screenPath },
+    { rel: "diagnostics/tracking/step11/CONFIRMATION-SEED-LIST.json", abs: confirmPath },
+    { rel: "diagnostics/tracking/step11/SEED-LISTS-MANIFEST.json", abs: manifestPath },
+  ]);
   console.log(JSON.stringify({
     ok: true,
+    frozen: freeze,
     screen: doc.screen.count,
     confirmation: doc.confirmation.count,
-    confirmation_range: [doc.confirmation.run_ids[0].run_id, doc.confirmation.run_ids.at(-1).run_id],
+    sha256sums: sums.path,
   }, null, 2));
 }
 
+module.exports = { buildLists, seedForRunId, screenRunIds, HOLDOUT, SEED_MULT };
 if (require.main === module) main();

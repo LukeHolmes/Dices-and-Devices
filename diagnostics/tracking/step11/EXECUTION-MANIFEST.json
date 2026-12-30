@@ -1,42 +1,43 @@
 {
   "schema": "gb1977-step11-execution-manifest-v1",
   "frozen": false,
-  "draft_note": "Draft manifest — fields filled from repo at generation time; blank where unknown. Do not treat as locked until prereg record timestamp is set at launch.",
+  "draft_note": "Execution manifest: prereg hashes and seed lists may be frozen before arm runs; set frozen=true at first arm launch lock.",
   "prereg_record": {
     "GB1977-AF-Prereg-v1.md": {
       "path": "diagnostics/tracking/step11/prereg/GB1977-AF-Prereg-v1.md",
       "sha256": "629fcda3ed9761f52257f486918d7d6918fdb67cc3876faeef0e668e68d2df20",
-      "recorded_at_utc": ""
+      "recorded_at_utc": "2026-12-30T02:58:42.195Z"
     },
     "GB1977-V2-Policy-v1.md": {
       "path": "diagnostics/tracking/step11/prereg/GB1977-V2-Policy-v1.md",
       "sha256": "3fcd58b6664bf87cf863e0e4772a848cdeeeed3e3facce42c435a98004f94e2f",
-      "recorded_at_utc": ""
+      "recorded_at_utc": "2026-12-30T02:58:42.195Z"
     },
     "GB1977-Human-Playtest-v1.md": {
       "path": "diagnostics/tracking/step11/prereg/GB1977-Human-Playtest-v1.md",
       "sha256": "f84efefea92e4d1158082ceb3356297de53a66deb9767fc7dfd148b291cb4bc0",
-      "recorded_at_utc": ""
+      "recorded_at_utc": "2026-12-30T02:58:42.195Z"
     },
-    "SHA256SUMS": "diagnostics/tracking/step11/prereg/SHA256SUMS"
+    "SHA256SUMS": "diagnostics/tracking/step11/prereg/SHA256SUMS",
+    "verified_at_utc": "2026-12-30T02:58:42.195Z"
   },
-  "repository_sha": "6085b5903a7702bfa214219dad1b9080a7bb6d9f",
+  "repository_sha": "26294bb4d0e026a15ca7f965fc6a65f507cdf179",
   "compiled_bundle": {
     "measure_patch_sha256": "3d150589c8535229535d159cc3c1131f7b828ce602e2fa96706b9e5cd0812f08",
     "measure_patch_file": "diagnostics/tracking/baselines/main-04ab519-sim-rng-measure-v2.patch",
     "rules_index_sha256": "9886d2fbacd43261d3f3bb70bffe8d3441737b29d849b1e5680671794898f51a",
-    "harness_executable_digest": "5351a607b7b0af8fe7697a18d8f2606677e5a19d9cf2c5f8b809063691113911"
+    "harness_executable_digest": "e18be1998089dff5af9a99ee40fdb564a0bc0b9423120485a5e02e5921ed1148"
   },
   "harness_revision": {
     "sim_policy_revision": "2026-12-26-main-measure-shop-v1",
     "baseline_label": "main-measure-shop-v1",
-    "diagnostics_commit_note": "See repository_sha + harness_executable_digest at lock time"
+    "diagnostics_commit_note": "repository_sha=26294bb4d0e026a15ca7f965fc6a65f507cdf179"
   },
   "v1_revision": {
     "shopping_mode": "corrected V1 shopping (main-measure-shop-v1 / shop-v1 policy)",
-    "starting_kit": "",
-    "difficulty": "",
-    "route_policy": "",
+    "starting_kit": "street-rat safe-cut starter (SIM_STREET_RAT_PROFILE=1)",
+    "difficulty": "pilot-street-rat-safe-cut scenario defaults",
+    "route_policy": "builder strategy / safe_cut gamble policy",
     "scenario": "pilot-street-rat-safe-cut",
     "profile": "street-rat-safe-cut",
     "persona_id": "STREET_RAT",
@@ -46,10 +47,26 @@
   "viewport_mapping": {
     "mode": "blocking",
     "viewports": [
-      { "name": "768x1024", "width": 768, "height": 1024 },
-      { "name": "1024x768", "width": 1024, "height": 768 },
-      { "name": "1366x768", "width": 1366, "height": 768 },
-      { "name": "1920x1080", "width": 1920, "height": 1080 }
+      {
+        "name": "768x1024",
+        "width": 768,
+        "height": 1024
+      },
+      {
+        "name": "1024x768",
+        "width": 1024,
+        "height": 768
+      },
+      {
+        "name": "1366x768",
+        "width": 1366,
+        "height": 768
+      },
+      {
+        "name": "1920x1080",
+        "width": 1920,
+        "height": 1080
+      }
     ],
     "rid_assignment": "viewport = blocking[(rid >> 2) % 4] (diagnostics-batch / run.cjs)"
   },
@@ -59,10 +76,10 @@
     "SIM_NODE_PACED": "1",
     "SIM_EVENT_DRIVEN": "1",
     "SIM_MEASUREMENT_GATE": "1",
-    "SIM_MEASUREMENT_STRICT": "",
+    "SIM_MEASUREMENT_STRICT": "1 (enabled when SIM_MEASUREMENT_GATE=1 in run-paced-bot)",
     "SIM_LINK_OBSERVER": "0",
-    "SIM_STEP11_ARM": "A–F when treatment arm (control: unset)",
-    "SIM_DECISION_PROBE": "1 for stress/gate parity paths",
+    "SIM_STEP11_ARM": "unset for control; A–F for treatment arms",
+    "SIM_DECISION_PROBE": "1 on stress/gate parity paths",
     "other": ""
   },
   "treatment_diffs": {
@@ -78,16 +95,26 @@
   },
   "ordered_seed_lists": {
     "formula": "seed = (run_id * 7919) >>> 0",
-    "holdout_run_ids": [55, 56, 57, 58, 59],
+    "holdout_run_ids": [
+      55,
+      56,
+      57,
+      58,
+      59
+    ],
+    "frozen": true,
+    "frozen_at_utc": "2026-12-30T02:58:42.091Z",
+    "seed_lists_sha256sums": "diagnostics/tracking/step11/SEED-LISTS-SHA256SUMS",
     "screen": {
       "count": 150,
       "artifact": "diagnostics/tracking/step11/SCREEN-SEED-LIST.json",
-      "sha256": "c14f068e811594f8583a54f6feb96219538de0c0082521ba14f2ca78d2f70b85"
+      "sha256": "c537837e6d8aef2cc16d6c88698e486b8eccfc921f8165e9711b6bc5f5385435",
+      "run_id_range": "0–54, 60–154 (150 permitted IDs)"
     },
     "confirmation": {
       "count": 1000,
       "artifact": "diagnostics/tracking/step11/CONFIRMATION-SEED-LIST.json",
-      "sha256": "9c5397267489a5a80f20777e55a4c66b330d57dae1d458e6e5689845b6beaadb",
+      "sha256": "7a2c633c4f111034c3d41ad1b9987fb2c6d7882cc353b51775c4c7a92b4dd067",
       "approval_required": "Luke — do not run until explicit approval",
       "frozen_only_in_manifest": true
     },
@@ -97,11 +124,19 @@
     "node": "v22.24.0",
     "package_json_version": "0.0.0",
     "entrypoints": [
+      "scripts/diagnostics/step11-control-baseline-run.cjs",
       "scripts/diagnostics/step11-balance-arm-run.cjs",
+      "scripts/diagnostics/step11-prereg-analysis.cjs",
+      "scripts/diagnostics/step11-post-v3-screen-pipeline.cjs",
       "scripts/diagnostics/diagnostics-batch.cjs",
       "tests/sim/run.cjs"
     ]
   },
   "analysis_script": "scripts/diagnostics/step11-prereg-analysis.cjs",
-  "outputs_policy": "Sealed under diagnostics/tracking/step11/sealed/ until stage validation per prereg §1"
+  "outputs_policy": "Sealed under diagnostics/tracking/step11/sealed/ until stage validation per prereg §1",
+  "updated_at_utc": "2026-12-30T02:58:42.195Z",
+  "gate_prerequisites": {
+    "clock_bridge_stress_terminal": "diagnostics/tracking/step10/clock-bridge-stress-parity-20261230T0105-terminal.json",
+    "phase1_repro_v3_check": "diagnostics/tracking/step10/phase1-repro-50x3-check-v3.json"
+  }
 }

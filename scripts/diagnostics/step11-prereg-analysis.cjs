@@ -202,6 +202,66 @@ function vetoesScreen(rows, baselineRows) {
   return { fails, W: w, W_pct: wPct, wilson_W: wilsonInterval(w, n), n };
 }
 
+function absoluteTargetErrorPct(rows, r) {
+  const tgt = V1_TARGETS[r];
+  const obs = survivalCurve(rows).S[r].pct;
+  if (obs == null || tgt == null) return null;
+  return Math.abs(tgt - obs);
+}
+
+/** Prereg §3 steps 1–3 (screen); combine-only / pair logic stays orchestrator-side. */
+function adoptionScreenGates(armRows, ctrlRows) {
+  const armV = vetoesScreen(armRows, ctrlRows);
+  const ctrlV = vetoesScreen(ctrlRows, ctrlRows);
+  const paired = pairedDeltaS(armRows, ctrlRows);
+  const deltaW = paired.deltas.byRound[10]?.deltaS_pp;
+  const dCmp = dCompare(armRows, ctrlRows);
+  const armW = armV.W;
+  const ctrlW = ctrlV.W;
+
+  const steps = {
+    control_passes_all_bands: ctrlV.fails.filter((f) => f.kind.startsWith("band")).length === 0
+      && ctrlV.fails.filter((f) => f.kind === "S_below_lower" || f.kind === "S_above_upper").length === 0,
+    control_W_lte_8: ctrlV.W_pct <= 8,
+    control_other_gate_miss: !ctrlV.fails.length ? false : ctrlV.W_pct > 8,
+    arm_early_veto: armV.fails.some((f) =>
+      ["cumulative_R1_R5_floor", "conditional_floor", "vs_baseline_S_drop_3pp"].includes(f.kind)),
+    arm_W_above_ctrl: armW > ctrlW,
+    arm_band_or_floor_fail: armV.fails.length > 0,
+    target_error_worsen_R4_R9: (() => {
+      const hits = [];
+      for (let r = 4; r <= 9; r += 1) {
+        const ea = absoluteTargetErrorPct(armRows, r);
+        const eb = absoluteTargetErrorPct(ctrlRows, r);
+        if (ea == null || eb == null) continue;
+        if (ea > eb + 3) hits.push({ r, arm_err_pp: ea, ctrl_err_pp: eb });
+      }
+      return hits;
+    })(),
+    adopt_provisional:
+      armV.W_pct >= 3
+      && armV.W_pct <= 8
+      && deltaW != null
+      && deltaW <= -2
+      && armV.fails.length === 0
+      && dCmp >= 0,
+    combine_only_candidate:
+      armV.W_pct > 8
+      && deltaW != null
+      && deltaW <= -2
+      && dCmp >= 0,
+  };
+
+  return {
+    arm: armV,
+    control: ctrlV,
+    deltaW_pp: deltaW,
+    d_compare: dCmp,
+    D_arm: dMetric(armRows),
+    steps,
+  };
+}
+
 function mcnemarWins(rowsArm, rowsCtrl) {
   let b = 0;
   let c = 0;
@@ -254,6 +314,7 @@ function main() {
     D: dMetric(armRows),
     paired: ctrlRows ? pairedDeltaS(armRows, ctrlRows) : null,
     d_compare: ctrlRows ? dCompare(armRows, ctrlRows) : null,
+    adoption: ctrlRows ? adoptionScreenGates(armRows, ctrlRows) : null,
     mcnemar: stage === "confirmation" && ctrlRows ? mcnemarWins(armRows, ctrlRows) : null,
     sealed: !unseal,
   };
