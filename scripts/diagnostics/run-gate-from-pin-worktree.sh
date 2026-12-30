@@ -26,9 +26,17 @@ if [[ "$WT_HEAD" != "$PIN_RESOLVED" ]]; then
   echo "worktree HEAD $WT_HEAD != PIN $PIN_RESOLVED" >&2
   exit 1
 fi
-if [[ -n "$(git -C "$WT_DIR" status --porcelain)" ]]; then
-  echo "refuse: gate worktree $WT_DIR is dirty" >&2
-  exit 1
+if [[ -n "$(git -C "$WT_DIR" status --porcelain | grep -vE '^.. node_modules/|^\?\? node_modules/|^\?\? diagnostics/tracking/runs/' || true)" ]]; then
+  if git -C "$WT_DIR" status --porcelain | grep -qvE '^.. node_modules/|^\?\? node_modules/|^\?\? diagnostics/tracking/runs/|^\?\? diagnostics/tracking/step10/gate-probe-traces-'; then
+    git -C "$WT_DIR" status --porcelain >&2
+    echo "refuse: gate worktree $WT_DIR has disallowed changes" >&2
+    exit 1
+  fi
+fi
+
+if [[ ! -d "$WT_DIR/node_modules/playwright" ]]; then
+  echo "Installing devDependencies in gate worktree (playwright)…" >&2
+  (cd "$WT_DIR" && npm ci --no-audit --no-fund)
 fi
 
 export GATE_HARNESS_PIN="$PIN_RESOLVED"

@@ -165,6 +165,7 @@ const { harnessCommit, harnessStamp } = require(path.join(ROOT, "scripts/harness
 const {
   requireGateHarnessPin,
   assertRowHarnessCommit,
+  resolvedGateHarnessCommit,
 } = require(path.join(ROOT, "scripts/diagnostics/gate-harness-pin.cjs"));
 
 function policyCommit() {
@@ -1099,7 +1100,7 @@ async function main() {
   const batchId = args.batchId
     || makeBatchId(`batch-${args.baseline}`, makeAttemptId({ nonce: args.baseline }));
   const hStamp = harnessStamp();
-  const harnessSha = harnessCommit();
+  const harnessSha = measurementGate ? resolvedGateHarnessCommit(ROOT) : harnessCommit();
   if (measurementGate) {
     assertRowHarnessCommit(harnessSha, "batch_harness_stamp");
   }

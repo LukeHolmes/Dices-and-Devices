@@ -2,7 +2,30 @@
 "use strict";
 
 const path = require("node:path");
-const { harnessCommit, harnessStamp } = require(path.join(__dirname, "../harness-commit.cjs"));
+const { harnessCommit, harnessStamp, git } = require(path.join(__dirname, "../harness-commit.cjs"));
+
+/** Untracked gate outputs and npm install — allowed in PIN worktrees during runs. */
+const GATE_WORKTREE_UNTRACKED_ALLOW = [
+  /^node_modules\//,
+  /^diagnostics\/tracking\/runs\//,
+  /^diagnostics\/tracking\/step10\/gate-probe-traces-/,
+];
+
+function gateWorktreeDisallowedChanges(root) {
+  const status = (git(["status", "--porcelain", "-z", "-uall"], root).stdout || "");
+  const entries = status.split("\0").filter(Boolean);
+  const bad = [];
+  for (const entry of entries) {
+    const pathPart = entry.slice(3);
+    if (entry.startsWith("?? ")) {
+      if (GATE_WORKTREE_UNTRACKED_ALLOW.some((re) => re.test(pathPart))) continue;
+      bad.push(entry);
+      continue;
+    }
+    bad.push(entry);
+  }
+  return bad;
+}
 
 function gateHarnessPinEnv() {
   return (process.env.GATE_HARNESS_PIN || "").trim();
@@ -29,12 +52,13 @@ function requireGateHarnessPin(root) {
       + "Use scripts/diagnostics/run-gate-from-pin-worktree.sh",
     );
   }
-  const stamp = harnessStamp(root);
-  if (stamp.harness_worktree_dirty === "1") {
+  const disallowed = gateWorktreeDisallowedChanges(root);
+  if (disallowed.length) {
     throw new Error(
-      `Gate harness worktree must be clean at batch start (dirty fingerprint ${stamp.harness_worktree_fingerprint})`,
+      `Gate harness worktree has disallowed changes at batch start: ${disallowed.slice(0, 5).join("; ")}`,
     );
   }
+  const stamp = harnessStamp(root);
   const head = stamp.commit;
   const p = normalizeHarnessRef(pin);
   const h = normalizeHarnessRef(head);
@@ -66,9 +90,17 @@ function assertRowHarnessCommit(actual, where) {
   }
 }
 
+function resolvedGateHarnessCommit(root) {
+  const pin = gateHarnessPinEnv();
+  if (pin) return normalizeHarnessRef(pin);
+  return harnessCommit(root);
+}
+
 module.exports = {
   gateHarnessPinEnv,
   normalizeHarnessRef,
   requireGateHarnessPin,
   assertRowHarnessCommit,
+  resolvedGateHarnessCommit,
+  gateWorktreeDisallowedChanges,
 };
