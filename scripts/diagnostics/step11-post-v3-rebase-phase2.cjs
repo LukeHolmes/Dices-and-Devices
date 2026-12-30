@@ -16,6 +16,8 @@ const PHASE2 = path.join(__dirname, "step11-post-v3-screen-pipeline.cjs");
 const REF_JSON = path.join(ROOT, "diagnostics/tracking/step10/rebase-digest-parity-pre-rebase.json");
 
 const MAIN_BASE = process.env.STEP11_MAIN_BASE_SHA || "2a649ed";
+const HARNESS_SHA = process.env.STEP11_PARITY_HARNESS_SHA || "37a5f72";
+const PRE_MAIN_BASE = "60ce7ed";
 
 function run(cmd, args, opts = {}) {
   const r = spawnSync(cmd, args, { cwd: ROOT, stdio: "inherit", ...opts });
@@ -40,7 +42,8 @@ function main() {
   run(process.execPath, [
     PARITY,
     `--write-reference=${REF_JSON}`,
-    `--main-base=60ce7ed`,
+    `--main-base=${PRE_MAIN_BASE}`,
+    `--harness-sha=${HARNESS_SHA}`,
     `--root=${ROOT}`,
   ]);
 
@@ -75,10 +78,13 @@ function main() {
   manifest.main_base_sha = MAIN_BASE;
   manifest.rebase_record = {
     pre_rebase_head: preHead,
-    pre_rebase_main_base: "60ce7ed",
+    pre_rebase_main_base: PRE_MAIN_BASE,
     post_rebase_main_base: MAIN_BASE,
+    parity_harness_sha: HARNESS_SHA,
     digest_parity_reference: "diagnostics/tracking/step10/rebase-digest-parity-pre-rebase.json",
     digest_parity_report: "diagnostics/tracking/step10/rebase-digest-parity-report.json",
+    replay_digest_includes_scan_labels: false,
+    phase2_extra_shop_v1_10x2_before_arms: false,
     at_utc: new Date().toISOString(),
   };
   manifest.updated_at_utc = new Date().toISOString();

@@ -137,6 +137,15 @@
   "updated_at_utc": "2026-12-30T02:58:42.195Z",
   "gate_prerequisites": {
     "clock_bridge_stress_terminal": "diagnostics/tracking/step10/clock-bridge-stress-parity-20261230T0105-terminal.json",
-    "phase1_repro_v3_check": "diagnostics/tracking/step10/phase1-repro-50x3-check-v3.json"
-  }
+    "phase1_repro_v3_check": "diagnostics/tracking/step10/phase1-repro-50x3-check-v3.json",
+    "phase1_repro_v3_harness_note": "Phase-1 50×3 v3 (batch STEP10-PHASE1-REPRO-R3-*-2026-12-30T0256) ran on harness/bot before commit 37a5f72 (no buttonScanLabel). Parity and Phase 2 use harness 37a5f72+ on main@60ce7ed then rebase to main@2a649ed. replay_digest is decision-ledger + RNG only (not scan labels); v3 gate stands without a repeat 10×2 unless parity fails.",
+    "rebase_digest_parity": {
+      "harness_git_sha": "37a5f72",
+      "pre_rebase_main_base_sha": "60ce7ed",
+      "post_rebase_main_base_sha": "2a649ed",
+      "rids": "0-4",
+      "mode": "SIM_EVENT_DRIVEN=1"
+    }
+  },
+  "main_base_sha": "60ce7ed"
 }

@@ -15,6 +15,9 @@ const RUNS = path.join(ROOT, "diagnostics/tracking/runs");
 const { parseCsv } = require(path.join(ROOT, "scripts/exp-report-common.cjs"));
 
 const RIDS = [0, 1, 2, 3, 4];
+/** Harness + bot pin for reference side (incl. buttonScanLabel). */
+const DEFAULT_HARNESS_SHA = "37a5f72";
+const PRE_REBASE_MAIN_BASE = "60ce7ed";
 
 const SIM_ENV = {
   SIM_SEED_GAME: "1",
@@ -35,6 +38,30 @@ function arg(name) {
 function gitHead(root) {
   const r = spawnSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" });
   return r.status === 0 ? r.stdout.trim() : null;
+}
+
+function gitRevParse(root, ref) {
+  const r = spawnSync("git", ["rev-parse", ref], { cwd: root, encoding: "utf8" });
+  return r.status === 0 ? r.stdout.trim() : null;
+}
+
+function assertReferenceCheckout(runRoot, harnessSha, mainBase) {
+  const head = gitHead(runRoot);
+  const want = gitRevParse(runRoot, harnessSha);
+  if (!want || !head) {
+    throw new Error(`cannot resolve harness or HEAD (harness=${harnessSha})`);
+  }
+  const anc = spawnSync("git", ["merge-base", "--is-ancestor", want, "HEAD"], { cwd: runRoot });
+  if (anc.status !== 0) {
+    throw new Error(
+      `reference digests require harness/bot ${harnessSha} on HEAD ancestry; checkout is ${head.slice(0, 12)}`,
+    );
+  }
+  const mb = spawnSync("git", ["merge-base", "HEAD", mainBase], { cwd: runRoot, encoding: "utf8" });
+  const base = gitRevParse(runRoot, mainBase);
+  if (!base || mb.stdout.trim() !== base) {
+    throw new Error(`reference requires branch based on main@${mainBase}`);
+  }
 }
 
 function stamp() {
@@ -89,6 +116,11 @@ function main() {
   const writeRef = arg("write-reference");
   const refPath = arg("reference");
   const mainBase = arg("main-base") || "";
+  const harnessSha = arg("harness-sha") || DEFAULT_HARNESS_SHA;
+
+  if (writeRef) {
+    assertReferenceCheckout(runRoot, harnessSha, mainBase || PRE_REBASE_MAIN_BASE);
+  }
 
   const head = gitHead(runRoot);
   const tag = (head || "unknown").slice(0, 12);
@@ -96,7 +128,12 @@ function main() {
   const payload = {
     generated_at: new Date().toISOString(),
     git_head: head,
+    harness_git_sha: harnessSha,
     main_base_sha: mainBase || null,
+    parity_policy:
+      "Same harness/bot (harness_git_sha) on pre-rebase main_base; post-rebase compare isolates main CSS/aria delta only.",
+    replay_digest_note:
+      "replay_digest hashes decision ledger + RNG log (tests/helpers/run-results-csv.cjs), not button scan labels.",
     rids: RIDS,
     mode: "event-driven",
     sim_env: SIM_ENV,
