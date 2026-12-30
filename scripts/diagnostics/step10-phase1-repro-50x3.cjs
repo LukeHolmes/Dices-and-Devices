@@ -28,7 +28,14 @@ function arg(name, dflt) {
 
 const CHECK_OUT = arg("check-out", "phase1-repro-50x3-check.json");
 const PROGRESS_OUT = arg("progress-out", "phase1-repro-50x3-progress.json");
-const GATE_VERSION = arg("gate-version", CHECK_OUT.includes("v3") ? "v3" : CHECK_OUT.includes("v2") ? "v2" : "v1");
+const GATE_VERSION = arg(
+  "gate-version",
+  CHECK_OUT.includes("v4") ? "v4"
+    : CHECK_OUT.includes("v3") ? "v3"
+      : CHECK_OUT.includes("v2") ? "v2" : "v1",
+);
+const GATE_FAMILY = GATE_VERSION === "v4" ? "R4" : "R3";
+const { requireGateHarnessPin } = require("./gate-harness-pin.cjs");
 
 const CONCURRENT_PASSES = process.argv.includes("--concurrent-passes")
   || process.env.SIM_GATE_CONCURRENT_PASSES === "1";
@@ -55,12 +62,16 @@ const SIM_ENV = {
   SIM_MEASUREMENT_GATE_PARALLEL: process.env.SIM_MEASUREMENT_GATE_PARALLEL || DEFAULT_PARALLEL,
   SIM_RID_STALL_MS: "600000",
   SIM_EVENT_DRIVEN: process.env.SIM_EVENT_DRIVEN
-    || (GATE_VERSION === "v3" ? "1" : "0"),
+    || (GATE_VERSION === "v3" || GATE_VERSION === "v4" ? "1" : "0"),
 };
+
+function batchIdForPass(i, ts) {
+  return `STEP10-PHASE1-REPRO-${GATE_FAMILY}-${i}-${ts}`;
+}
 
 function killStaleWorkersForRunTs(runTs) {
   if (!runTs) return;
-  const pat = `STEP10-PHASE1-REPRO-R3-.*-${runTs}`;
+  const pat = `STEP10-PHASE1-REPRO-${GATE_FAMILY}-.*-${runTs}`;
   try {
     execSync(`pkill -KILL -f '${pat}'`, { stdio: "ignore" });
   } catch (_) {
@@ -152,7 +163,7 @@ function compareTriples(paths) {
 function runPass({ ts, onlyBatch }) {
   const indices = onlyBatch !== "" && onlyBatch != null ? [Number(onlyBatch)] : [0, 1, 2];
   for (const i of indices) {
-    const batchId = `STEP10-PHASE1-REPRO-R3-${i}-${ts}`;
+    const batchId = batchIdForPass(i, ts);
     const have = batchRowCount(batchId);
     if (have >= 150) {
       console.log(JSON.stringify({ skip_batch: batchId, rows: have }));
@@ -173,14 +184,18 @@ function runPass({ ts, onlyBatch }) {
       }, null, 2)}\n`,
     );
   }
-  return indices.map((i) => `STEP10-PHASE1-REPRO-R3-${i}-${ts}`);
+  return indices.map((i) => batchIdForPass(i, ts));
 }
 
 async function main() {
+  if (GATE_VERSION === "v4" || process.env.SIM_REQUIRE_GATE_PIN === "1") {
+    const pinHead = requireGateHarnessPin(ROOT);
+    process.env.GATE_HARNESS_PIN = process.env.GATE_HARNESS_PIN || pinHead;
+  }
   const ts = arg("run-ts", "") || stamp();
   const onlyBatch = arg("only-batch", "");
   const concurrentPasses = CONCURRENT_PASSES;
-  const resuming = [0, 1, 2].some((i) => batchRowCount(`STEP10-PHASE1-REPRO-R3-${i}-${ts}`) > 0);
+  const resuming = [0, 1, 2].some((i) => batchRowCount(batchIdForPass(i, ts)) > 0);
   if (resuming || arg("cleanup-stale", "") === "1" || process.env.SIM_GATE_KILL_STALE === "1") {
     killStaleWorkersForRunTs(ts);
   }
@@ -226,7 +241,7 @@ function sanityReportForCsv(csvPath) {
 }
 
 function finalize(ts) {
-  const batches = [0, 1, 2].map((i) => `STEP10-PHASE1-REPRO-R3-${i}-${ts}`);
+  const batches = [0, 1, 2].map((i) => batchIdForPass(i, ts));
   const csvPaths = batches.map((id) => path.join(RUNS, `${id}.csv`));
   if (batches.some((id) => !fs.existsSync(path.join(RUNS, `${id}.csv`)) || batchRowCount(id) < 150)) {
     console.error(JSON.stringify({ error: "incomplete_batches", batches }));
@@ -240,6 +255,8 @@ function finalize(ts) {
   }
   const report = {
     generated_at: new Date().toISOString(),
+    gate_version: GATE_VERSION,
+    harness_commit: process.env.GATE_HARNESS_PIN || require("./gate-harness-pin.cjs").gateHarnessPinEnv(),
     rids: REPRO_RIDS,
     batches,
     gate: "50 permitted rids x3 identical outcome+digest",

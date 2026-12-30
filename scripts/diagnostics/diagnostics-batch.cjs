@@ -162,6 +162,10 @@ function git(cmd) {
 }
 
 const { harnessCommit, harnessStamp } = require(path.join(ROOT, "scripts/harness-commit.cjs"));
+const {
+  requireGateHarnessPin,
+  assertRowHarnessCommit,
+} = require(path.join(ROOT, "scripts/diagnostics/gate-harness-pin.cjs"));
 
 function policyCommit() {
   const p = path.join(ROOT, "assets/sim-bot-policy.js");
@@ -824,6 +828,9 @@ function flushIncrementalBatchResult({
     attemptId,
     rulesIndexSha,
   });
+  if (args.measurementGate || process.env.SIM_MEASUREMENT_GATE === "1") {
+    assertRowHarnessCommit(csvRow.harness_commit, `incremental_rid${result.rid}`);
+  }
   appendRunRows(paths.csvPath, [csvRow]);
 
   const telemLine = JSON.stringify(
@@ -1006,6 +1013,9 @@ async function main() {
   const measurementGate = args.measurementGate
     || process.env.SIM_MEASUREMENT_GATE === "1"
     || process.env.SIM_MEASUREMENT_GATE === "true";
+  if (measurementGate && process.env.SIM_SUBPROCESS_CHILD !== "1") {
+    requireGateHarnessPin(ROOT);
+  }
   const subprocessPool = measurementGate
     && process.env.SIM_SUBPROCESS_CHILD !== "1"
     && process.env.SIM_SUBPROCESS_POOL !== "0";
@@ -1090,9 +1100,17 @@ async function main() {
     || makeBatchId(`batch-${args.baseline}`, makeAttemptId({ nonce: args.baseline }));
   const hStamp = harnessStamp();
   const harnessSha = harnessCommit();
+  if (measurementGate) {
+    assertRowHarnessCommit(harnessSha, "batch_harness_stamp");
+  }
   const policySha = policyCommit();
   const csvPathEarly = path.join(RUNS_DIR, `${batchId}.csv`);
   const { rids: completedRidsBefore, rows: completedRowsBefore } = readCompletedRidsFromCsv(csvPathEarly);
+  if (measurementGate && completedRowsBefore?.length) {
+    for (const row of completedRowsBefore) {
+      assertRowHarnessCommit(row.harness_commit, `resume_csv_rid${row.rid}`);
+    }
+  }
   const sidecarBefore = readBatchSidecar(csvPathEarly);
   const autoResumePartial = completedRidsBefore.size > 0
     && process.env.SIM_BATCH_AUTO_RESUME !== "0"

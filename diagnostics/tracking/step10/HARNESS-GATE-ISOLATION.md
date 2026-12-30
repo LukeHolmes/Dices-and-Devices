@@ -8,6 +8,17 @@ Replay gate compares **outcome + decision digest** across full rid windows. With
 
 Nondeterminism is **harness concurrency**, not gameplay RNG, `Date.now` in rules, or `Math.random` when `SIM_SEED_GAME=1` (split cosmetic vs game RNG in shim).
 
+## PIN worktree (Dec 2026)
+
+Measurement gates **must not** run from the editable dev checkout. Procedure:
+
+1. Freeze **PIN** on `cursor/seed-repro-rng-split-e19f` (rebase onto `main`, `npm run check:fast`, push).
+2. `git worktree add --detach /tmp/gate-<short-sha> <PIN>`.
+3. Run gates only via `scripts/diagnostics/run-gate-from-pin-worktree.sh <PIN> …` (sets `GATE_HARNESS_PIN`, `GATE_FROM_PIN_WORKTREE=1`).
+4. `diagnostics-batch.cjs` with `--measurement-gate` asserts each row `harness_commit === PIN` and refuses dirty worktrees.
+
+50×3 **v3** is **INVALID** (mixed harness across batches), not FAIL — see `phase1-repro-50x3-check-v3.json`. **v4** uses batch prefix `STEP10-PHASE1-REPRO-R4-*`.
+
 ## Policy
 
 | Context | Setting |
