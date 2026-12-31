@@ -441,3 +441,42 @@ test("#16 the shop introductory banner is in normal flow above the shop", async 
     for (const b of banners) for (const c of content) assert.equal(overlap(b, c), false, JSON.stringify({ b, c }));
   }, { shopTip: true });
 });
+
+test("#9 landscape sign, rolls indicator and pill tray are separate and readable", async () => {
+  for (const [w, h] of [[844, 390], [768, 360], [1024, 500]]) await use("play", ON, w, h, async p => {
+    const selector = S("play-alley") + " > div.top-5.font-marker";
+    const sign = (await get(p, selector))[0];
+    const alley = (await get(p, S("play-alley")))[0];
+    const rolls = (await get(p, S("play-rolls-pips")))[0];
+    const pill = (await get(p, S("play-pill-tray")))[0];
+    const roll = (await get(p, S("play-roll-btn")))[0];
+    assert.ok(sign && alley && rolls && pill && roll, w + "x" + h);
+    assert.equal(overlap(sign, rolls), false, JSON.stringify({ w, h, sign, rolls }));
+    assert.ok(sign.x >= alley.x && sign.right <= alley.right && sign.y >= alley.y && sign.bottom <= alley.bottom);
+    const text = await p.locator(selector).evaluate(el => {
+      const r = document.createRange(); r.selectNodeContents(el);
+      const b = r.getBoundingClientRect();
+      return { x: b.left, y: b.top, right: b.right, bottom: b.bottom };
+    });
+    assert.equal(overlap(text, rolls), false, JSON.stringify({ text, rolls }));
+    assert.ok(text.x >= sign.x - 1 && text.right <= sign.right + 1, JSON.stringify({ text, sign }));
+    assert.equal(overlap(pill, roll), false);
+    for (const d of await get(p, S("play-dice-lane") + " .bone-die-btn")) {
+      assert.equal(overlap(pill, d), false);
+      assert.equal(overlap(rolls, d), false);
+    }
+    const backgrounds = await p.evaluate(() => [
+      '[data-layout-key="play-pill-tray-row"]', '[data-layout-key="play-pill-tray"]'
+    ].map(q => getComputedStyle(document.querySelector(q)).backgroundColor));
+    for (const bg of backgrounds) assert.equal(bg, "rgb(7, 20, 27)");
+    const hit = await p.locator(S("play-pill-tray")).evaluate(el => {
+      const r = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+    });
+    assert.ok(hit);
+  });
+  await use("play", "", 844, 390, async p => {
+    assert.equal(await p.locator("#gb-layout-fixes-styles").count(), 0);
+    assert.equal(await p.locator(S("play-pill-tray-row")).evaluate(el => getComputedStyle(el).backgroundColor), "rgba(0, 0, 0, 0)");
+  });
+});
