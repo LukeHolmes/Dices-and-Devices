@@ -21175,6 +21175,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         const gbOmrSuppressRef = useRef(null);
         const gbOmrRestoredRef = useRef(false);
         const [gbOmrLocked, setGbOmrLocked] = useState(false);
+        const [gbOmrRestarting, setGbOmrRestarting] = useState(false);
         const [gbOmrEndedTick, setGbOmrEndedTick] = useState(0);
 
         const gbOmrReadStored = () => {
@@ -21372,6 +21373,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             }
             gbOmrArmGestureSuppress();
             gbOmrEndedRef.current = null;
+            setGbOmrRestarting(true);
             setBustActive(false);
             startRun();
         };
@@ -21396,6 +21398,10 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         const gbOmrPointerDown = () => {
             if (consumeNextClickRef.current) consumeNextClickRef.current = false;
         };
+
+        useEffect(() => {
+            if (gbOmrRestarting && phase !== 'RAP_SHEET' && phase !== 'VICTORY') setGbOmrRestarting(false);
+        }, [gbOmrRestarting, phase]);
 
         useEffect(() => {
             if (!gbOneMoreRunEnabled) return undefined;
@@ -28400,7 +28406,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     </div>
                 )}
 
-                {phase === 'RAP_SHEET' && !rapSheetRevealReady && (
+                {phase === 'RAP_SHEET' && !rapSheetRevealReady && !(gbOneMoreRunEnabled && gbOmrRestarting) && (
                     <button
                         type="button"
                         data-layout-key="rap-reveal-gate"
@@ -28419,7 +28425,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                         {rapSheetCanContinue ? 'TAP TO CONTINUE' : '…'}
                     </button>
                 )}
-                {phase === 'RAP_SHEET' && (
+                {phase === 'RAP_SHEET' && !(gbOneMoreRunEnabled && gbOmrRestarting) && (
                     <div data-layout-key="rap-sheet-screen" className="gb-screen rap-sheet-screen items-center justify-center z-[500] relative p-[var(--gb-pad)] pt-4 overflow-hidden">
                         <div data-layout-key="rap-sheet-backdrop" className={`rap-busted-backdrop${runStats.finalBoss === 'SELF FORFEIT' ? ' rap-busted-backdrop--flat' : ''}`} aria-hidden></div>
                         <div
@@ -28532,7 +28538,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     </div>
                 )}
 
-                {phase === 'VICTORY' && (
+                {phase === 'VICTORY' && !(gbOneMoreRunEnabled && gbOmrRestarting) && (
                     <div className="gb-screen items-center justify-center z-[500] relative p-[var(--gb-pad)]">
                         <div className="victory-escape-backdrop" aria-hidden></div>
                         <CashRain count={30} reducedMotion={reducedMotion} layerZ="z-[5] victory-cash-rain" billArt />
