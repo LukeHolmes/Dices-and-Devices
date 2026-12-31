@@ -5,7 +5,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
-const names = ["oneMoreRun", "goldDebrief", "goldGuidance", "goldReceipt", "goldShopMatch", "goldDiscovery", "goldIdentity", "goldProgress", "goldFlavour"];
+const names = ["oneMoreRun", "goldDebrief", "goldGuidance", "goldReceipt", "goldShopMatch", "goldDiscovery", "goldIdentity", "goldProgress", "goldFlavour", "goldLayoutFixes"];
 
 function extract(start, end) {
   const a = html.indexOf(start);
@@ -90,4 +90,8 @@ test("review build 3: every feature switch reads the gated helpers", () => {
     assert.ok(line.includes("gbG2Switch(") && line.includes("'" + name + "'"), binding);
   }
   assert.ok(html.includes("const gbGoldIdentityEnabled = gbGoldDiscoveryEnabled && typeof gbG2Switch === 'function' && gbG2Switch("));
+});
+
+test("review build 3: goldLayoutFixes reads the shared gated helper", () => {
+  assert.ok(html.includes("const enabled = gbG2Switch(window, 'goldLayoutFixes');"));
 });
