@@ -15834,6 +15834,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         '.gb-g4-entry-desc{color:#e5dfd1;line-height:1.3}',
         '.gb-g4-entry-labels{display:flex;flex-direction:column;gap:2px;margin-top:auto}',
         '@media (max-width:480px){.gb-g4-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.gb-g4-cabinet-title{font-size:28px}.gb-g4-art{height:56px}}',
+        '@media (max-width:480px){.gb-g4-entry-name{overflow-wrap:normal;word-break:keep-all;hyphens:none}.gb-g4-entry-labels>span{overflow-wrap:normal;word-break:keep-all;hyphens:none}}@media (max-width:260px){.gb-g4-grid{grid-template-columns:minmax(0,1fr)}}',
         '@media (max-width:480px),(max-height:520px){.gb-g4-cabinet-backdrop{padding:4px;align-items:flex-start}.gb-g4-cabinet{max-height:calc(100dvh - 8px);overflow-y:auto;-webkit-overflow-scrolling:touch}.gb-g4-cabinet-head{padding:6px 10px;gap:6px}.gb-g4-cabinet-kicker{font-size:11px}.gb-g4-cabinet-title{font-size:22px;margin:6px 0 0}.gb-g4-cabinet-back{min-height:36px;padding:4px 10px;font-size:12px}.gb-g4-tabs{padding:4px 10px;gap:4px}.gb-g4-tab{min-height:36px;padding:4px 8px;font-size:12px}.gb-g4-cabinet-body{overflow-y:visible;flex:0 0 auto;padding:8px 10px 12px}}',
         '@media (max-height:420px) and (orientation:landscape){.gb-g4-art{height:48px}.gb-g4-cabinet-title{font-size:24px}}',
         '@media (prefers-reduced-motion:reduce){.gb-g4-cabinet,.gb-g4-cabinet *{animation:none!important;transition:none!important}}'
@@ -16741,10 +16742,9 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                 aria-label="Close score sheet"
                             >
                                 <span className="mobile-score-sheet-grab" aria-hidden="true" />
-                                <span className="text-[10px] tracking-[0.2em] text-zinc-600">MATCHBOOK</span>
+                                <span className="text-[10px] tracking-[0.2em] text-zinc-600">MATCHBOOK{gbG2ReceiptOn && <span className="gb-g2-inline-label ml-2">· HAND VALUE</span>}</span>
                             </button>
                             {unlockHeader}
-                            {gbG2ReceiptOn && <div className="shrink-0 px-2 pt-1 text-center text-xs font-bold text-zinc-900">HAND VALUE</div>}
                             <div className="mobile-score-sheet-body min-h-0 flex-1 overflow-y-auto overscroll-contain p-2 pt-1">
                                 <PayoutSheetRows>{payoutRows}</PayoutSheetRows>
                             </div>
