@@ -21,16 +21,21 @@
     "at": "2026-12-31T21:31:22.063Z",
     "outcome": "BUST",
     "replay_digest": "b4be10a5c469e065b103448b024cf6f2ef3fb2fd30333babba586106b8c4eeed",
-    "mode": "SIM_SUBPROCESS_POOL=0 in-process"
+    "harness_mode": "in-process only — SIM_SUBPROCESS_POOL=0 (not subprocess-per-rid pool used for v4 gate batches)",
+    "note": "Subprocess-pool remeasure failed immediately (missing SIM_SUBPROCESS_RESULTS); authoritative retry was in-process."
   },
-  "stress_x20": {
-    "batch_id": "STEP10-STRESS-RID49-2026-12-30T1527",
-    "parallel": 6,
-    "trials": 20,
-    "timeouts": 0,
-    "digest_set": [
-      "b4be10a5c469e065b103448b024cf6f2ef3fb2fd30333babba586106b8c4eeed"
-    ]
+  "load_evidence": {
+    "role": "primary concurrent-load proof for this defect (subprocess pool, same class as v4 measurement gate)",
+    "stress_x20": {
+      "batch_id": "STEP10-STRESS-RID49-2026-12-30T1527",
+      "parallel": 6,
+      "trials": 20,
+      "timeouts": 0,
+      "digest_set": [
+        "b4be10a5c469e065b103448b024cf6f2ef3fb2fd30333babba586106b8c4eeed"
+      ],
+      "artifact": "diagnostics/tracking/step10/rid49-stress-x20-2026-12-30T1527.json"
+    }
   },
   "check_v4_status": "PASS",
   "check_v4_note": "phase1-repro-50x3-check-v4.json re-finalized with measurement_remediation block"
