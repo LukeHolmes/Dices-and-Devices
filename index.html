@@ -15388,6 +15388,428 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
     /* GB-G3-PURE-END */
 
     const gbGoldShopMatchEnabled = gbG2Switch(typeof window !== 'undefined' ? window : null, 'goldShopMatch');
+    /* GB-G4-PURE-START */
+    // GB1977 Gold G4 (P4/P5): discovery recognition, cosmetic records and FILE CABINET.
+    // Cosmetic only. Reads and writes just its own key, and only while goldDiscovery is on.
+    const GB_G4_BACKFILL_EXISTING = false; // pending Luke: records start from now; no backfill
+    const GB_G4_COUNT_COUNTER_STARTING_BLACK_BOOK = false; // pending Luke: Counter's starting Black Book is not a discovery
+    const GB_G4_BRASS_KNUCKLES_TEXT_FALLBACK = true; // pending Luke: Brass Knuckles uses the text fallback
+    const GB_G4_KEY = 'gutterbones1977:cosmetic:v1';
+    const GB_G4_TEST_KEY = 'gutterbones1977:cosmetic-test:v1';
+    const GB_G4_CHAINS = {
+        blood_ripple: 'Blood Ripple', ghost_echo: 'Ghost Echo', fuse_spark: 'Fuse Spark', wire_feed: 'Wire Feed',
+        build_tag_link: 'Build Link', engine_link: 'Engine Link', bookends_retrigger: 'Bookends Retrigger', crowbar_cascade: 'Crowbar Cascade'
+    };
+    const GB_G4_CHAIN_EFFECTS = {
+        blood_ripple: 'Blood 6 next to Blood 6 or Shiv adds mult.',
+        ghost_echo: 'Ghost next to an Echo face adds mult.',
+        fuse_spark: 'Fuse next to a modifier adds chips.',
+        wire_feed: 'Wirebag next to a cash face adds cash.',
+        build_tag_link: 'Matched multiplier hardware adds mult.',
+        engine_link: 'The Engine and modifier faces add mult.',
+        bookends_retrigger: 'The Bookends can retrigger faces when Slots 1 and 5 match.',
+        crowbar_cascade: 'The Crowbar can add chips when certain bones are destroyed.'
+    };
+    const GB_G4_BADGES = {
+        first_cut: 'First Cut', back_alley_regular: 'Back Alley Regular', seeing_double: 'Seeing Double',
+        blood_on_the_felt: 'Blood on the Felt', last_chance: 'Last Chance', bad_company: 'Bad Company', out_of_town: 'Out of Town'
+    };
+    const GB_G4_GROUPS = ['faces', 'hardware', 'chains', 'bosses'];
+    const GB_G4_EXCLUDE_FLAGS = ['tutorial', 'guided', 'simulation', 'testAccount', 'developer', 'demo'];
+    const gbG4Obj = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
+    const gbG4Empty = () => ({
+        version: 1, nextRun: 1, activeRun: null,
+        collections: { faces: {}, hardware: {}, chains: {}, bosses: {} },
+        badges: {}, shopRuns: [], trophy: null, processed: [], history: []
+    });
+    const gbG4Clone = (v) => JSON.parse(JSON.stringify(v));
+    const gbG4Entry = (v) => (gbG4Obj(v) ? { firstSettlementId: typeof v.firstSettlementId === 'string' ? v.firstSettlementId : null, round: typeof v.round === 'number' ? v.round : null, notice: typeof v.notice === 'string' ? v.notice : 'shown' } : { firstSettlementId: null, round: null, notice: 'shown' });
+    // Returns { data, legacy } or { bad: true }.
+    const gbG4Parse = (raw) => {
+        if (raw == null) return { data: gbG4Empty(), legacy: false };
+        let v;
+        try { v = JSON.parse(raw); } catch (_) { return { bad: true }; }
+        if (!gbG4Obj(v)) return { bad: true };
+        if (v.version === undefined || v.version === 0) {
+            if (!gbG4Obj(v.discoveries)) return { bad: true };
+            const d = gbG4Empty();
+            for (const g of GB_G4_GROUPS) {
+                const src = v.discoveries[g];
+                if (gbG4Obj(src)) for (const id of Object.keys(src)) if (id !== '__proto__') d.collections[g][id] = gbG4Entry(src[id]);
+            }
+            return { data: d, legacy: true };
+        }
+        if (v.version !== 1) return { bad: true };
+        const d = gbG4Empty();
+        if (v.collections !== undefined && !gbG4Obj(v.collections)) return { bad: true };
+        for (const g of GB_G4_GROUPS) {
+            const src = v.collections && v.collections[g];
+            if (src === undefined) continue;
+            if (!gbG4Obj(src)) return { bad: true };
+            for (const id of Object.keys(src)) if (id !== '__proto__') d.collections[g][id] = gbG4Entry(src[id]);
+        }
+        if (v.badges !== undefined && !gbG4Obj(v.badges)) return { bad: true };
+        if (gbG4Obj(v.badges)) for (const id of Object.keys(v.badges)) if (id !== '__proto__') d.badges[id] = v.badges[id];
+        if (v.nextRun !== undefined && !(typeof v.nextRun === 'number' && v.nextRun >= 1)) return { bad: true };
+        d.nextRun = v.nextRun || 1;
+        if (v.activeRun !== undefined && v.activeRun !== null && !gbG4Obj(v.activeRun)) return { bad: true };
+        d.activeRun = v.activeRun || null;
+        if (v.shopRuns !== undefined && !Array.isArray(v.shopRuns)) return { bad: true };
+        d.shopRuns = Array.isArray(v.shopRuns) ? v.shopRuns.filter((x) => typeof x === 'string').slice(-3) : [];
+        d.trophy = gbG4Obj(v.trophy) ? v.trophy : null;
+        if (v.processed !== undefined && !Array.isArray(v.processed)) return { bad: true };
+        d.processed = Array.isArray(v.processed) ? v.processed.filter((x) => typeof x === 'string').slice(-100) : [];
+        if (v.history !== undefined && !Array.isArray(v.history)) return { bad: true };
+        d.history = Array.isArray(v.history) ? v.history.filter(gbG4Obj).slice(-100) : [];
+        return { data: d, legacy: false };
+    };
+    const gbG4Merge = (disk, mem) => {
+        const out = gbG4Clone(disk);
+        for (const g of GB_G4_GROUPS) {
+            for (const id of Object.keys(mem.collections[g])) {
+                if (!Object.prototype.hasOwnProperty.call(out.collections[g], id)) out.collections[g][id] = mem.collections[g][id];
+            }
+        }
+        for (const id of Object.keys(mem.badges)) if (!Object.prototype.hasOwnProperty.call(out.badges, id)) out.badges[id] = mem.badges[id];
+        out.nextRun = Math.max(disk.nextRun || 1, mem.nextRun || 1);
+        if (mem.activeRun) out.activeRun = mem.activeRun;
+        else if (mem.activeRun === null && mem.closedActive) out.activeRun = disk.activeRun && mem.closedIds && mem.closedIds.includes(disk.activeRun.id) ? { ...disk.activeRun, closed: true } : disk.activeRun;
+        for (const r of mem.shopRuns) if (!out.shopRuns.includes(r)) out.shopRuns.push(r);
+        out.shopRuns = out.shopRuns.slice(-3);
+        if (!out.trophy && mem.trophy) out.trophy = mem.trophy;
+        for (const p of mem.processed) if (!out.processed.includes(p)) out.processed.push(p);
+        out.processed = out.processed.slice(-100);
+        const seen = new Set(out.history.map((h) => JSON.stringify([h.discoveryId, h.settlementId])));
+        for (const h of mem.history) {
+            const k = JSON.stringify([h.discoveryId, h.settlementId]);
+            if (!seen.has(k)) { seen.add(k); out.history.push(h); }
+        }
+        out.history = out.history.slice(-100);
+        return out;
+    };
+    const gbG4CreateStore = (options = {}) => {
+        const enabled = options.enabled === true;
+        const getStorage = typeof options.storage === 'function' ? options.storage : () => null;
+        const context = options.context || {};
+        const testProfile = options.testProfile === true;
+        const simulation = () => context.simulation === true || (typeof context.isSimulation === 'function' && context.isSimulation());
+        const qa = () => (testProfile || context.qa === true) && !simulation();
+        const key = () => (qa() ? GB_G4_TEST_KEY : GB_G4_KEY);
+        const contextExcluded = () => simulation() || GB_G4_EXCLUDE_FLAGS.some((f) => context[f] === true) || (context.fixture === true && !qa());
+        let mem = null;
+        let loaded = false;
+        let degraded = false;
+        let writesStopped = false;
+        let legacyPending = false;
+        let dirty = false;
+        let queue = [];
+        let excludedRun = false;
+        let session = { discoveries: [], badges: [], runId: null };
+        let eligible = false;
+        let lifecycleDirty = false;
+        const storage = () => { try { return getStorage(); } catch (_) { return null; } };
+        const load = () => {
+            if (loaded) return;
+            loaded = true;
+            const s = storage();
+            if (!s) { degraded = true; mem = gbG4Empty(); return; }
+            let raw;
+            try { raw = s.getItem(key()); } catch (_) { degraded = true; mem = gbG4Empty(); return; }
+            const p = gbG4Parse(raw);
+            if (p.bad) { degraded = true; mem = gbG4Empty(); return; }
+            mem = p.data;
+            legacyPending = p.legacy;
+        };
+        const active = () => enabled && !contextExcluded();
+        const newRun = (personaId, excluded) => {
+            const n = mem.nextRun || 1;
+            mem.nextRun = n + 1;
+            mem.activeRun = { id: 'cr-' + n, personaId: personaId || null, closed: false, actions: 0, excluded: !!excluded };
+            dirty = true;
+        };
+        const ensureRun = (personaId) => {
+            if (!mem.activeRun || mem.activeRun.closed) newRun(personaId, false);
+        };
+        const runId = () => (mem.activeRun ? mem.activeRun.id : 'cr-0');
+        const totalEntries = () => GB_G4_GROUPS.reduce((n, g) => n + Object.keys(mem.collections[g]).length, 0);
+        const discover = (group, id, sid, round, out) => {
+            if (typeof id !== 'string' || !id || id === '__proto__' || id === 'constructor') return;
+            const col = mem.collections[group];
+            if (Object.prototype.hasOwnProperty.call(col, id)) return;
+            if (totalEntries() >= 500) return;
+            col[id] = { firstSettlementId: sid, round: typeof round === 'number' ? round : null, notice: 'shown' };
+            const did = ({ faces: 'face', hardware: 'hardware', chains: 'chain', bosses: 'boss' })[group] + ':' + id;
+            mem.history.push({ runId: runId(), settlementId: sid, discoveryId: did, notice: 'shown' });
+            out.discoveries.push(did);
+            dirty = true;
+        };
+        const badge = (id, sid, out) => {
+            if (!Object.prototype.hasOwnProperty.call(GB_G4_BADGES, id)) return;
+            if (Object.prototype.hasOwnProperty.call(mem.badges, id)) return;
+            mem.badges[id] = { firstSettlementId: sid, runId: runId() };
+            out.badges.push(id);
+            dirty = true;
+        };
+        const apply = (e, out) => {
+            if (!gbG4Obj(e) || e.committed !== true || e.preview === true) return;
+            const sid = typeof e.settlementId === 'string' ? e.settlementId : '';
+            if (!sid) return;
+            if (mem.activeRun && mem.activeRun.excluded) return;
+            ensureRun(e.personaId);
+            if (mem.processed.includes(sid)) return;
+            eligible = true;
+            mem.processed.push(sid);
+            mem.processed = mem.processed.slice(-100);
+            dirty = true;
+            if (e.kind === 'hand') {
+                if (e.valid !== true) return;
+                const evs = Array.isArray(e.synergyEvents) ? e.synergyEvents : [];
+                const ids = [];
+                for (const ev of evs) {
+                    const id = ev && (typeof ev.id === 'string' ? ev.id : (ev.source && ev.source.chainId));
+                    if (typeof id === 'string' && Object.prototype.hasOwnProperty.call(GB_G4_CHAINS, id) && !ids.includes(id)) ids.push(id);
+                }
+                for (const id of ids) {
+                    discover('chains', id, sid, e.round, out);
+                    if (id === 'ghost_echo') badge('seeing_double', sid, out);
+                    if (id === 'blood_ripple') badge('blood_on_the_felt', sid, out);
+                }
+            } else if (e.kind === 'carve') {
+                discover('faces', e.itemId, sid, e.round, out);
+                badge('first_cut', sid, out);
+                if (mem.activeRun) mem.activeRun.actions = (mem.activeRun.actions || 0) + 1;
+            } else if (e.kind === 'purchase') {
+                if (e.hardware === true) discover('hardware', e.itemId, sid, e.round, out);
+                const r = runId();
+                if (!mem.shopRuns.includes(r)) { mem.shopRuns.push(r); mem.shopRuns = mem.shopRuns.slice(-3); }
+                if (mem.shopRuns.length >= 3) badge('back_alley_regular', sid, out);
+                if (mem.activeRun) mem.activeRun.actions = (mem.activeRun.actions || 0) + 1;
+            } else if (e.kind === 'clear') {
+                if (e.cleared !== true) return;
+                if (typeof e.bossId === 'string' && e.bossId) {
+                    discover('bosses', e.bossId, sid, e.round, out);
+                    badge('bad_company', sid, out);
+                }
+                if (e.handsAfterPlay === 0) badge('last_chance', sid, out);
+            } else if (e.kind === 'end') {
+                if (e.outcome === 'victory' && (e.round === undefined || e.round >= 10)) {
+                    badge('out_of_town', sid, out);
+                    if (!mem.trophy) { mem.trophy = { runId: runId(), settlementId: sid }; dirty = true; }
+                }
+                if (mem.activeRun) mem.activeRun = { ...mem.activeRun, closed: true };
+            }
+        };
+        const api = {
+            start(o = {}) {
+                if (!enabled) return;
+                load();
+                excludedRun = false;
+                session = { discoveries: [], badges: [], runId: null };
+                newRun(o.personaId, !!o.excluded);
+                lifecycleDirty = true;
+                if (GB_G4_COUNT_COUNTER_STARTING_BLACK_BOOK && o.personaId === 'CARD_COUNTER' && Array.isArray(o.startingHardware) && o.startingHardware.includes('BLACK_BOOK')) {
+                    queue.push({ kind: 'purchase', settlementId: mem.activeRun.id + ':start', committed: true, itemId: 'BLACK_BOOK', hardware: true });
+                }
+                if (GB_G4_BACKFILL_EXISTING && o.existing) {
+                    for (const id of o.existing.faces || []) queue.push({ kind: 'carve', settlementId: mem.activeRun.id + ':backfill:face:' + id, committed: true, itemId: id, silent: true });
+                    for (const id of o.existing.hardware || []) queue.push({ kind: 'purchase', settlementId: mem.activeRun.id + ':backfill:hw:' + id, committed: true, itemId: id, hardware: true, silent: true });
+                }
+            },
+            resume(o = {}) {
+                if (!enabled) return;
+                load();
+                const a = mem.activeRun;
+                if (a && !a.closed && (!o.personaId || !a.personaId || a.personaId === o.personaId)) return;
+                newRun(o.personaId, false);
+            },
+            exclude() {
+                if (!enabled) return;
+                load();
+                excludedRun = true;
+                if (mem.activeRun) mem.activeRun = { ...mem.activeRun, excluded: true };
+            },
+            nextActionId(tag) {
+                if (!enabled) return null;
+                load();
+                ensureRun();
+                const n = (mem.activeRun.actions || 0) + 1;
+                return mem.activeRun.id + ':action:' + n + (tag ? ':' + tag : '');
+            },
+            currentRunId() {
+                if (!enabled) return null;
+                load();
+                return mem.activeRun ? mem.activeRun.id : null;
+            },
+            record(e) {
+                if (!enabled) return;
+                queue.push(e);
+            },
+            flush() {
+                if (!enabled) return { newDiscoveries: [], newBadges: [], degraded: false };
+                load();
+                const pending = queue;
+                queue = [];
+                const out = { discoveries: [], badges: [] };
+                eligible = false;
+                if (active() && !excludedRun) {
+                    for (const e of pending) {
+                        if (e && e.silent) {
+                            const before = out.discoveries.length;
+                            apply(e, out);
+                            out.discoveries.length = before;
+                            continue;
+                        }
+                        apply(e, out);
+                    }
+                }
+                let wrote = false;
+                if (active() && !excludedRun && (eligible || lifecycleDirty) && !degraded && !writesStopped && (dirty || legacyPending)) {
+                    const s = storage();
+                    if (!s) { degraded = true; }
+                    else {
+                        let raw;
+                        let ok = true;
+                        try { raw = s.getItem(key()); } catch (_) { degraded = true; ok = false; }
+                        if (ok && !eligible && raw == null) { lifecycleDirty = false; ok = false; }
+                        if (ok) {
+                            const p = gbG4Parse(raw);
+                            if (p.bad) { degraded = true; ok = false; }
+                            else {
+                                const merged = gbG4Merge(p.data, mem);
+                                // Keep this session's active run authoritative.
+                                if (mem.activeRun) merged.activeRun = mem.activeRun;
+                                merged.nextRun = Math.max(merged.nextRun, mem.nextRun);
+                                const text = JSON.stringify(merged);
+                                if (raw !== text) {
+                                    try { s.setItem(key(), text); wrote = true; } catch (_) { degraded = true; writesStopped = true; ok = false; }
+                                }
+                                if (ok) { mem = merged; legacyPending = false; dirty = false; lifecycleDirty = false; }
+                            }
+                        }
+                    }
+                }
+                const res = { newDiscoveries: [], newBadges: [], degraded };
+                if (!degraded && active() && !excludedRun) {
+                    res.newDiscoveries = out.discoveries;
+                    res.newBadges = out.badges;
+                }
+                for (const d of out.discoveries) if (!session.discoveries.includes(d)) session.discoveries.push(d);
+                for (const b of out.badges) if (!session.badges.includes(b)) session.badges.push(b);
+                res.sessionDiscoveries = out.discoveries;
+                res.sessionBadges = out.badges;
+                res.wrote = wrote;
+                return res;
+            },
+            read() {
+                if (!enabled) return gbG4Empty();
+                load();
+                return mem;
+            },
+            status() {
+                if (!enabled) return { degraded: false, enabled: false };
+                load();
+                return { degraded, enabled: true, excluded: !active() || excludedRun };
+            },
+            sessionRecords() {
+                return { discoveries: session.discoveries.slice(), badges: session.badges.slice(), runId: mem && mem.activeRun ? mem.activeRun.id : null };
+            },
+            reset() {
+                if (!enabled) return;
+                const s = storage();
+                if (s) { try { s.removeItem(key()); } catch (_) {} }
+                mem = gbG4Empty(); loaded = true; queue = []; dirty = false; legacyPending = false;
+            }
+        };
+        return api;
+    };
+    const gbG4Notice = (discoveries, opts = {}) => {
+        if (!Array.isArray(discoveries) || opts.busy || opts.degraded) return null;
+        const chains = discoveries.filter((d) => typeof d === 'string' && d.startsWith('chain:') && Object.prototype.hasOwnProperty.call(GB_G4_CHAINS, d.slice(6)));
+        if (!chains.length) return null;
+        const links = typeof opts.links === 'number' ? opts.links : chains.length;
+        let text = 'New connection · ' + GB_G4_CHAINS[chains[0].slice(6)] + ' · ' + links + ' LINK' + (links === 1 ? '' : 'S');
+        if (chains.length > 1) text += ' · +' + (chains.length - 1) + ' more';
+        return text;
+    };
+    const gbG4Collection = (data, opts = {}) => {
+        const tab = opts.tab || 'faces';
+        const group = GB_G4_GROUPS.includes(tab) ? tab : 'faces';
+        const d = data && gbG4Obj(data.collections) ? data : gbG4Empty();
+        const found = gbG4Obj(d.collections[group]) ? d.collections[group] : {};
+        const catalog = [];
+        for (const c of Array.isArray(opts.catalog) ? opts.catalog : []) {
+            if (!c || typeof c.id !== 'string' || c.debug || c.retired) continue;
+            if (catalog.some((x) => x.id === c.id)) continue;
+            catalog.push(c);
+        }
+        const meta = opts.meta || {};
+        const run = opts.run || null;
+        const unlockedIds = group === 'faces' ? meta.unlockedFaceIds : group === 'hardware' ? meta.unlockedHardwareIds : null;
+        const entries = catalog.map((c) => {
+            const discovered = Object.prototype.hasOwnProperty.call(found, c.id);
+            const e = { id: c.id, discovered, hidden: !discovered };
+            if (Array.isArray(unlockedIds)) e.unlocked = unlockedIds.includes(c.id);
+            if (group === 'faces' || group === 'hardware') {
+                if (!run) e.owned = null;
+                else if (group === 'hardware') e.owned = (Array.isArray(run.inventory) ? run.inventory : []).some((x) => x && (x.id === c.id || x === c.id));
+                else e.owned = (Array.isArray(run.dice) ? run.dice : []).some((die) => die && Array.isArray(die.faces) && die.faces.some((f) => f && f.id === c.id));
+                if (group === 'faces' && run) e.ownedCount = (Array.isArray(run.dice) ? run.dice : []).reduce((n, die) => n + (die && Array.isArray(die.faces) ? die.faces.filter((f) => f && f.id === c.id).length : 0), 0);
+                if (group === 'hardware' && run) e.ownedCount = (Array.isArray(run.inventory) ? run.inventory : []).filter((x) => x && (x.id === c.id || x === c.id)).length;
+            }
+            if (!discovered) { e.name = null; e.art = null; e.desc = null; return e; }
+            e.name = c.name || c.label || c.id;
+            e.desc = c.desc || null;
+            e.art = c.art || null;
+            if (c.id === 'BRASS_KNUCKLES' && GB_G4_BRASS_KNUCKLES_TEXT_FALLBACK) { e.art = null; e.textFallback = true; }
+            return e;
+        });
+        return { entries, discovered: entries.filter((e) => e.discovered).length, total: entries.length };
+    };
+    const gbG4Identity = (snapshot, buildUi) => {
+        if (!snapshot || !buildUi || snapshot.confirmed !== true || snapshot.ambiguous) return null;
+        if (!(typeof snapshot.confidence === 'number' && snapshot.confidence >= 0.72)) return null;
+        if (!snapshot.support || !snapshot.primaryBuild || snapshot.primaryBuild === 'UNKNOWN') return null;
+        const ui = buildUi[snapshot.primaryBuild];
+        if (!ui || !ui.label) return null;
+        return ui.label + ' · ' + snapshot.support;
+    };
+    /* GB-G4-PURE-END */
+    const GB_G4_CSS = [
+        '#root-gutterbones .synergy-chain-banner.gb-g4-discovery{font-family:"Courier Prime","Courier New",monospace;font-size:14px;font-weight:700;letter-spacing:.02em;max-width:calc(100vw - 32px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box;transform:translateX(-50%)!important}',
+        '#root-gutterbones .gb-app-shell:has(.synergy-chain-banner.gb-g4-discovery){z-index:400}',
+        '.gb-g4-cabinet-open{font-family:Anton,"Arial Narrow",sans-serif;font-size:18px;letter-spacing:.06em;min-height:44px;padding:6px 16px;border:2px solid #d6b85c;background:#171411;color:#f3d77e;cursor:pointer;align-self:center}',
+        '.gb-g4-cabinet-open:focus-visible,.gb-g4-cabinet button:focus-visible,.gb-g4-cabinet [tabindex="-1"]:focus{outline:3px solid #f3d77e;outline-offset:2px}',
+        
+        '@media (max-width:767px){.gb-g4-cabinet-open--header{align-self:stretch;width:100%;order:3}}',
+        '.gb-g4-cabinet-backdrop{position:fixed;inset:0;z-index:100050;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}',
+        '.gb-g4-cabinet{box-sizing:border-box;width:min(1040px,100%);max-height:calc(100dvh - 24px);display:flex;flex-direction:column;background:#1b1712;color:#f5ecd6;border:3px solid #d6b85c;box-shadow:10px 16px 30px #000;font-family:"Courier Prime","Courier New",monospace;font-size:14px}',
+        '.gb-g4-cabinet-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-bottom:2px solid #d6b85c;flex-wrap:wrap}',
+        '.gb-g4-cabinet-kicker{font-family:"Libre Baskerville",Georgia,serif;font-size:14px;letter-spacing:.12em;color:#d6b85c}',
+        '.gb-g4-cabinet-title{font-family:Anton,"Arial Narrow",sans-serif;font-size:34px;margin:0;letter-spacing:.04em;color:#f5ecd6}',
+        '.gb-g4-cabinet-back{font:700 14px "Courier Prime","Courier New",monospace;min-height:44px;padding:6px 14px;border:2px solid #d6b85c;background:#2a241c;color:#f5ecd6;cursor:pointer}',
+        '.gb-g4-trophy{display:flex;align-items:center;gap:10px;padding:6px 14px;font-weight:700;letter-spacing:.1em;color:#f3d77e}',
+        '.gb-g4-trophy img{height:44px;width:auto}',
+        '.gb-g4-tabs{display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px;border-bottom:1px solid #6b5a33}',
+        '.gb-g4-tab{font:700 14px "Courier Prime","Courier New",monospace;min-height:44px;padding:6px 12px;border:2px solid #6b5a33;background:#221d17;color:#e5dfd1;cursor:pointer}',
+        '.gb-g4-tab[aria-selected="true"]{border-color:#f3d77e;background:#3a3022;color:#fff4d6}',
+        '.gb-g4-cabinet-body{overflow-y:auto;padding:10px 14px 14px;min-height:0}',
+        '.gb-g4-count{font-weight:700;margin-bottom:6px}',
+        '.gb-g4-empty,.gb-g4-note{margin:4px 0 8px;color:#e5dfd1}',
+        '.gb-g4-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}',
+        '.gb-g4-entry{box-sizing:border-box;border:2px solid #6b5a33;background:#221d17;padding:8px;display:flex;flex-direction:column;gap:4px;min-width:0}',
+        '.gb-g4-entry--hidden{border-style:dashed;border-color:#8a7a55}',
+        '.gb-g4-art{height:72px;display:flex;align-items:center;justify-content:center;background:#120f0c;overflow:hidden}',
+        '.gb-g4-art img{max-height:68px;max-width:100%;object-fit:contain}',
+        '.gb-g4-art--failed::after{content:"Art unavailable";font-size:14px;color:#e5dfd1}',
+        '.gb-g4-art-text{font-weight:700;text-align:center;padding:4px}',
+        '.gb-g4-silhouette{display:block;width:48px;height:56px;border-radius:40% 40% 30% 30%;background:#3a342b;border:2px dashed #8a7a55}',
+        '.gb-g4-entry-name{font-weight:700;overflow-wrap:anywhere}',
+        '.gb-g4-entry-desc{color:#e5dfd1;line-height:1.3}',
+        '.gb-g4-entry-labels{display:flex;flex-direction:column;gap:2px;margin-top:auto}',
+        '@media (max-width:480px){.gb-g4-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.gb-g4-cabinet-title{font-size:28px}.gb-g4-art{height:56px}}',
+        '@media (max-height:420px) and (orientation:landscape){.gb-g4-art{height:48px}.gb-g4-cabinet-title{font-size:24px}}',
+        '@media (prefers-reduced-motion:reduce){.gb-g4-cabinet,.gb-g4-cabinet *{animation:none!important;transition:none!important}}'
+    ].join('\n');
     const gbG3Css = [
         '#root-gutterbones .gb-g3-card{box-sizing:border-box;display:block;margin-top:4px;padding:3px 5px;border-left:2px solid #d6b85c;background:#171411;color:#f5ecd6;font:12px/1.3 "Courier Prime","Courier New",monospace;letter-spacing:normal;text-align:left;white-space:normal;word-break:normal;overflow-wrap:break-word;pointer-events:none}',
         '#root-gutterbones .gb-g3-detail{box-sizing:border-box;margin-top:6px;padding:4px 6px;border-left:2px solid #d6b85c;background:#171411;color:#f5ecd6;font:12px/1.35 "Courier Prime","Courier New",monospace;text-align:left;white-space:normal;overflow-wrap:break-word;pointer-events:none}'
@@ -20415,6 +20837,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         };
 
         const resetAllSaveData = () => {
+            if (typeof gbGoldDiscoveryEnabled !== 'undefined' && gbGoldDiscoveryEnabled) { try { const k = (new URLSearchParams(window.location.search).get('layoutAudit') === '1' && window.__GB_G4_TEST_PROFILE__ === true) ? GB_G4_TEST_KEY : GB_G4_KEY; window.localStorage.removeItem(k); } catch (_) {} }
             try {
                 window.localStorage?.removeItem(STORAGE_KEYS.meta);
                 window.localStorage?.removeItem(STORAGE_KEYS.run);
@@ -21115,6 +21538,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             if (typeof gbOmrNoteResume === 'function') gbOmrNoteResume(saved);
             if (saved && typeof gbGoldResume === 'function') gbGoldResume(saved);
             if (saved && typeof gbG2Reset === 'function') gbG2Reset();
+            if (saved && typeof gbG4Resume === 'function') gbG4Resume(saved);
             if (!saved) return;
             if (saved.tutorialActive) {
                 clearSavedRun();
@@ -21695,6 +22119,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 window.gutterbonesTrack(daily ? 'daily_start' : 'run_start');
             }
             setDailyRunActive(!!daily);
+            if (typeof gbG4Start === 'function') gbG4Start({ personaId: p.id, startingHardware: p.id === 'CARD_COUNTER' && !tutorial ? ['BLACK_BOOK'] : [], excluded: !!(tutorial || guidedHand) });
             modifierFlagsRef.current = { sacrificeUsed: false, shopInterestRound: null };
             sacrificePlayPenaltyRef.current = 0;
             sacrificeBonusRef.current = 0;
@@ -22362,13 +22787,298 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             };
         }, [gbGoldEnabled, gbGoldScreen]);
 
+
+        // GB1977 Gold G4 — discovery recognition, cosmetic records and FILE CABINET. ?goldDiscovery=1, OFF by default.
+        const gbGoldDiscoveryEnabled = typeof gbG2Switch === 'function' && gbG2Switch(typeof window !== 'undefined' ? window : null, 'goldDiscovery');
+        const gbGoldIdentityEnabled = gbGoldDiscoveryEnabled && typeof gbG2Switch === 'function' && gbG2Switch(typeof window !== 'undefined' ? window : null, 'goldIdentity');
+        const gbGoldProgressEnabled = typeof gbG2Switch === 'function' && gbG2Switch(typeof window !== 'undefined' ? window : null, 'goldProgress');
+        const gbG4StoreRef = useRef(null);
+        const gbG4CtxRef = useRef({});
+        const [gbG4Tick, setGbG4Tick] = useState(0);
+        const [gbG4NoticeState, setGbG4NoticeState] = useState(null);
+        const [gbG4RunRecords, setGbG4RunRecords] = useState([]);
+        const [gbG4CabinetOpen, setGbG4CabinetOpen] = useState(false);
+        const [gbG4CabinetTab, setGbG4CabinetTab] = useState('faces');
+        const gbG4CabinetReturnRef = useRef(null);
+        const gbG4LastHandRef = useRef(null);
+        const gbG4Safe = (fn) => {
+            if (!gbGoldDiscoveryEnabled) return undefined;
+            try { return fn(); } catch (_) { return undefined; }
+        };
+        const gbG4RefreshContext = () => {
+            const c = gbG4CtxRef.current;
+            const w = typeof window !== 'undefined' ? window : null;
+            let params = null;
+            try { params = w ? new URLSearchParams(w.location.search) : null; } catch (_) {}
+            const host = w ? w.location.hostname : '';
+            const local = host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '';
+            const layoutAudit = !!params && params.get('layoutAudit') === '1';
+            const qa = layoutAudit && local && !!w && w.__GB_G4_TEST_PROFILE__ === true;
+            c.tutorial = typeof tutorialActiveRef !== 'undefined' && !!tutorialActiveRef.current;
+            c.guided = typeof guidedFirstHandRef !== 'undefined' && !!guidedFirstHandRef.current;
+            c.simulation = !!w && (!!w.__GB_SIM_TELEM__ || !!(w.GutterbonesBalanceObserver && w.GutterbonesBalanceObserver.active) || !!(w.GutterbonesSimLinkObserver && typeof w.GutterbonesSimLinkObserver.getObs === 'function' && w.GutterbonesSimLinkObserver.getObs()));
+            c.fixture = (layoutAudit && !qa) || (!!params && params.get('e2e') === '1') || (typeof e2ePendingDiceRef !== 'undefined' && !!e2ePendingDiceRef.current);
+            c.qa = qa;
+            return c;
+        };
+        const gbG4Store = () => {
+            if (!gbGoldDiscoveryEnabled) return null;
+            if (!gbG4StoreRef.current) {
+                const c = gbG4RefreshContext();
+                gbG4StoreRef.current = gbG4CreateStore({
+                    enabled: true,
+                    storage: () => window.localStorage,
+                    context: c,
+                    testProfile: false
+                });
+                gbG4StoreRef.current.__qaSync = () => {};
+            }
+            gbG4RefreshContext();
+            return gbG4StoreRef.current;
+        };
+        const gbG4Bump = () => setGbG4Tick((t) => t + 1);
+        const gbG4Start = (o) => gbG4Safe(() => {
+            const st = gbG4Store();
+            if (!st) return;
+            st.start(o);
+            setGbG4NoticeState(null);
+            setGbG4RunRecords([]);
+            gbG4Bump();
+        });
+        const gbG4Resume = (saved) => gbG4Safe(() => {
+            const st = gbG4Store();
+            if (!st) return;
+            st.resume({ personaId: saved && saved.personaId });
+            setGbG4NoticeState(null);
+        });
+        const gbG4Exclude = () => gbG4Safe(() => { const st = gbG4Store(); if (st) st.exclude(); });
+        const gbG4Record = (e) => gbG4Safe(() => {
+            const st = gbG4Store();
+            if (!st) return;
+            st.record(e);
+            gbG4Bump();
+        });
+        const gbG4RunId = () => { const st = gbG4Store(); return st && st.currentRunId ? (st.currentRunId() || 'cr-0') : 'cr-0'; };
+        const gbG4ActionId = () => { const st = gbG4Store(); return st && st.nextActionId ? st.nextActionId() : null; };
+        useEffect(() => {
+            if (!gbGoldDiscoveryEnabled || !gbG4StoreRef.current) return;
+            const st = gbG4StoreRef.current;
+            let out;
+            try { out = st.flush(); } catch (_) { return; }
+            if (!out) return;
+            const nd = out.newDiscoveries || [];
+            const nb = out.newBadges || [];
+            if (nd.length || nb.length) {
+                const add = [...nb.map((b) => 'Cosmetic badge · ' + (GB_G4_BADGES[b] || b)), ...nd.map((d) => 'New connection · ' + gbG4DiscoveryName(d))];
+                setGbG4RunRecords((prev) => [...prev, ...add.filter((x) => !prev.includes(x))]);
+            }
+            const chains = nd.filter((d) => d.startsWith('chain:'));
+            const last = gbG4LastHandRef.current;
+            if (chains.length && last && !out.degraded) {
+                const text = gbG4Notice(chains, { links: last.links });
+                if (text) setGbG4NoticeState({ text, at: gbG4Tick });
+            }
+            gbG4LastHandRef.current = null;
+        }, [gbG4Tick]);
+        const gbG4DiscoveryName = (d) => {
+            const [g, id] = String(d).split(':');
+            try {
+                if (g === 'chain') return GB_G4_CHAINS[id] || id;
+                if (g === 'face') return (FACE_DATABASE[id] && FACE_DATABASE[id].label) || id;
+                if (g === 'hardware') return (DEVISES[id] && DEVISES[id].name) || id;
+                if (g === 'boss') return (BOSSES[id] && BOSSES[id].name) || id;
+            } catch (_) {}
+            return id || d;
+        };
+        const gbG4BannerBusy = () => {
+            try {
+                if (phase !== 'PLAY') return true;
+                if (roundClearCardActive || bustActive) return true;
+                if (openingSniffBanner && !gbG2Consolidate) return true;
+                if (typeof tutorialActiveRef !== 'undefined' && tutorialActiveRef.current) return true;
+                if (typeof guidedFirstHandRef !== 'undefined' && guidedFirstHandRef.current) return true;
+                if (scoreResolution && !scoreBreakdown) return true;
+                return false;
+            } catch (_) { return true; }
+        };
+        const gbG4RawJson = (k) => {
+            try { const raw = window.localStorage.getItem(k); return raw ? JSON.parse(raw) : null; } catch (_) { return null; }
+        };
+        const gbG4CabinetData = () => {
+            const st = gbG4Store();
+            if (!st) return { data: null, degraded: true };
+            let data = null;
+            try { data = st.read(); } catch (_) {}
+            const status = st.status ? st.status() : { degraded: false };
+            return { data, degraded: !!status.degraded };
+        };
+        const gbG4StripLimit = () => {
+            try {
+                const w = window.innerWidth, h = window.innerHeight;
+                if (w <= 360 || (w > h && h <= 420)) return 2;
+            } catch (_) {}
+            return 3;
+        };
+        const gbG4StripEntries = () => {
+            if (!gbGoldDiscoveryEnabled || !gbG4RunRecords.length) return [];
+            const lim = gbG4StripLimit();
+            const out = gbG4RunRecords.slice(0, lim);
+            if (gbG4RunRecords.length > lim) out.push('+' + (gbG4RunRecords.length - lim) + ' more cosmetic records');
+            return out;
+        };
+        const gbG4Catalog = (tab) => {
+            try {
+                if (tab === 'faces') return Object.values(FACE_DATABASE).map((f) => ({ id: f.id, name: f.label, desc: null, art: FACE_SYMBOL_ART[f.id] || null }));
+                if (tab === 'hardware') return Object.values(DEVISES).map((d) => ({ id: d.id, name: d.name, desc: d.desc || null, art: (ITEM_ART.hardware && ITEM_ART.hardware[d.id]) || null }));
+                if (tab === 'chains') return Object.keys(GB_G4_CHAINS).map((id) => ({ id, name: GB_G4_CHAINS[id], desc: GB_G4_CHAIN_EFFECTS[id] || null, art: null }));
+                if (tab === 'bosses') return Object.values(BOSSES).map((b) => ({ id: b.id, name: b.name, desc: b.desc || null, art: (PORTRAIT_ART.bosses && PORTRAIT_ART.bosses[b.id]) || b.portraitSrc || null }));
+            } catch (_) {}
+            return [];
+        };
+        const gbG4OpenCabinet = (e) => {
+            gbG4CabinetReturnRef.current = { el: e && e.currentTarget ? e.currentTarget : document.activeElement, scroll: (() => { try { const b = document.querySelector('[data-layout-key="safehouse-card"] .gb-modal-body'); return b ? b.scrollTop : 0; } catch (_) { return 0; } })() };
+            setGbG4CabinetTab('faces');
+            setGbG4CabinetOpen(true);
+        };
+        const gbG4CloseCabinet = () => {
+            setGbG4CabinetOpen(false);
+            const ret = gbG4CabinetReturnRef.current;
+            const restore = () => {
+                try {
+                    const el = document.querySelector('[data-layout-key="gold-cabinet-open"]') || (ret && ret.el);
+                    if (el && el.focus) el.focus();
+                    const b = document.querySelector('[data-layout-key="safehouse-card"] .gb-modal-body');
+                    if (b && ret) b.scrollTop = ret.scroll;
+                } catch (_) {}
+            };
+            restore();
+            if (typeof requestAnimationFrame === 'function') requestAnimationFrame(() => { restore(); requestAnimationFrame(restore); });
+        };
+        useEffect(() => {
+            if (!gbGoldDiscoveryEnabled || !gbG4CabinetOpen) return undefined;
+            const tabs = ['faces', 'hardware', 'chains', 'bosses'];
+            const onKey = (ev) => {
+                const root = document.querySelector('[data-layout-key="gold-cabinet"]');
+                if (!root) return;
+                if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); gbG4CloseCabinet(); return; }
+                if (ev.key === 'Tab') {
+                    const f = [...root.querySelectorAll('button,[href],summary,[tabindex]:not([tabindex="-1"])')].filter((x) => !x.disabled && x.offsetParent !== null);
+                    if (!f.length) return;
+                    const i = f.indexOf(document.activeElement);
+                    if (ev.shiftKey && i <= 0) { ev.preventDefault(); f[f.length - 1].focus(); }
+                    else if (!ev.shiftKey && (i === f.length - 1 || i === -1)) { ev.preventDefault(); f[0].focus(); }
+                    return;
+                }
+                const cur = tabs.indexOf(gbG4CabinetTab);
+                let next = null;
+                if (ev.key === 'ArrowRight') next = (cur + 1) % tabs.length;
+                else if (ev.key === 'ArrowLeft') next = (cur + tabs.length - 1) % tabs.length;
+                else if (ev.key === 'Home') next = 0;
+                else if (ev.key === 'End') next = tabs.length - 1;
+                if (next !== null) {
+                    ev.preventDefault();
+                    setGbG4CabinetTab(tabs[next]);
+                    const t = root.querySelector('[data-gb-cabinet-tab="' + tabs[next] + '"]');
+                    if (t) t.focus();
+                }
+            };
+            document.addEventListener('keydown', onKey, true);
+            const h = document.querySelector('[data-layout-key="gold-cabinet"] [data-gb-cabinet-heading]');
+            if (h) h.focus();
+            return () => document.removeEventListener('keydown', onKey, true);
+        }, [gbG4CabinetOpen, gbG4CabinetTab]);
+        useEffect(() => {
+            if (!gbGoldDiscoveryEnabled || phase === 'SAFEHOUSE' || !gbG4CabinetOpen) return;
+            setGbG4CabinetOpen(false);
+        }, [phase]);
+        useEffect(() => {
+            if (!gbGoldDiscoveryEnabled) return undefined;
+            const style = document.createElement('style');
+            style.id = 'gb-g4-styles';
+            style.textContent = GB_G4_CSS;
+            document.head.appendChild(style);
+            return () => { style.remove(); };
+        }, []);
+        const gbG4CabinetButton = (place) => (!gbGoldDiscoveryEnabled ? null : (
+            <button type="button" data-layout-key="gold-cabinet-open" data-gb-cabinet-place={place} className={'gb-g4-cabinet-open gb-g4-cabinet-open--' + place} onClick={gbG4OpenCabinet}>FILE CABINET</button>
+        ));
+        const gbG4RenderCabinet = () => {
+            if (!gbGoldDiscoveryEnabled || !gbG4CabinetOpen || phase !== 'SAFEHOUSE') return null;
+            const { data, degraded } = gbG4CabinetData();
+            const tab = gbG4CabinetTab;
+            const metaRaw = gbG4RawJson(STORAGE_KEYS.meta) || {};
+            const runRaw = gbG4RawJson(STORAGE_KEYS.run);
+            const view = gbG4Collection(data, { tab, catalog: gbG4Catalog(tab), meta: metaRaw, run: runRaw });
+            const tabs = [['faces', 'Carved faces'], ['hardware', 'Hardware'], ['chains', 'Chains'], ['bosses', 'Defeated bosses']];
+            const hints = { faces: 'Carve a face to file it here.', hardware: 'Acquire hardware to file it here.', chains: 'Set off a chain in a scored hand to file it here.', bosses: 'Clear a boss job to file it here.' };
+            const countText = view.discovered === view.total && view.total > 0
+                ? view.total + ' of ' + view.total + ' discovered · This file is complete.'
+                : view.discovered + ' of ' + view.total + ' discovered';
+            const anyRecords = data && data.collections && ['faces', 'hardware', 'chains', 'bosses'].some((g) => data.collections[g] && Object.keys(data.collections[g]).length);
+            const node = (
+                <div className="gb-g4-cabinet-backdrop" onClick={(e) => { if (e.target === e.currentTarget) gbG4CloseCabinet(); }}>
+                    <div data-layout-key="gold-cabinet" className="gb-g4-cabinet" role="dialog" aria-modal="true" aria-labelledby="gb-g4-cabinet-title">
+                        <div className="gb-g4-cabinet-head">
+                            <div>
+                                <div className="gb-g4-cabinet-kicker">THE MIDNIGHT EXTRA · RECORDS</div>
+                                <h2 id="gb-g4-cabinet-title" data-gb-cabinet-heading tabIndex={-1} className="gb-g4-cabinet-title">FILE CABINET</h2>
+                            </div>
+                            <button type="button" className="gb-g4-cabinet-back" onClick={gbG4CloseCabinet}>BACK TO SAFEHOUSE</button>
+                        </div>
+                        {data && data.trophy && (
+                            <div className="gb-g4-trophy"><img src="assets/art/scenes/victory-ticket-dawn-832.webp" alt="" /><span>FIRST ESCAPE</span></div>
+                        )}
+                        <div className="gb-g4-tabs" role="tablist" aria-label="File cabinet sections">
+                            {tabs.map(([id, label]) => (
+                                <button key={id} type="button" role="tab" data-gb-cabinet-tab={id} aria-selected={tab === id ? 'true' : 'false'} tabIndex={tab === id ? 0 : -1} className="gb-g4-tab" onClick={() => setGbG4CabinetTab(id)}>{label}</button>
+                            ))}
+                        </div>
+                        <div className="gb-g4-cabinet-body" role="tabpanel">
+                            {degraded ? (
+                                <div className="gb-g4-count">Collection records can't be read right now.</div>
+                            ) : (
+                                <div className="gb-g4-count">{countText}</div>
+                            )}
+                            {!degraded && view.discovered === 0 && <div className="gb-g4-empty">Nothing filed here yet. {hints[tab]}</div>}
+                            {!degraded && !anyRecords && !GB_G4_BACKFILL_EXISTING && <div className="gb-g4-note">Records start from your first run with this collection enabled.</div>}
+                            <div className="gb-g4-grid">
+                                {view.entries.map((e) => {
+                                    const labels = [];
+                                    labels.push(e.discovered ? '● DISCOVERED' : '? UNDISCOVERED');
+                                    if (tab === 'faces' || tab === 'hardware') {
+                                        labels.push(e.unlocked ? '▣ UNLOCKED' : '□ NOT UNLOCKED');
+                                        if (e.owned === null || e.owned === undefined) labels.push('No run to show');
+                                        else if (e.owned) labels.push(tab === 'faces' ? '■ CARVED · ' + e.ownedCount + ' face' + (e.ownedCount === 1 ? '' : 's') : '■ CARRIED · ' + e.ownedCount);
+                                        else labels.push('□ NOT CARRIED NOW');
+                                    }
+                                    return (
+                                        <div key={e.id} data-gb-cabinet-entry={e.id} className={'gb-g4-entry' + (e.discovered ? '' : ' gb-g4-entry--hidden')}>
+                                            <div className="gb-g4-art" aria-hidden="true">
+                                                {e.discovered && e.art ? <img src={e.art} alt="" onError={(ev) => { ev.currentTarget.style.display = 'none'; ev.currentTarget.parentNode.classList.add('gb-g4-art--failed'); }} /> : null}
+                                                {e.discovered && !e.art ? <span className="gb-g4-art-text">{e.textFallback ? 'BRASS KNUCKLES' : (e.name || '')}</span> : null}
+                                                {!e.discovered ? <span className="gb-g4-silhouette" /> : null}
+                                            </div>
+                                            <div className="gb-g4-entry-name">{e.discovered ? e.name : 'UNDISCOVERED'}</div>
+                                            {e.discovered && e.desc ? <div className="gb-g4-entry-desc">{e.desc}</div> : null}
+                                            <div className="gb-g4-entry-labels">{labels.map((l) => <span key={l}>{l}</span>)}</div>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                            <div className="gb-g4-note">Cosmetic records only. No rewards.</div>
+                        </div>
+                    </div>
+                </div>
+            );
+            return typeof ReactDOM !== 'undefined' && ReactDOM.createPortal ? ReactDOM.createPortal(node, document.body) : node;
+        };
         const gbGoldRender = (edition) => {
             const st = gbGoldRef.current;
             const end = st.terminal;
             const f = gbGoldFmt;
             const view = gbGoldView({ ...end, debt, best: gbGoldBest(st) }, { categories: CATEGORIES, devices: DEVISES });
             const records = gbGoldRecordLines(st.records ? { ...st.records, reliable: st.records.reliable && st.records.saved } : null);
-            const milestones = [...records.lines, ...st.unlocks];
+            const milestones = [...records.lines, ...st.unlocks, ...(typeof gbG4StripEntries === 'function' && gbGoldDiscoveryEnabled ? gbG4StripEntries() : [])];
             const hist = Array.isArray(history) ? history : [];
             const shown = hist.map((h, index) => ({ h, index })).slice(-RAP_SHEET_HISTORY_VISIBLE).reverse();
             const more = Math.max(0, hist.length - shown.length);
@@ -22444,6 +23154,13 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                 </div>
                             )}
                             {!win && typedCase && <div className="gold-case">{typedCase}</div>}
+                            {typeof gbGoldDiscoveryEnabled !== 'undefined' && gbGoldDiscoveryEnabled && gbG4RunRecords.length > 0 && (
+                                <div className="gold-panel gb-g4-run-records" data-gb-cosmetic-records="1">
+                                    <div className="gold-section-label">Cosmetic records this run</div>
+                                    {gbG4RunRecords.map((line) => <div key={line}>{line}</div>)}
+                                    <div>Cosmetic records only. No rewards.</div>
+                                </div>
+                            )}
                             {hasBuild && (
                                 <div className="gold-panel gold-build"><RunBuildFootprint compact runBuild={{ ...DEFAULT_RUN_BUILD, ...build }} /></div>
                             )}
@@ -23374,6 +24091,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     setFixerLine('Quota missed. Keep your chin down.');
                     setBustActive(true);
                     if (typeof gbGoldEnd === 'function') gbGoldEnd('quota_loss', { heat: scoreAfter, quota: quotaTargetAtPlay, cash: settlementCashLocal });
+                    if (typeof gbG4Record === 'function') gbG4Record({ kind: 'end', settlementId: gbG4RunId() + ':end', committed: true, outcome: 'quota_loss', round });
                     awardLaunderedCash({ victory: false, totalHeat: finalHeat, cash: settlementCashLocal });
                     triggerCameraKick('hard');
                     if (!reducedMotion) setCinematic('bust');
@@ -23402,6 +24120,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     });
                 }
                 if (typeof gbGoldClearRound === 'function') gbGoldClearRound();
+                if (typeof gbG4Record === 'function') gbG4Record({ kind: 'clear', settlementId: gbG4RunId() + ':clear:' + round, committed: true, cleared: true, handsAfterPlay, bossId: activeBoss ? activeBoss.id : null, round });
                 setRunStats((s) => ({
                     ...s,
                     roundsCleared: Math.max(Number(s.roundsCleared) || 0, round)
@@ -23428,6 +24147,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     setGambleStake(0);
                     setFixerLine('You cleared the city. Time to disappear.');
                     if (typeof gbGoldEnd === 'function') gbGoldEnd('victory', { heat: scoreAfter, quota: quotaTargetAtPlay, cash: settlementCashLocal });
+                    if (typeof gbG4Record === 'function') gbG4Record({ kind: 'end', settlementId: gbG4RunId() + ':end', committed: true, outcome: 'victory', round, standard: !dailyRunActive && !insaneContract });
                     awardLaunderedCash({ victory: true, totalHeat: runStats.totalHeat + (scoreAfter - scoreAtPlay), cash: settlementCashLocal });
                     AudioSystem.paper();
                     if (!reducedMotion) setCinematic('victory');
@@ -23659,6 +24379,14 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     quota: quotaTargetAtPlay,
                     sideBetCash: wager && wagerNet > 0 ? wagerNet : undefined
                 });
+            }
+            if (typeof gbG4Record === 'function' && result.valid) {
+                gbG4LastHandRef.current = { links: (result.synergyEvents || []).length };
+                if (gbGoldDiscoveryEnabled) setGbG4NoticeState(null);
+                gbG4Record({ kind: 'hand', settlementId: gbG4RunId() + ':hand:' + round + ':' + catId, committed: true, valid: true, round, synergyEvents: (result.synergyEvents || []).map((ev) => ({ id: ev && ev.id, source: ev && ev.source ? { chainId: ev.source.chainId } : undefined })) });
+                if (scoreAfter >= quotaTargetAtPlay) {
+                    gbG4Record({ kind: 'clear', settlementId: gbG4RunId() + ':clear:' + round, committed: true, cleared: true, handsAfterPlay, bossId: activeBoss ? activeBoss.id : null, round });
+                }
             }
             queueFinalizeRound(settlementCash, projectedCash);
         };
@@ -24478,6 +25206,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 runCashHeld: cashSnapshot
             }));
             if (typeof gbGoldEnd === 'function') gbGoldEnd('voluntary_forfeit', { heat: score, quota: currentTarget, cash: cashSnapshot });
+            if (typeof gbG4Record === 'function') gbG4Record({ kind: 'end', settlementId: gbG4RunId() + ':end', committed: true, outcome: 'voluntary_forfeit', round });
             awardLaunderedCash({ victory: false, totalHeat: heatSnapshot, cash: cashSnapshot });
             setFixerLine('You walked away. NYPD still files the rap sheet.');
             setBustActive(false);
@@ -24614,6 +25343,10 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 setInventory(prev => [...prev, item]);
                 setShopItems(prev => prev.filter(i => i.id !== item.id));
             }
+            if (typeof gbG4Record === 'function') {
+                const gbG4Hw = !(item.type === 'runModifier' && item.modifierId) && item.type !== 'consumable' && !item.type;
+                gbG4Record({ kind: 'purchase', settlementId: gbG4ActionId(), committed: true, itemId: item.id, hardware: gbG4Hw, round });
+            }
         };
 
         const executeCarve = (dieIdx, faceIdx) => {
@@ -24679,6 +25412,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             if (linkObserverActive() && carveBefore.faceId) {
                 GutterbonesSimLinkObserver?.getObs?.()?.recordCarve(carveBefore.faceId, dieIdx, dice);
             }
+            if (typeof gbG4Record === 'function') gbG4Record({ kind: 'carve', settlementId: gbG4ActionId(), committed: true, itemId: carvedFace && carvedFace.id, round });
             returnToInRunShop();
         };
 
@@ -25515,6 +26249,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                         return true;
                     },
                     grantHardware: (ids = []) => {
+                        if (typeof gbG4Exclude === 'function') gbG4Exclude();
                         setInventory((prev) => [
                             ...prev,
                             ...ids.map((id, idx) => ({
@@ -28303,8 +29038,10 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                             <div className="gb-modal-body pr-1 min-h-0 flex-1 overflow-y-auto">
                             <div className="flex flex-col md:flex-row md:items-end justify-between border-b-2 border-black pb-4 mb-6 gap-3">
                                 <div><div className="font-marker text-4xl md:text-5xl">THE SAFEHOUSE</div><div className="font-mono text-sm opacity-70">Spend laundered cash on permanent contacts.</div></div>
+                                {typeof gbG4CabinetButton === 'function' ? gbG4CabinetButton('header') : null}
                                 <div className="font-mono text-2xl safehouse-cash-total font-bold">${meta.launderedCash}</div>
                             </div>
+                            
                             <div className="grid md:grid-cols-2 gap-4 mb-6">
                                 {SAFEHOUSE_UPGRADES.map(upgrade => {
                                     const bought = meta.purchasedUpgradeIds.includes(upgrade.id);
@@ -28337,13 +29074,15 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     </div>
                 )}
 
+                {typeof gbG4RenderCabinet === 'function' ? gbG4RenderCabinet() : null}
                 {synergyChainBanner && phase === 'PLAY' && !roundClearCardActive && (
                     <div
                         data-layout-key="synergy-chain-overlay"
-                        className="synergy-chain-banner"
+                        className={'synergy-chain-banner' + (typeof gbGoldDiscoveryEnabled !== 'undefined' && gbGoldDiscoveryEnabled && gbG4NoticeState && !gbG4BannerBusy() ? ' gb-g4-discovery' : '')}
+                        data-gb-discovery={typeof gbGoldDiscoveryEnabled !== 'undefined' && gbGoldDiscoveryEnabled && gbG4NoticeState && !gbG4BannerBusy() ? '1' : undefined}
                         style={{ top: 'var(--gb-chain-banner-top, 4.75rem)' }}
                     >
-                        CHAIN · {synergyChainBanner.steps} LINK{synergyChainBanner.steps === 1 ? '' : 'S'}
+                        {typeof gbGoldDiscoveryEnabled !== 'undefined' && gbGoldDiscoveryEnabled && gbG4NoticeState && !gbG4BannerBusy() ? gbG4NoticeState.text : <>CHAIN · {synergyChainBanner.steps} LINK{synergyChainBanner.steps === 1 ? '' : 'S'}</>}
                     </div>
                 )}
                 {openingSniffBanner && phase === 'PLAY' && !gbG2Consolidate && (
