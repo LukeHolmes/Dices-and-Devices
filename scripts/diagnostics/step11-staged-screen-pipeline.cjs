@@ -1,0 +1,199 @@
+#!/usr/bin/env node
+"use strict";
+/**
+ * Phase 2 screen with stage gates: baseline then A–F, resumable arms, health checkpoints
+ * every 25 rids (no efficacy peeking until all arms finish 150).
+ */
+const { spawnSync } = require("node:child_process");
+const fs = require("node:fs");
+const path = require("node:path");
+
+const ROOT = path.join(__dirname, "../..");
+const OUT = path.join(ROOT, "diagnostics/tracking/step11");
+const STEP10 = path.join(ROOT, "diagnostics/tracking/step10");
+const BASELINE = path.join(__dirname, "step11-control-baseline-run.cjs");
+const ARM = path.join(__dirname, "step11-balance-arm-run.cjs");
+const ANALYSIS = path.join(__dirname, "step11-prereg-analysis.cjs");
+const SPOT = path.join(__dirname, "step11-spot-replay-check.cjs");
+const RUNS = path.join(ROOT, "diagnostics/tracking/runs");
+const V4_CHECK = path.join(STEP10, "phase1-repro-50x3-check-v4.json");
+
+function arg(name) {
+  const hit = process.argv.find((a) => a.startsWith(`--${name}=`));
+  return hit ? hit.split("=").slice(1).join("=") : "";
+}
+
+function requireV4Pass() {
+  if (!fs.existsSync(V4_CHECK)) {
+    console.error("missing v4 check — finish phase1 repro v4 first", V4_CHECK);
+    process.exit(2);
+  }
+  const doc = JSON.parse(fs.readFileSync(V4_CHECK, "utf8"));
+  if (doc.differing !== 0) {
+    console.error(JSON.stringify({ error: "v4_not_passing", differing: doc.differing }));
+    process.exit(2);
+  }
+  return doc;
+}
+
+function readMeta(name) {
+  const p = path.join(OUT, name);
+  return fs.existsSync(p) ? JSON.parse(fs.readFileSync(p, "utf8")) : null;
+}
+
+function armComplete(metaName, expected = 150) {
+  const meta = readMeta(metaName);
+  if (!meta?.batch_id) return false;
+  const csv = path.join(RUNS, `${meta.batch_id}.csv`);
+  if (!fs.existsSync(csv)) return false;
+  const { measurementCompleteRids } = require("./stage-gates.cjs");
+  const { parseCsv } = require("../exp-report-common.cjs");
+  return measurementCompleteRids(parseCsv(fs.readFileSync(csv, "utf8"))).size >= expected;
+}
+
+function runHealthSpot(csvPath, step11Arm) {
+  const r = spawnSync(process.execPath, [SPOT, `--csv=${csvPath}`, ...(step11Arm ? [`--step11-arm=${step11Arm}`] : [])], {
+    cwd: ROOT,
+    stdio: "inherit",
+    env: { ...process.env, GATE_FROM_PIN_WORKTREE: "1" },
+  });
+  return r.status === 0;
+}
+
+function latestHealthCheckpoint(arm, batchId) {
+  const cpDir = OUT;
+  const thresholds = [25, 50, 75, 100, 125, 150];
+  let last = null;
+  for (const t of thresholds) {
+    const p = path.join(cpDir, `step11-checkpoint-${arm}-${batchId}-t${t}.json`);
+    if (fs.existsSync(p)) last = JSON.parse(fs.readFileSync(p, "utf8"));
+  }
+  return last;
+}
+
+function runBaseline(parallel) {
+  const meta = readMeta("baseline-150-run-meta.json");
+  const batchArg = meta?.batch_id ? [`--batch-id=${meta.batch_id}`] : [];
+  const r = spawnSync(process.execPath, [...[BASELINE, `--parallel=${parallel}`, "--no-analysis"], ...batchArg], {
+    cwd: ROOT,
+    stdio: "inherit",
+    env: {
+      ...process.env,
+      SIM_STEP11_STRICT_HEALTH: "1",
+      SIM_STAGE_SPOT_REPLAY: "1",
+      GATE_FROM_PIN_WORKTREE: "1",
+    },
+  });
+  if (r.status !== 0) {
+    const m = readMeta("baseline-150-run-meta.json");
+    if (m?.csv && runHealthSpot(m.csv, "")) {
+      console.log(JSON.stringify({ arm: "baseline", health: "failed_run_kept_rows", batch_id: m.batch_id }));
+      return false;
+    }
+    process.exit(r.status || 1);
+  }
+  const csv = readMeta("baseline-150-run-meta.json")?.csv;
+  if (csv) runHealthSpot(csv, "");
+  return true;
+}
+
+function runArm(arm) {
+  const meta = readMeta(`arm-${arm}-run-meta.json`);
+  const batchArg = meta?.batch_id ? [`--batch-id=${meta.batch_id}`] : [];
+  const r = spawnSync(process.execPath, [...[ARM, `--arm=${arm}`], ...batchArg], {
+    cwd: ROOT,
+    stdio: "inherit",
+    env: {
+      ...process.env,
+      SIM_STEP11_STRICT_HEALTH: "1",
+      GATE_FROM_PIN_WORKTREE: "1",
+    },
+  });
+  if (r.status !== 0) {
+    const m = readMeta(`arm-${arm}-run-meta.json`);
+    const cp = m?.batch_id ? latestHealthCheckpoint(arm.toLowerCase(), m.batch_id) : null;
+    const csv = m?.batch_id ? path.join(RUNS, `${m.batch_id}.csv`) : null;
+    if (csv && fs.existsSync(csv)) runHealthSpot(csv, arm);
+    console.log(JSON.stringify({
+      arm,
+      stopped: true,
+      kept_rows: true,
+      last_checkpoint: cp,
+      status: r.status,
+    }));
+    return false;
+  }
+  const csv = readMeta(`arm-${arm}-run-meta.json`);
+  if (csv?.batch_id) runHealthSpot(path.join(RUNS, `${csv.batch_id}.csv`), arm);
+  return true;
+}
+
+function allArmsComplete() {
+  if (!armComplete("baseline-150-run-meta.json")) return false;
+  return ["A", "B", "C", "D", "E", "F"].every((arm) => armComplete(`arm-${arm}-run-meta.json`));
+}
+
+function main() {
+  if (!process.argv.includes("--skip-v4-gate")) requireV4Pass();
+  const only = arg("only");
+  const parallel = arg("parallel") || process.env.STEP11_PARALLEL || "1";
+  fs.mkdirSync(OUT, { recursive: true });
+
+  const pipelineState = path.join(OUT, "staged-screen-pipeline-state.json");
+  let state = fs.existsSync(pipelineState)
+    ? JSON.parse(fs.readFileSync(pipelineState, "utf8"))
+    : { started_at: new Date().toISOString(), arms: {} };
+
+  if (!only || only === "baseline") {
+    if (!armComplete("baseline-150-run-meta.json")) {
+      const ok = runBaseline(parallel);
+      state.arms.baseline = ok ? "complete" : "health_stopped";
+    } else {
+      state.arms.baseline = "complete_skipped";
+    }
+  }
+
+  const controlMeta = readMeta("baseline-150-run-meta.json");
+  const controlCsv = controlMeta?.csv;
+  const arms = only && only !== "baseline" ? [only.toUpperCase()] : ["A", "B", "C", "D", "E", "F"];
+  for (const arm of arms) {
+    if (!/^[A-F]$/.test(arm)) continue;
+    if (armComplete(`arm-${arm}-run-meta.json`)) {
+      state.arms[arm] = "complete_skipped";
+      continue;
+    }
+    const ok = runArm(arm);
+    state.arms[arm] = ok ? "complete" : "health_stopped";
+  }
+
+  state.updated_at = new Date().toISOString();
+  fs.writeFileSync(pipelineState, `${JSON.stringify(state, null, 2)}\n`);
+
+  if (!allArmsComplete()) {
+    console.log(JSON.stringify({ ok: false, note: "waiting_for_all_arms_150", state }, null, 2));
+    process.exit(0);
+  }
+
+  if (!controlCsv || !fs.existsSync(controlCsv)) {
+    console.error("missing control csv for final analysis");
+    process.exit(1);
+  }
+
+  for (const arm of ["A", "B", "C", "D", "E", "F"]) {
+    const meta = readMeta(`arm-${arm}-run-meta.json`);
+    if (!meta?.batch_id) continue;
+    spawnSync(
+      process.execPath,
+      [ANALYSIS, `--arm-csv=${path.join(RUNS, `${meta.batch_id}.csv`)}`, `--control-csv=${controlCsv}`, `--arm=${arm}`, "--stage=screen"],
+      { cwd: ROOT, stdio: "inherit" },
+    );
+  }
+  spawnSync(
+    process.execPath,
+    [ANALYSIS, `--arm-csv=${controlCsv}`, "--arm=control", "--stage=screen"],
+    { cwd: ROOT, stdio: "inherit" },
+  );
+  console.log(JSON.stringify({ ok: true, efficacy: "prereg_only_after_all_150", state }, null, 2));
+}
+
+main();

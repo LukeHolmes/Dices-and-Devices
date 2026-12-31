@@ -4,11 +4,12 @@
 const fs = require("node:fs");
 const { schemaSidecar } = require("../../tests/helpers/run-results-csv.cjs");
 const { parseCsv } = require("../exp-report-common.cjs");
+const { measurementCompleteRids } = require("./stage-gates.cjs");
 
 function readCompletedRidsFromCsv(csvPath) {
   if (!fs.existsSync(csvPath)) return { rids: new Set(), rows: [] };
   const rows = parseCsv(fs.readFileSync(csvPath, "utf8"));
-  const rids = new Set(rows.map((r) => Number(r.rid)).filter(Number.isFinite));
+  const rids = measurementCompleteRids(rows);
   return { rids, rows };
 }
 

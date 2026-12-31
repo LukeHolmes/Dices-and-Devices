@@ -158,10 +158,27 @@ function makeBatchId(prefix, attemptId) {
   return `${prefix}-${day}-${String(attemptId || Math.random().toString(16).slice(2, 14)).slice(0, 12)}`;
 }
 
+function appendTextWithFsync(filePath, text) {
+  const fd = fs.openSync(filePath, "a");
+  try {
+    fs.writeSync(fd, text, null, "utf8");
+    fs.fsyncSync(fd);
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
+/** Append metrics rows with O_APPEND + fsync so crash mid-write never splits a line. */
 function appendRunRows(filePath, rows) {
   ensureCsvHeader(filePath);
   const lines = rows.map(rowToLine).join("\n");
-  fs.appendFileSync(filePath, `${lines}\n`, "utf8");
+  const payload = lines.length ? `${lines}\n` : "";
+  if (!payload) return;
+  if (process.env.SIM_CSV_APPEND_LEGACY === "1") {
+    fs.appendFileSync(filePath, payload, "utf8");
+  } else {
+    appendTextWithFsync(filePath, payload);
+  }
 }
 
 function isNaturalTermination(outcome) {

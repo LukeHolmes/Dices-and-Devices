@@ -1,0 +1,56 @@
+# Stage gates (measurement harness)
+
+Harness-only resume and checkpointing for Phase 1 v4 triple-repro and Step 11 Phase 2 screen arms. No rules, scoring, economy, quota, shop, or RNG **value** changes.
+
+## PIN and worktree
+
+- Frozen gate PIN: see `EXECUTION-MANIFEST.json` (`gate_harness_pin`).
+- Runs that count for the gate must use `GATE_FROM_PIN_WORKTREE=1` and `GATE_HARNESS_PIN=<PIN>`.
+- If the PIN changes, rows stamped with the **old** PIN remain valid for that PIN. **Do not rerun** completed rows under a new PIN without owner approval.
+
+## v4 triple repro (50×3)
+
+**Scripts:** `step10-phase1-repro-50x3.cjs`, `diagnostics-batch.cjs`, `step10-phase1-repro-v4-rolling-watch.cjs`
+
+| Mechanism | Detail |
+|-----------|--------|
+| Row persistence | Each completed rid appends to the batch CSV with `O_APPEND` + `fsync` (see `tests/helpers/run-results-csv.cjs`). |
+| Resume | `readCompletedRidsFromCsv` counts only **measurement-valid** terminal rows. `INCOMPLETE` / stuck rows are retried. |
+| Checkpoint | JSON under `diagnostics/tracking/step10/` at **50, 100, 150** rids per run (`v4-checkpoint-<run_ts>-all-batches-t<N>.json`). Compares all three R4 batches on the prereg rid prefix. **Passed checkpoints are never rerun.** |
+| Frozen rids | Passed checkpoint `covered_rids` are excluded from pending work on resume. |
+| Mismatch | Rolling watch **stops** the gate, **quarantines** the rid (`v4-quarantine-<run_ts>.json`), runs cross-batch probe + **×20 stress** (`step10-rid-measurement-stress.cjs`). Matched rids are kept. Re-measure only quarantined/affected rids after a localized fix; if a fix touches shared harness paths, document and get owner approval before a wide rerun. |
+
+**Resume procedure (v4):**
+
+1. Do **not** delete completed CSVs for `run_ts`.
+2. From PIN worktree: `bash scripts/diagnostics/run-gate-from-pin-worktree.sh` with the same `run_ts` and batch prefix `STEP10-PHASE1-REPRO-R4-*`.
+3. Confirm latest row `harness_commit` matches PIN on all three CSVs.
+4. If a rid is quarantined, clear quarantine only after owner sign-off and a harness fix; then stress-probe that rid before resuming triple batches.
+
+## Step 11 Phase 2 screen (baseline + A–F)
+
+**Scripts:** `step11-staged-screen-pipeline.cjs`, `step11-control-baseline-run.cjs`, `step11-balance-arm-run.cjs`
+
+| Mechanism | Detail |
+|-----------|--------|
+| One job per arm | Stable `--batch-id` (from `*-run-meta.json` on resume). |
+| Rids | Screen set `0-54,60-154` (150), seed `7919*rid`. Holdouts 55–59 excluded. |
+| Checkpoint | Health JSON every **25** rids under `diagnostics/tracking/step11/` (`step11-checkpoint-<arm>-<batch_id>-t<N>.json`). |
+| Health gate | At each checkpoint: no incomplete/stuck rows in prefix, `harness_commit == PIN`, arm config hash stable (`step11ArmConfigHash`). Optional spot replay: `step11-spot-replay-check.cjs`. |
+| Failure | Failed arm **stops**; completed rows kept. Other arms continue. |
+| No peeking | Win rate / survival / efficacy: **`step11-prereg-analysis.cjs` only after all arms reach 150** valid rows (staged pipeline final step). Use `--no-analysis` on per-arm drivers until then. |
+
+**Resume procedure (Phase 2):**
+
+1. `node scripts/diagnostics/step11-staged-screen-pipeline.cjs` from PIN worktree (after v4 PASS).
+2. Each arm resumes from its `batch_id` in `baseline-150-run-meta.json` / `arm-<X>-run-meta.json`.
+3. Order: baseline → A → B → C → D → E → F (skipped if already 150 complete).
+
+## Environment flags
+
+| Variable | Purpose |
+|----------|---------|
+| `SIM_BATCH_CHECKPOINT=1` | Incremental row flush (required). |
+| `SIM_BATCH_AUTO_RESUME=1` | Resume partial CSVs. |
+| `SIM_STEP11_STRICT_HEALTH=1` | Abort arm on failed health checkpoint (default in staged pipeline). |
+| `SIM_CSV_APPEND_LEGACY=1` | Disable fsync append (debug only). |

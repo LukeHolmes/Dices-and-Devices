@@ -13,6 +13,7 @@ const DEFAULT_ROOT = path.join(__dirname, "../..");
 const { parseCsv } = require(path.join(DEFAULT_ROOT, "scripts/exp-report-common.cjs"));
 const { assertRowHarnessCommit, normalizeHarnessRef } = require("./gate-harness-pin.cjs");
 const { rowMeasurementOk } = require("./probe-trace-policy.cjs");
+const { quarantineRid, tryWriteV4Checkpoints } = require("./stage-gates.cjs");
 
 function arg(name, dflt) {
   const hit = process.argv.find((a) => a.startsWith(`--${name}=`));
@@ -184,10 +185,44 @@ function main() {
     differing: triple.differing,
   }, null, 2)}\n`);
 
+  tryWriteV4Checkpoints({
+    runTs,
+    ridSpec: process.env.SIM_V4_RID_SPEC || "0-54,60-154",
+    runsDir: RUNS,
+    outDir: OUT,
+    pin,
+  });
+
   if (triple.differing > 0) {
     killGateRun(runTs);
     const first = triple.diffs[0];
     const probe = runProbeDiff({ rid: first.rid, runTs, root, outDir: OUT });
+    quarantineRid({
+      outDir: OUT,
+      runTs,
+      rid: first.rid,
+      pin,
+      reason: "triple_mismatch",
+      tripleDiff: first,
+    });
+    const stressPath = path.join(artifactDir, `rid${first.rid}-v4-stress-${runTs}.json`);
+    const stress = spawnSync(
+      process.execPath,
+      [
+        path.join(__dirname, "step10-rid-measurement-stress.cjs"),
+        `--rid=${first.rid}`,
+        "--trials=20",
+        `--run-ts=${runTs}`,
+        `--root=${root}`,
+        `--out=${stressPath}`,
+      ],
+      {
+        cwd: root,
+        env: { ...process.env, GATE_HARNESS_PIN: pin, GATE_FROM_PIN_WORKTREE: "1" },
+        encoding: "utf8",
+        maxBuffer: 32 * 1024 * 1024,
+      },
+    );
     const report = {
       event: "triple_mismatch",
       run_ts: runTs,
@@ -195,6 +230,7 @@ function main() {
       triple,
       stopped: true,
       probe,
+      stress: { status: stress.status, path: stressPath },
       at: new Date().toISOString(),
     };
     const mismatchPath = path.join(artifactDir, `phase1-repro-v4-rolling-mismatch-${runTs}.json`);

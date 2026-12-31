@@ -64,6 +64,10 @@ const {
   readBatchSidecar,
   filterPendingRids,
 } = require(path.join(ROOT, "scripts/diagnostics/batch-resume.cjs"));
+const {
+  applyV4PendingFilters,
+  hookIncrementalStageGates,
+} = require(path.join(ROOT, "scripts/diagnostics/stage-gates.cjs"));
 
 const BASELINES = {
   "c36f3b4-pre": {
@@ -891,6 +895,21 @@ function flushIncrementalBatchResult({
       throw new Error(`replay_digest_sanity: ${JSON.stringify(sanity)}`);
     }
   }
+
+  try {
+    hookIncrementalStageGates({
+      batchId,
+      csvPath: paths.csvPath,
+      harnessSha,
+      args,
+      root: ROOT,
+    });
+  } catch (e) {
+    if (e.stageCheckpoint) {
+      console.error(JSON.stringify({ stage_gate_abort: e.message, checkpoint: e.stageCheckpoint }));
+    }
+    throw e;
+  }
 }
 
 function rowsFromResults({
@@ -1122,7 +1141,11 @@ async function main() {
   if (args.resume && sidecarBefore?.attempt_id) {
     attemptId = sidecarBefore.attempt_id;
   }
-  const pendingRids = filterPendingRids(rids, completedRidsBefore);
+  let ridQueue = rids;
+  if (measurementGate) {
+    ridQueue = applyV4PendingFilters({ batchId, rids: ridQueue, root: ROOT });
+  }
+  const pendingRids = filterPendingRids(ridQueue, completedRidsBefore);
   const resumeSkipped = rids.length - pendingRids.length;
   const rulesIndexPath = path.join(rulesRoot, "index.html");
   const rulesIndexSha = fs.existsSync(rulesIndexPath)

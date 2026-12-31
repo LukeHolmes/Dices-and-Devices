@@ -76,11 +76,13 @@ function main() {
   const mdSrc = path.join(ROOT, "diagnostics/tracking/step10", "SHOP-V1-150-REPORT.md");
   if (fs.existsSync(mdSrc)) fs.copyFileSync(mdSrc, path.join(OUT, "baseline-150-REPORT.md"));
 
-  spawnSync(
-    process.execPath,
-    [ANALYSIS, `--arm-csv=${csvPath}`, "--arm=control", "--stage=screen"],
-    { cwd: ROOT, stdio: "inherit" },
-  );
+  if (!process.argv.includes("--no-analysis")) {
+    spawnSync(
+      process.execPath,
+      [ANALYSIS, `--arm-csv=${csvPath}`, "--arm=control", "--stage=screen"],
+      { cwd: ROOT, stdio: "inherit" },
+    );
+  }
 
   const meta = {
     role: "prereg_control_baseline",
