@@ -12,6 +12,7 @@ const path = require("node:path");
 const DEFAULT_ROOT = path.join(__dirname, "../..");
 const { parseCsv } = require(path.join(DEFAULT_ROOT, "scripts/exp-report-common.cjs"));
 const { assertRowHarnessCommit, normalizeHarnessRef } = require("./gate-harness-pin.cjs");
+const { rowMeasurementOk } = require("./probe-trace-policy.cjs");
 
 function arg(name, dflt) {
   const hit = process.argv.find((a) => a.startsWith(`--${name}=`));
@@ -39,11 +40,16 @@ function compareIntersection(paths) {
   const maps = paths.map((p) => ridReplicateRows(p));
   const keys = [...maps[0].keys()].filter((k) => maps[1].has(k) && maps[2].has(k)).sort();
   let identical = 0;
+  let comparedComplete = 0;
   const diffs = [];
   for (const key of keys) {
     const a = maps[0].get(key);
     const b = maps[1].get(key);
     const c = maps[2].get(key);
+    if (!rowMeasurementOk(a) || !rowMeasurementOk(b) || !rowMeasurementOk(c)) {
+      continue;
+    }
+    comparedComplete += 1;
     const same =
       a.outcome === b.outcome
       && a.outcome === c.outcome
@@ -61,7 +67,14 @@ function compareIntersection(paths) {
     }
   }
   const rowCounts = paths.map((p) => (fs.existsSync(p) ? parseCsv(fs.readFileSync(p, "utf8")).length : 0));
-  return { identical, differing: diffs.length, diffs, compared_keys: keys.length, rowCounts };
+  return {
+    identical,
+    differing: diffs.length,
+    diffs,
+    compared_keys: comparedComplete,
+    keys_present_all_batches: keys.length,
+    rowCounts,
+  };
 }
 
 function assertPinOnAllRows(pin, paths) {
@@ -133,6 +146,8 @@ function main() {
   }
 
   const paths = [0, 1, 2].map((i) => batchCsv(RUNS, runTs, i));
+  const artifactDir = process.env.V4_ROLLING_ARTIFACT_DIR
+    || "/opt/cursor/artifacts";
   const checkPath = path.join(OUT, "phase1-repro-50x3-check-v4.json");
   if (fs.existsSync(checkPath)) {
     const check = JSON.parse(fs.readFileSync(checkPath, "utf8"));
@@ -149,7 +164,7 @@ function main() {
       violations: pinViolations,
       at: new Date().toISOString(),
     };
-    fs.writeFileSync(path.join(OUT, `phase1-repro-v4-rolling-pin-violation-${runTs}.json`), `${JSON.stringify(report, null, 2)}\n`);
+    fs.writeFileSync(path.join(artifactDir, `phase1-repro-v4-rolling-pin-violation-${runTs}.json`), `${JSON.stringify(report, null, 2)}\n`);
     killGateRun(runTs);
     console.log(JSON.stringify(report));
     process.exit(10);
@@ -157,8 +172,6 @@ function main() {
 
   const triple = compareIntersection(paths);
   const incomplete = triple.rowCounts.some((n) => n < 150);
-  const artifactDir = process.env.V4_ROLLING_ARTIFACT_DIR
-    || "/opt/cursor/artifacts";
   const statePath = path.join(artifactDir, `phase1-repro-v4-rolling-state-${runTs}.json`);
   fs.writeFileSync(statePath, `${JSON.stringify({
     at: new Date().toISOString(),
@@ -184,7 +197,7 @@ function main() {
       probe,
       at: new Date().toISOString(),
     };
-    const mismatchPath = path.join(OUT, `phase1-repro-v4-rolling-mismatch-${runTs}.json`);
+    const mismatchPath = path.join(artifactDir, `phase1-repro-v4-rolling-mismatch-${runTs}.json`);
     fs.writeFileSync(mismatchPath, `${JSON.stringify(report, null, 2)}\n`);
     console.log(JSON.stringify(report));
     process.exit(11);

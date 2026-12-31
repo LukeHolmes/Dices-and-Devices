@@ -39,7 +39,7 @@ function compareLedgers(a, b) {
   return null;
 }
 
-async function captureDigest(rid, targetDigest, maxAttempts) {
+async function captureDigest(rid, targetDigest, maxAttempts, rulesRoot) {
   const seed = (rid * 7919) >>> 0;
   const viewports = pickViewports("blocking");
   const viewport = viewports[(rid >> 2) % viewports.length];
@@ -114,8 +114,8 @@ async function main() {
   process.env.SIM_MEASUREMENT_STRICT = "1";
 
   const [aCap, bCap] = await Promise.all([
-    captureDigest(rid, canon.row.replay_digest, max),
-    captureDigest(rid, flake.row.replay_digest, max),
+    captureDigest(rid, canon.row.replay_digest, max, rulesRoot),
+    captureDigest(rid, flake.row.replay_digest, max, rulesRoot),
   ]);
   if (aCap.miss || bCap.miss) {
     console.error(JSON.stringify({ error: "capture_miss", aCap, bCap }));
