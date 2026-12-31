@@ -10,7 +10,7 @@ const path = require("node:path");
 
 const HARNESS_REPO = path.join(__dirname, "../..");
 const V4_PIN = process.env.V4_GATE_HARNESS_PIN || "7411228744ba8c16a27499e20c3392afe4e06bb9";
-const PHASE2_HARNESS_PIN = process.env.PHASE2_HARNESS_PIN || "5e3da545a361bf0c7b87d69f69e7cde4edc7001c";
+const PHASE2_HARNESS_PIN = process.env.PHASE2_HARNESS_PIN || "6eb7b1800d3020bf2c853d972fb19fd6c342c075";
 const PHASE2_HARNESS_WT = process.env.PHASE2_HARNESS_WORKTREE || "/tmp/gate-phase2-harness-5e3da54";
 const RULES_MEASURE_ROOT = process.env.RULES_MEASURE_ROOT || process.env.GATE_WORKTREE || "/tmp/gate-7411228744ba";
 const PIN = process.env.GATE_HARNESS_PIN || V4_PIN;
