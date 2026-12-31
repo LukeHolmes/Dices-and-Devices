@@ -10587,6 +10587,32 @@
         transform: rotate(-8deg);
     }
     #root-gutterbones .gold-case { margin-top: 8px; color: #f5ecd6; }
+    @media (max-width: 340px), (max-height: 460px) {
+        #root-gutterbones[data-gb-gold-debrief="1"] [data-layout-key="rap-sheet"]:has([data-layout-key="gold-newspaper"]),
+        #root-gutterbones[data-gb-gold-debrief="1"] [data-layout-key="victory-card"]:has([data-layout-key="gold-newspaper"]) {
+            padding: 8px !important;
+            max-height: calc(100dvh - 8px) !important;
+            height: calc(100dvh - 8px) !important;
+        }
+        #root-gutterbones[data-gb-gold-debrief="1"] [data-layout-key="gold-newspaper"] { font-size: 12px; line-height: 1.25; }
+        #root-gutterbones[data-gb-gold-debrief="1"] .gold-masthead { font-size: 13px; padding-bottom: 3px; margin-bottom: 4px; letter-spacing: .04em; }
+        #root-gutterbones[data-gb-gold-debrief="1"] .gold-edition { font-size: 11px; margin-top: 1px; }
+        #root-gutterbones[data-gb-gold-debrief="1"] .gold-headline { font-size: 22px; line-height: 1.04; margin: 0 0 4px; }
+        #root-gutterbones[data-gb-gold-debrief="1"] .gold-highlights { margin-top: 6px; padding-top: 5px; }
+        #root-gutterbones[data-gb-gold-debrief="1"] .gold-details { margin-top: 6px; }
+        #root-gutterbones[data-gb-gold-debrief="1"] .gold-details > summary { min-height: 36px; }
+        #root-gutterbones[data-gb-gold-debrief="1"] [data-layout-key="rap-sheet"]:has([data-layout-key="gold-newspaper"]) [data-layout-key="end-run-actions"],
+        #root-gutterbones[data-gb-gold-debrief="1"] [data-layout-key="victory-card"]:has([data-layout-key="gold-newspaper"]) [data-layout-key="end-run-actions"] {
+            gap: 4px !important;
+            margin-top: 6px !important;
+        }
+        #root-gutterbones[data-gb-gold-debrief="1"] [data-layout-key="rap-sheet"]:has([data-layout-key="gold-newspaper"]) [data-layout-key="end-run-actions"] button,
+        #root-gutterbones[data-gb-gold-debrief="1"] [data-layout-key="victory-card"]:has([data-layout-key="gold-newspaper"]) [data-layout-key="end-run-actions"] button {
+            min-height: 36px !important;
+            padding: 4px 8px !important;
+            font-size: 12px !important;
+        }
+    }
     #root-gutterbones [data-layout-key="gold-newspaper"] .gold-build [data-layout-key="rap-sheet-archetype"] {
         background: #1a1510 !important;
         color: #f5ecd6 !important;
@@ -21546,6 +21572,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         const gbOmrSuppressRef = useRef(null);
         const gbOmrRestoredRef = useRef(false);
         const [gbOmrLocked, setGbOmrLocked] = useState(false);
+        const [gbOmrRestarting, setGbOmrRestarting] = useState(false);
         const [gbOmrEndedTick, setGbOmrEndedTick] = useState(0);
 
         const gbOmrReadStored = () => {
@@ -21743,6 +21770,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             }
             gbOmrArmGestureSuppress();
             gbOmrEndedRef.current = null;
+            setGbOmrRestarting(true);
             setBustActive(false);
             startRun();
         };
@@ -21767,6 +21795,10 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         const gbOmrPointerDown = () => {
             if (consumeNextClickRef.current) consumeNextClickRef.current = false;
         };
+
+        useEffect(() => {
+            if (gbOmrRestarting && phase !== 'RAP_SHEET' && phase !== 'VICTORY') setGbOmrRestarting(false);
+        }, [gbOmrRestarting, phase]);
 
         useEffect(() => {
             if (!gbOneMoreRunEnabled) return undefined;
@@ -29045,7 +29077,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     </div>
                 )}
 
-                {phase === 'RAP_SHEET' && !rapSheetRevealReady && (
+                {phase === 'RAP_SHEET' && !rapSheetRevealReady && !(gbOneMoreRunEnabled && gbOmrRestarting) && (
                     <button
                         type="button"
                         data-layout-key="rap-reveal-gate"
@@ -29064,7 +29096,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                         {rapSheetCanContinue ? 'TAP TO CONTINUE' : '…'}
                     </button>
                 )}
-                {phase === 'RAP_SHEET' && (
+                {phase === 'RAP_SHEET' && !(gbOneMoreRunEnabled && gbOmrRestarting) && (
                     <div data-layout-key="rap-sheet-screen" className="gb-screen rap-sheet-screen items-center justify-center z-[500] relative p-[var(--gb-pad)] pt-4 overflow-hidden">
                         <div data-layout-key="rap-sheet-backdrop" className={`rap-busted-backdrop${runStats.finalBoss === 'SELF FORFEIT' ? ' rap-busted-backdrop--flat' : ''}`} aria-hidden></div>
                         <div
@@ -29179,7 +29211,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     </div>
                 )}
 
-                {phase === 'VICTORY' && (
+                {phase === 'VICTORY' && !(gbOneMoreRunEnabled && gbOmrRestarting) && (
                     <div className="gb-screen items-center justify-center z-[500] relative p-[var(--gb-pad)]">
                         <div className="victory-escape-backdrop" aria-hidden></div>
                         <CashRain count={30} reducedMotion={reducedMotion} layerZ="z-[5] victory-cash-rain" billArt />
