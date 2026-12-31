@@ -157,7 +157,7 @@ const { snapshot, diceWithFaces } = require("./fixtures/runs.cjs");
 const FACES = { G: { faceId: "GHOST_FACE", type: "ethereal", value: 0 }, E: { faceId: "ECHO_FACE", type: "adjacent", value: 0 } };
 const lane = (spec) => diceWithFaces(spec.map((s) => (typeof s === "number" ? { value: s } : FACES[s])));
 
-function score(spec, mirror) {
+function score(spec, mirror, extra = {}) {
   const g = createGame(snapshot());
   const R = g.api.GutterbonesRules;
   const api = g.api;
@@ -168,10 +168,11 @@ function score(spec, mirror) {
     CATEGORIES: api.CATEGORIES, HAND_MASTERY_TUNING: { baseLevel: 1, maxLevel: 8, chipPerLevel: 5 },
     getFlowMultiplier: api.getFlowMultiplier, getHandMasteryBonus: api.getHandMasteryBonus,
     synergyTuning: { enabled: true, chainLinkingEnabled: true, maxChainPasses: 8, maxChainBonusMultPerHand: 6 },
+    ...extra,
   });
   const fired = (out.synergyEvents || []).some((e) => (e.id || e.chainId) === "ghost_echo");
   const scoring = R.resolveDice(R.prepScoringDice(dice, inv, false).scoringDice);
-  return { fired, mult: out.mult, total: out.total, resolved: scoring.resolved, destroyed: scoring.destroyed };
+  return { fired, mult: out.mult, total: out.total, resolved: scoring.resolved, destroyed: scoring.destroyed, out };
 }
 
 /** Chain definition: GHOST_FACE adjacent to ECHO_FACE (or an echoed die), both undestroyed, on the dice as scored
@@ -215,4 +216,115 @@ test("(b) MIRROR_RIG: Ghost slot 1 + Echo slot 2 are not neighbours after the sw
   // The swap brings Echo from slot 4 next to Ghost in slot 1: that combo does trigger under MIRROR_RIG.
   assert.equal(score(["G", 2, 3, "E", 4], true).fired, true);
   assert.equal(score(["G", 2, 3, "E", 4], false).fired, false);
+});
+
+// ---- ghostEchoPreSwap: Luke-approved experiment, off by default ----
+// Full serialized scoring results captured from the build before ghostEchoPreSwap (1c08b60).
+const BEFORE_GHOST_ECHO_PRE_SWAP = {
+  "G E 2 3 4 | none": {"chips":9,"mult":6,"total":54,"sha256":"691670a106b8dbcdfbba025da5a2b4811af1079cdbdc88bf03eb85c245a1b22f"},
+  "G E 2 3 4 | mirror": {"chips":11,"mult":3,"total":33,"sha256":"ae65fe1656b6184d4b5338cdb91e334a18620eace2729e0d8aa54b505e6a99ed"},
+  "E G 2 3 4 | none": {"chips":9,"mult":4,"total":36,"sha256":"3c8e7b49a6f3579f3941f61b4f895376b7b998d2c8693ac231b286cdc664d8e1"},
+  "E G 2 3 4 | mirror": {"chips":9,"mult":3,"total":27,"sha256":"ab3e90154fee3b7494501450936baac67e0d537f8363ab72b52509e9fb6385ba"},
+  "G E 2 G 4 | none": {"chips":6,"mult":8,"total":48,"sha256":"4ee4f51a19fcbba6c764b4fb5d7bcaade2babbe84a7b67a6d3657b02c2c86281"},
+  "G E 2 G 4 | mirror": {"chips":8,"mult":6,"total":48,"sha256":"45b289801b359fe4945c5c3d1c5e5636b6a9b6489122b48c8c45d7e7c3f73711"},
+  "2 G E 3 4 | none": {"chips":9,"mult":6,"total":54,"sha256":"691670a106b8dbcdfbba025da5a2b4811af1079cdbdc88bf03eb85c245a1b22f"},
+  "2 G E 3 4 | mirror": {"chips":12,"mult":4,"total":48,"sha256":"3d64837ec075a18ecd173f92ef3a5287ada6c3250c0cc1b147d0e3da1e0bbd3d"},
+  "2 E G 3 4 | none": {"chips":11,"mult":4,"total":44,"sha256":"08104f56f46c64751b31b4c92ab622ef44a4992813be2b16c5cfe0ca9653db80"},
+  "2 E G 3 4 | mirror": {"chips":9,"mult":6,"total":54,"sha256":"691670a106b8dbcdfbba025da5a2b4811af1079cdbdc88bf03eb85c245a1b22f"},
+  "G 2 E 3 4 | none": {"chips":11,"mult":3,"total":33,"sha256":"ae65fe1656b6184d4b5338cdb91e334a18620eace2729e0d8aa54b505e6a99ed"},
+  "G 2 E 3 4 | mirror": {"chips":12,"mult":3,"total":36,"sha256":"63ebcde5c80d4583182c7ddbadf9e5eef21a92cfc8657013c027e92b00e8428e"},
+  "G 2 3 E 4 | none": {"chips":12,"mult":3,"total":36,"sha256":"63ebcde5c80d4583182c7ddbadf9e5eef21a92cfc8657013c027e92b00e8428e"},
+  "G 2 3 E 4 | mirror": {"chips":9,"mult":6,"total":54,"sha256":"691670a106b8dbcdfbba025da5a2b4811af1079cdbdc88bf03eb85c245a1b22f"},
+  "2 3 G E 4 | none": {"chips":9,"mult":6,"total":54,"sha256":"691670a106b8dbcdfbba025da5a2b4811af1079cdbdc88bf03eb85c245a1b22f"},
+  "2 3 G E 4 | mirror": {"chips":11,"mult":4,"total":44,"sha256":"08104f56f46c64751b31b4c92ab622ef44a4992813be2b16c5cfe0ca9653db80"},
+  "2 3 E G 4 | none": {"chips":12,"mult":4,"total":48,"sha256":"3d64837ec075a18ecd173f92ef3a5287ada6c3250c0cc1b147d0e3da1e0bbd3d"},
+  "2 3 E G 4 | mirror": {"chips":9,"mult":6,"total":54,"sha256":"691670a106b8dbcdfbba025da5a2b4811af1079cdbdc88bf03eb85c245a1b22f"},
+  "E 2 G 3 4 | none": {"chips":9,"mult":3,"total":27,"sha256":"ab3e90154fee3b7494501450936baac67e0d537f8363ab72b52509e9fb6385ba"},
+  "E 2 G 3 4 | mirror": {"chips":9,"mult":3,"total":27,"sha256":"ab3e90154fee3b7494501450936baac67e0d537f8363ab72b52509e9fb6385ba"},
+  "G 2 E G 4 | none": {"chips":8,"mult":6,"total":48,"sha256":"ddc490c6de16763abe02ed36dc4c1eba81c76b91009e369d8112cbf260e27e72"},
+  "G 2 E G 4 | mirror": {"chips":6,"mult":8,"total":48,"sha256":"4ee4f51a19fcbba6c764b4fb5d7bcaade2babbe84a7b67a6d3657b02c2c86281"}
+};
+
+test("(b) ghostEchoPreSwap off (default or explicit false): scores match the previous build exactly across CASES", () => {
+  const crypto = require("node:crypto");
+  let checked = 0;
+  for (const spec of CASES) {
+    for (const mirror of [false, true]) {
+      const key = spec.join(" ") + " | " + (mirror ? "mirror" : "none");
+      const expected = BEFORE_GHOST_ECHO_PRE_SWAP[key];
+      assert.ok(expected, key);
+      for (const extra of [{}, { ghostEchoPreSwap: false }]) {
+        const { out } = score(spec, mirror, extra);
+        assert.deepEqual({
+          chips: out.chips, mult: out.mult, total: out.total,
+          sha256: crypto.createHash("sha256").update(JSON.stringify(out)).digest("hex"),
+        }, expected, key + " " + JSON.stringify(extra));
+        checked++;
+      }
+    }
+  }
+  assert.equal(checked, CASES.length * 4);
+});
+
+test("(b) ghostEchoPreSwap on: MIRROR_RIG fires ghost_echo for Ghost in slot 1 and Echo in slot 2, either order", () => {
+  const on = { ghostEchoPreSwap: true };
+  const a = score(["G", "E", 2, 3, 4], true, on);
+  const b = score(["E", "G", 2, 3, 4], true, on);
+  assert.equal(a.fired, true);
+  assert.equal(b.fired, true);
+  assert.equal(a.out.synergyEvents.filter((e) => e.id === "ghost_echo").length, 1);
+  // Mirror Rig still swaps slots 2 and 4 for the rest of scoring.
+  assert.equal(a.out.chips, score(["G", "E", 2, 3, 4], true).out.chips);
+  assert.equal(a.mult, score(["G", "E", 2, 3, 4], true).mult + 1);
+  const matchOff = score(["G", "E", 2, 0, 4], true);
+  const matchOn = score(["G", "E", 2, 0, 4], true, on);
+  for (const m of [matchOff, matchOn]) assert.ok(m.out.triggers.some((t) => t.name === "MIRROR"), "matching swapped values still add mult");
+});
+
+test("(b) ghostEchoPreSwap on: Ghost in slot 1 and Echo in slot 4 under MIRROR_RIG does not fire", () => {
+  assert.equal(score(["G", 2, 3, "E", 4], true, { ghostEchoPreSwap: true }).fired, false);
+  assert.equal(score(["G", 2, 3, "E", 4], true, { ghostEchoPreSwap: false }).fired, true);
+  assert.equal(score(["E", 2, 3, "G", 4], true, { ghostEchoPreSwap: true }).fired, false);
+});
+
+test("(b) ghostEchoPreSwap on without active MIRROR_RIG: scores are unchanged across CASES", () => {
+  for (const spec of CASES) {
+    assert.equal(JSON.stringify(score(spec, false, { ghostEchoPreSwap: true }).out), JSON.stringify(score(spec, false).out), spec.join(" "));
+  }
+});
+
+test("(b) ghostEchoPreSwap is enabled only by URL or localStorage on localhost and branch previews", () => {
+  const vm = require("node:vm");
+  const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+  const start = html.indexOf("    const gbGhostEchoPreSwap = ");
+  assert.ok(start >= 0, "ghostEchoPreSwap switch exists");
+  const end = html.indexOf("    /* GB-GHOST-ECHO-PRESWAP-END */", start);
+  assert.ok(end > start);
+  const read = (host, search, stored) => {
+    let storageReads = 0;
+    const win = {
+      location: { hostname: host, search },
+      get localStorage() {
+        storageReads++;
+        if (stored === "throw") throw new Error("unavailable");
+        return { getItem: (k) => (k === "ghostEchoPreSwap" && stored != null ? stored : null) };
+      },
+    };
+    const fn = vm.runInNewContext(html.slice(start, end) + "\ngbGhostEchoPreSwap", { URLSearchParams, window: win });
+    return { on: fn(win), storageReads };
+  };
+  for (const host of ["localhost", "127.0.0.1", "::1", "auditrelease-git-gb1-old-bug-fixes-holmeslukej-2774s-projects.vercel.app"]) {
+    assert.equal(read(host, "", null).on, false, host);
+    assert.equal(read(host, "?ghostEchoPreSwap=1", null).on, true, host);
+    assert.equal(read(host, "", "1").on, true, host);
+    assert.equal(read(host, "?ghostEchoPreSwap=0", "1").on, false, host);
+    assert.equal(read(host, "", "0").on, false, host);
+    assert.equal(read(host, "", "throw").on, false, host);
+  }
+  for (const host of ["auditrelease.vercel.app", "auditrelease-git-main-holmeslukej-2774s-projects.vercel.app", "lukeholmes.github.io", "coldforge.tech"]) {
+    assert.deepEqual(read(host, "?ghostEchoPreSwap=1", "1"), { on: false, storageReads: 0 }, host);
+    assert.deepEqual(read(host, "", "1"), { on: false, storageReads: 0 }, host);
+  }
+  const { actionSource } = require("./helpers/game.cjs");
+  assert.match(actionSource("calculateScore"), /gbGhostEchoPreSwap\(/);
 });

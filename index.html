@@ -10971,11 +10971,13 @@ const GutterbonesRules = (() => {
         }
         if (!applied.has('ghost_echo')) {
             let ghostEcho = false;
+            const ghostResolved = state.ghostEchoPreSwap ? state.ghostEchoPreSwap.resolved : resolved;
+            const ghostDestroyed = state.ghostEchoPreSwap ? state.ghostEchoPreSwap.destroyed : destroyed;
             for (let i = 0; i < 5; i++) {
-                if (destroyed.has(i)) continue;
-                const d = resolved[i];
+                if (ghostDestroyed.has(i)) continue;
+                const d = ghostResolved[i];
                 if (d.faceId !== 'GHOST_FACE') continue;
-                const hasEchoNeighbor = neighborIndices(i).some(j => !destroyed.has(j) && (resolved[j].faceId === 'ECHO_FACE' || resolved[j].isEchoed));
+                const hasEchoNeighbor = neighborIndices(i).some(j => !ghostDestroyed.has(j) && (ghostResolved[j].faceId === 'ECHO_FACE' || ghostResolved[j].isEchoed));
                 if (hasEchoNeighbor) { ghostEcho = true; break; }
             }
             if (ghostEcho) {
@@ -11423,6 +11425,10 @@ const GutterbonesRules = (() => {
             chainMultCapHit: false,
             debtCollectorCapped: false
         };
+        // Luke-approved experiment: only ghost_echo uses the order before the MIRROR_RIG swap.
+        if (context.ghostEchoPreSwap === true && scoringDice !== currentDice) {
+            scoreState.ghostEchoPreSwap = resolveDice(currentDice);
+        }
         const faceApi = { pushStep, triggers };
         applyAllFaceModifiers(resolved, destroyed, scoreState, faceApi);
         chips = scoreState.chips;
@@ -15386,6 +15392,23 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         return out;
     };
     /* GB-G3-PURE-END */
+
+    const gbGhostEchoPreSwap = (win) => {
+        try {
+            if (!win) return false;
+            const host = win.location.hostname;
+            const local = host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '';
+            const preview = host.endsWith('.vercel.app') && host.includes('-git-') && host !== 'auditrelease-git-main-holmeslukej-2774s-projects.vercel.app';
+            if (!local && !preview) return false;
+            const param = new URLSearchParams(win.location.search).get('ghostEchoPreSwap');
+            if (param === '0') return false;
+            if (param === '1') return true;
+            return win.localStorage.getItem('ghostEchoPreSwap') === '1';
+        } catch (_) {
+            return false;
+        }
+    };
+    /* GB-GHOST-ECHO-PRESWAP-END */
 
     const gbGoldShopMatchEnabled = gbG2Switch(typeof window !== 'undefined' ? window : null, 'goldShopMatch');
     /* GB-G4-PURE-START */
@@ -23709,6 +23732,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 roundFirstCategories: categoryMarkedThisRound,
                 blueprintIds: GutterbonesRules.activeBlueprintIds(blueprints),
                 blueprintRound: blueprintRoundFlags,
+                ...(typeof gbGhostEchoPreSwap === 'function' && gbGhostEchoPreSwap(typeof window !== 'undefined' ? window : null) ? { ghostEchoPreSwap: true } : {}),
                 runUpperHeat: runStats.upperHeat || 0
             });
             const mods = typeof runModifierIds !== 'undefined' ? runModifierIds : [];
