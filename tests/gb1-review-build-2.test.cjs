@@ -1,0 +1,60 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+
+const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
+const names = ["oneMoreRun", "goldDebrief", "goldGuidance", "goldReceipt", "goldShopMatch"];
+
+function extract(start, end) {
+  const a = html.indexOf(start);
+  assert.notEqual(a, -1, start);
+  const b = html.indexOf(end, a);
+  assert.notEqual(b, -1, end);
+  return html.slice(a, b + end.length);
+}
+const ending = "} catch (_) {";
+function helper(start) {
+  const a = html.indexOf(start);
+  assert.notEqual(a, -1, start);
+  const c = html.indexOf(ending, a);
+  const close = html.indexOf("\n", html.indexOf("return false;", c));
+  const next = html.indexOf("\n", close + 1);
+  return html.slice(a, next);
+}
+
+function evaluate(name, hostname, search, missing = false) {
+  let h;
+  if (name === "oneMoreRun") h = helper("const gbOneMoreRunEnabled") + "\n})();\n;globalThis.result=gbOneMoreRunEnabled;";
+  else if (name === "goldDebrief") h = helper("const gbGoldSwitch") + "\n};\n;globalThis.result=gbGoldSwitch(window);";
+  else h = helper("const gbG2Switch") + "\n};\n;globalThis.result=gbG2Switch(window, " + JSON.stringify(name) + ");";
+  const window = missing ? null : { location: { hostname, search } };
+  if (missing && name === "oneMoreRun") {
+    const ctx = { URLSearchParams };
+    vm.runInNewContext(h, ctx);
+    return ctx.result;
+  }
+  const ctx = { URLSearchParams, window };
+  vm.runInNewContext(h, ctx);
+  return ctx.result;
+}
+
+test("review build 2: every switch is independent and off by default", () => {
+  const all = "?" + names.map(n => n + "=1").join("&");
+  const allowed = ["localhost", "127.0.0.1", "::1", "", "auditrelease-git-gb1-review-build-2-holmeslukej-2774s-projects.vercel.app"];
+  const denied = ["auditrelease.vercel.app", "coldforge.tech", "lukeholmes.github.io", "auditrelease-abc123.vercel.app", "x-git-y.vercel.app.example.com", "example.com"];
+  for (const name of names) {
+    for (const host of allowed) {
+      assert.equal(evaluate(name, host, ""), false, name + " default " + host);
+      assert.equal(evaluate(name, host, "?" + name + "=0"), false);
+      assert.equal(evaluate(name, host, "?" + name + "=true"), false);
+      assert.equal(evaluate(name, host, "?" + name + "=1"), true, name + " " + host);
+      assert.equal(evaluate(name, host, all), true, name + " all " + host);
+      for (const other of names.filter(n => n !== name))
+        assert.equal(evaluate(name, host, "?" + other + "=1"), false, name + " independent of " + other);
+    }
+    for (const host of denied) assert.equal(evaluate(name, host, all), false, name + " denied " + host);
+    assert.equal(evaluate(name, "", "", true), false);
+  }
+});
