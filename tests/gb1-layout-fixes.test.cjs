@@ -19,8 +19,8 @@ const ON = ALL + "&goldLayoutFixes=1";
 const api = createGame(fx.snapshot()).api;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 let e, base;
-// Main 2a649ed is available in local full clones. The stripped candidate is always checked too.
-const MAIN = "2a649ed8f13b7b3cbd8d2121c942ade11997394e";
+// Main 184be6f is available in local full clones. The stripped candidate is always checked too.
+const MAIN = "184be6f8734631162642d4a608576635d899aa04";
 let mainBase = null, mainTmp = null;
 before(async () => {
   e = await H.env(); base = await e.serve(ROOT);

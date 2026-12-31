@@ -12,7 +12,7 @@ const a = html.indexOf(START), b = html.indexOf(END_MARK, a);
 assert.ok(a >= 0 && b > a, "GOLD-19 block exists");
 const block = html.slice(a, b + END_MARK.length);
 const stripped = html.slice(0, a) + html.slice(b + END_MARK.length);
-const MAIN = "2a649ed8f13b7b3cbd8d2121c942ade11997394e";
+const MAIN = "184be6f8734631162642d4a608576635d899aa04";
 const PREVIEW = "auditrelease-git-gb1-ambient-holmeslukej-2774s-projects.vercel.app";
 const ALL = "oneMoreRun=1&goldDebrief=1&goldGuidance=1&goldReceipt=1&goldShopMatch=1&goldLayoutFixes=1";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
