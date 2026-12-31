@@ -15781,6 +15781,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         '.gb-g4-cabinet-open:focus-visible,.gb-g4-cabinet button:focus-visible,.gb-g4-cabinet [tabindex="-1"]:focus{outline:3px solid #f3d77e;outline-offset:2px}',
         
         '@media (max-width:767px){.gb-g4-cabinet-open--header{align-self:stretch;width:100%;order:3}}',
+        '@media (max-width:767px), (max-height:450px) and (orientation:landscape){#root-gutterbones button.gb-g4-cabinet-open[data-layout-key="gold-cabinet-open"]{box-sizing:border-box!important;min-height:44px!important;height:auto!important;max-height:none!important;flex-shrink:0!important;padding-top:8px!important;padding-bottom:8px!important}}',
         '.gb-g4-cabinet-backdrop{position:fixed;inset:0;z-index:100050;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box}',
         '.gb-g4-cabinet{box-sizing:border-box;width:min(1040px,100%);max-height:calc(100dvh - 24px);display:flex;flex-direction:column;background:#1b1712;color:#f5ecd6;border:3px solid #d6b85c;box-shadow:10px 16px 30px #000;font-family:"Courier Prime","Courier New",monospace;font-size:14px}',
         '.gb-g4-cabinet-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 14px;border-bottom:2px solid #d6b85c;flex-wrap:wrap}',
@@ -15810,6 +15811,131 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         '@media (max-height:420px) and (orientation:landscape){.gb-g4-art{height:48px}.gb-g4-cabinet-title{font-size:24px}}',
         '@media (prefers-reduced-motion:reduce){.gb-g4-cabinet,.gb-g4-cabinet *{animation:none!important;transition:none!important}}'
     ].join('\n');
+    /* GB-G5-PURE-START */
+    // GB1977 Gold G5/P6: job progress and sparse flavour. Off by default.
+    const gbG5JobLabel = (round) => {
+        if (typeof round !== 'number' || !Number.isInteger(round) || round < 1) return null;
+        return round <= 10 ? 'Job ' + round + ' of 10' : 'Job ' + round;
+    };
+    const gbG5ClearedLabel = (stats) => {
+        const n = stats && stats.roundsCleared;
+        if (typeof n !== 'number' || !Number.isInteger(n) || n < 0) return null;
+        return n + (n === 1 ? ' job cleared' : ' jobs cleared');
+    };
+    const GB_G5_FLAVOUR_CAP = 4;
+    const GB_G5_BOSS_LINES = {
+        BOUNCER: { arrival: 'You got a name on the list?', clear: "Fine. You're on tonight.", loss: "Door's closed for you." },
+        LOAN_SHARK: { arrival: 'I kept the meter running.', clear: "Don't get used to this.", loss: "The meter's still running." },
+        JUNKIE: { arrival: 'Go on. Let me see those bones.', clear: "Lucky roll, that's all.", loss: "That's the end of the line." },
+        CROOKED_COP: { arrival: 'Funny place to keep a receipt.', clear: 'Move along. Nothing to see.', loss: "You're coming with me." },
+        INFORMANT: { arrival: 'Somebody already told me.', clear: "Who's been talking?", loss: 'I saw this coming.' },
+        THE_RAID: { arrival: 'Police. Hands on the table.', clear: "He's gone!", loss: 'Book him.' }
+    };
+    const gbG5BossLine = (bossId, kind) => {
+        if (typeof bossId !== 'string' || !Object.prototype.hasOwnProperty.call(GB_G5_BOSS_LINES, bossId)) return null;
+        const lines = GB_G5_BOSS_LINES[bossId];
+        return Object.prototype.hasOwnProperty.call(lines, kind) ? lines[kind] : null;
+    };
+    const gbG5Hash = (id) => {
+        let h = 2166136261;
+        const str = String(id);
+        for (let i = 0; i < str.length; i += 1) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+        return h >>> 0;
+    };
+    const gbG5ClearSpace = (width, height) => typeof width === 'number' && typeof height === 'number' && width >= 768 && height > 420;
+    // In-memory only. The initial state is an unknown or restored run: stay silent.
+    const gbG5CreateFlavour = (enabled) => {
+        let run = 0;
+        let st = null;
+        const lost = { lost: true, events: {}, used: [], cleared: [], excluded: false, terminal: null, discovery: false };
+        return {
+            start(o = {}) {
+                if (!enabled) return;
+                run += 1;
+                st = { lost: false, run, events: {}, used: [], cleared: [], excluded: !!o.excluded, terminal: null, discovery: false };
+            },
+            resume() { if (enabled) st = { lost: true, events: {}, used: [], cleared: [], excluded: false, terminal: null, discovery: false }; },
+            exclude() { if (enabled && st) st.excluded = true; },
+            clear(round, bossId) {
+                if (!enabled || !st || st.lost || !gbG5JobLabel(round)) return;
+                if (!st.cleared.some((c) => c.round === round)) st.cleared.push({ round, bossId: bossId || null });
+            },
+            discovered() { if (enabled && st && !st.lost) st.discovery = true; },
+            end(reason, round, bossId) {
+                if (!enabled || !st || st.lost || st.terminal) return;
+                st.terminal = { reason, round, bossId: bossId || null };
+            },
+            state() { return st || lost; },
+            has(id) { return !!st && Object.prototype.hasOwnProperty.call(st.events, id); },
+            peek(id) { return st && Object.prototype.hasOwnProperty.call(st.events, id) ? st.events[id].text : null; },
+            choose(id, candidates, opts = {}) {
+                if (!enabled || !st || st.lost || !id) return null;
+                if (Object.prototype.hasOwnProperty.call(st.events, id)) return st.events[id].text;
+                // Every pause is decided once. A dropped line is never queued for later.
+                const drop = () => { st.events[id] = { text: null }; return null; };
+                if (st.excluded || opts.suppressed || st.used.length >= GB_G5_FLAVOUR_CAP) return drop();
+                const completed = st.cleared.length;
+                const list = (candidates || []).filter((c) => c && c.text && !st.used.some((u) => u.text === c.text)).filter((c) => {
+                    if (c.boss) return true;
+                    const previous = [...st.used].reverse().find((u) => !u.boss);
+                    return !previous || completed > previous.completed;
+                });
+                if (!list.length) return drop();
+                const best = Math.min(...list.map((c) => c.priority));
+                const same = list.filter((c) => c.priority === best);
+                const chosen = same[gbG5Hash('run-' + run + ':' + id) % same.length];
+                st.events[id] = { text: chosen.text };
+                st.used.push({ id, text: chosen.text, boss: !!chosen.boss, completed });
+                return chosen.text;
+            },
+            drop(id) {
+                if (!enabled || !st || st.lost || !id) return;
+                st.events[id] = { text: null };
+            }
+        };
+    };
+    const gbG5Candidates = (st, pause, facts = {}) => {
+        if (!st || st.lost) return [];
+        const out = [];
+        const add = (text, priority, boss) => { if (text) out.push({ text, priority, boss }); };
+        const milestone = () => {
+            if (facts.discoveryRecorded && st.discovery) add("Word's getting around.", 4, false);
+        };
+        if (pause === 'arrival') {
+            if (facts.confirmed) {
+                add(gbG5BossLine(facts.bossId, 'arrival'), 3, true);
+                milestone();
+            }
+        } else if (pause === 'clear') {
+            const c = st.cleared.find((x) => x.round === facts.round);
+            if (c) {
+                if (c.bossId) add(gbG5BossLine(c.bossId, 'clear'), 3, true);
+                milestone();
+            }
+        } else if (pause === 'end') {
+            const t = st.terminal;
+            if (!t || !facts.settled || !gbG5JobLabel(t.round)) return out;
+            if (t.reason === 'victory') {
+                const c = st.cleared.find((x) => x.round === t.round);
+                if (c && c.bossId && c.bossId === t.bossId) add(gbG5BossLine(t.bossId, 'clear'), 1, true);
+            } else if (t.reason === 'quota_loss') {
+                add(gbG5BossLine(t.bossId, 'loss'), 1, true);
+            } else if (t.reason !== 'voluntary_forfeit') {
+                return out;
+            }
+            const r = facts.records;
+            if (r && r.reliable && r.saved && !r.excluded && (
+                (typeof r.heat === 'number' && typeof r.previousHeat === 'number' && r.previousHeat > 0 && r.heat > r.previousHeat) ||
+                (typeof r.round === 'number' && typeof r.previousRound === 'number' && r.previousRound > 0 && r.round > r.previousRound)
+            )) add('The whole block heard that.', 2, false);
+            milestone();
+        }
+        return out;
+    };
+    /* GB-G5-PURE-END */
+    const gbG5ProgressOn = gbG2Switch(typeof window !== 'undefined' ? window : null, 'goldProgress');
+    const gbG5FlavourOn = gbG2Switch(typeof window !== 'undefined' ? window : null, 'goldFlavour');
+
     const gbG3Css = [
         '#root-gutterbones .gb-g3-card{box-sizing:border-box;display:block;margin-top:4px;padding:3px 5px;border-left:2px solid #d6b85c;background:#171411;color:#f5ecd6;font:12px/1.3 "Courier Prime","Courier New",monospace;letter-spacing:normal;text-align:left;white-space:normal;word-break:normal;overflow-wrap:break-word;pointer-events:none}',
         '#root-gutterbones .gb-g3-detail{box-sizing:border-box;margin-top:6px;padding:4px 6px;border-left:2px solid #d6b85c;background:#171411;color:#f5ecd6;font:12px/1.35 "Courier Prime","Courier New",monospace;text-align:left;white-space:normal;overflow-wrap:break-word;pointer-events:none}'
@@ -16716,7 +16842,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         return next.map((el) => (el && String(el.key) === bestId ? React.cloneElement(el, { pinBest: true }) : el));
     };
 
-    const BossIntro = ({ boss, target, onDone, reducedMotion, canContinue }) => {
+    const BossIntro = ({ boss, target, onDone, reducedMotion, canContinue, gbG5Flavour }) => {
         const [typed, setTyped] = useState('');
         const [showDesc, setShowDesc] = useState(false);
         const cardRef = useRef(null);
@@ -16817,7 +16943,8 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                         </div>
                         <p className={`boss-intro-desc font-mono transition-opacity duration-300 ${showDesc ? 'opacity-100' : 'opacity-0'}`}>{boss.desc}</p>
                         <p className="boss-intro-quota font-mono text-xs mt-3">Quota: {target}</p>
-                        <p className="font-mono text-[10px] text-red-200 mt-2">{microByBoss[boss.id]}</p>
+                        {gbG5Flavour ? <GbG5Flavour api={gbG5Flavour(microByBoss[boss.id])} pause="arrival" bossId={boss.id} /> :
+                        <p className="font-mono text-[10px] text-red-200 mt-2">{microByBoss[boss.id]}</p>}
                         <p className="font-mono text-[10px] text-gray-400 mt-4 tracking-[.28em]">{canContinue ? 'TAP TO CONTINUE' : '…'}</p>
                         {canContinue && (
                             <button
@@ -17220,7 +17347,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         return coachTree;
     };
 
-    const RoundClearTitleCard = ({ onSkip, reducedMotion, canContinue, payout, jobRound }) => {
+    const RoundClearTitleCard = ({ onSkip, reducedMotion, canContinue, payout, jobRound, gbG5Flavour }) => {
         const shellRef = useRef(null);
         const tryAdvance = (e) => {
             e?.preventDefault?.();
@@ -17270,6 +17397,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                         <div className="flex justify-between gap-3 border-t border-zinc-400 pt-1 text-amber-700 font-bold"><span>NET DIRTY CASH</span><span>${payout.total}</span></div>
                     </div>
                 )}
+                {gbG5Flavour && <GbG5Flavour api={gbG5Flavour()} pause="clear" />}
                 <button
                     type="button"
                     data-layout-key="round-clear-continue"
@@ -18512,6 +18640,186 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
     const HUD_ATLAS_PILL = 'assets/art/batch-5-2/atlas/ui-badge-round.webp';
     // A20 laurel badge is reserved for achievements (9 Dec spec); no longer used as a debt warning.
 
+    const GB_G5_PROGRESS_RULES = [
+        '#root-gutterbones#root-gutterbones#root-gutterbones .play-status-bar.gb-g5-progress .play-status-segment--round{font-family:"Courier Prime","Courier New",monospace!important;font-size:14px!important;line-height:1.25!important;letter-spacing:0!important;white-space:nowrap;color:#f5ecd6!important;background:#1a1510!important;text-shadow:none!important;flex-shrink:0;align-items:center;gap:4px;box-sizing:border-box}',
+        '#root-gutterbones#root-gutterbones#root-gutterbones .play-status-bar.gb-g5-progress [data-gb-g5-hidden-icon]{display:none!important}',
+        '#root-gutterbones#root-gutterbones#root-gutterbones .play-status-bar.gb-g5-progress[data-gb-g5-wrapped]{flex-wrap:wrap!important;height:auto!important;max-height:none!important;overflow:visible!important;align-content:center;row-gap:3px!important;padding-top:3px!important;padding-bottom:3px!important}',
+        '#root-gutterbones#root-gutterbones#root-gutterbones .play-status-bar.gb-g5-progress[data-gb-g5-wrapped]>.play-status-segment{flex-shrink:0!important;max-width:100%;box-sizing:border-box}',
+        '#root-gutterbones#root-gutterbones#root-gutterbones .play-status-bar.gb-g5-progress[data-gb-g5-wrapped]>.play-status-segment--quota{flex:1 1 auto!important;max-width:100%!important}',
+        '#root-gutterbones#root-gutterbones#root-gutterbones .street-ledger-top:has(>.play-status-bar[data-gb-g5-wrapped]),#root-gutterbones#root-gutterbones#root-gutterbones .street-ledger-hud:has(.play-status-bar[data-gb-g5-wrapped]){height:auto!important;max-height:none!important;overflow:visible!important;flex-shrink:0!important}',
+        '#root-gutterbones#root-gutterbones#root-gutterbones .play-status-breakdown .gb-g5-cleared{font-family:"Courier Prime","Courier New",monospace;font-size:14px;line-height:1.3;color:#f5ecd6;background:#1a1510;padding:2px 4px;margin-top:2px}'
+    ].join('\n');
+
+    const GbG5StatusFit = () => {
+        const ref = useRef(null);
+        useLayoutEffect(() => {
+            const marker = ref.current;
+            const bar = marker && marker.parentElement;
+            if (!bar) return undefined;
+            let frame = 0;
+            const phone = () => window.innerWidth < 768 || (window.innerWidth > window.innerHeight && window.innerHeight <= 450);
+            const fits = () => {
+                const cs = getComputedStyle(bar);
+                const gap = parseFloat(cs.columnGap) || 0;
+                const segs = [...bar.children].filter((el) => el.classList.contains('play-status-segment') && getComputedStyle(el).display !== 'none');
+                const available = bar.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+                let needed = Math.max(0, segs.length - 1) * gap;
+                for (const el of segs) {
+                    let w = Math.max(el.getBoundingClientRect().width, el.scrollWidth);
+                    if (el.classList.contains('play-status-segment--quota')) {
+                        const nums = el.querySelector('.play-status-quota-nums');
+                        const track = el.querySelector('.play-status-quota-track');
+                        const ecs = getComputedStyle(el);
+                        let tr = 0;
+                        if (track && getComputedStyle(track).display !== 'none') {
+                            const tcs = getComputedStyle(track);
+                            const min = parseFloat(tcs.minWidth);
+                            tr = (Number.isFinite(min) ? min : Math.min(44.8, track.getBoundingClientRect().width)) + (parseFloat(ecs.columnGap) || 0);
+                        }
+                        if (nums) {
+                            const range = document.createRange();
+                            range.selectNodeContents(nums);
+                            const textWidth = Math.max(nums.scrollWidth, range.getBoundingClientRect().width);
+                            w = Math.max(56, parseFloat(ecs.minWidth) || 0, textWidth + tr + (parseFloat(ecs.paddingLeft) || 0) + (parseFloat(ecs.paddingRight) || 0));
+                        }
+                    }
+                    needed += w;
+                }
+                if (needed > available + 1) return false;
+                // Also reject overlapping content or any child extending outside the bar.
+                const b = bar.getBoundingClientRect();
+                let previousRight = null;
+                for (const el of segs) {
+                    const r = el.getBoundingClientRect();
+                    let right = r.right;
+                    const nums = el.querySelector('.play-status-quota-nums');
+                    if (nums) {
+                        const range = document.createRange();
+                        range.selectNodeContents(nums);
+                        right = Math.max(right, range.getBoundingClientRect().right);
+                    }
+                    if (r.left < b.left - 1 || right > b.right + 1) return false;
+                    if (previousRight !== null && r.left < previousRight - 1) return false;
+                    previousRight = right;
+                }
+                return true;
+            };
+            const fit = () => {
+                const icon = bar.querySelector('.play-status-segment--round img');
+                bar.removeAttribute('data-gb-g5-wrapped');
+                if (icon) {
+                    icon.removeAttribute('data-gb-g5-hidden-icon');
+                    icon.style.removeProperty('display');
+                }
+                if (!fits()) {
+                    if (icon && phone()) {
+                        icon.setAttribute('data-gb-g5-hidden-icon', '1');
+                        icon.style.setProperty('display', 'none', 'important');
+                    }
+                    if (!fits()) bar.setAttribute('data-gb-g5-wrapped', '1');
+                }
+            };
+            fit();
+            const schedule = () => { if (!frame) frame = window.requestAnimationFrame(() => { frame = 0; fit(); }); };
+            const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(schedule) : null;
+            if (ro) ro.observe(bar.parentElement || bar);
+            const mo = typeof MutationObserver !== 'undefined' ? new MutationObserver(schedule) : null;
+            if (mo) mo.observe(bar, { subtree: true, childList: true, characterData: true });
+            window.addEventListener('resize', schedule);
+            if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (ref.current) schedule(); });
+            return () => {
+                if (frame) window.cancelAnimationFrame(frame);
+                if (ro) ro.disconnect();
+                if (mo) mo.disconnect();
+                window.removeEventListener('resize', schedule);
+            };
+        }, []);
+        return <span ref={ref} hidden data-gb-g5-fit="1" />;
+    };
+
+    const GB_G5_FLAVOUR_RULES = [
+        '#root-gutterbones .boss-intro-card > p.gb-g5-flavour--arrival{font-family:"Courier Prime","Courier New",monospace!important;font-size:14px!important;line-height:1.25!important;color:#f5ecd6!important;background:#1a1510!important;text-shadow:none!important;letter-spacing:0!important}',
+        '#root-gutterbones .gb-g5-flavour--clear{display:block;margin:4px 0 0;padding:1px 4px;font-family:"Courier Prime","Courier New",monospace!important;font-size:14px!important;line-height:18px!important;font-style:normal;letter-spacing:0;white-space:nowrap;text-align:center;color:#111111!important;background:#e8e6e1;pointer-events:none}',
+        '#root-gutterbones .gb-g5-flavour--end{margin:12px 0 0;padding:6px 8px;font-family:"Courier Prime","Courier New",monospace;font-size:14px;line-height:1.35;color:#f5ecd6;background:#1a1510;overflow-wrap:anywhere}',
+        '@media (max-width:767px), (max-height:420px){#root-gutterbones .gb-g5-flavour--clear{display:none!important}}'
+    ].join('\n');
+
+    const gbG5Visible = (el) => {
+        if (!el || !el.isConnected) return false;
+        const cs = getComputedStyle(el);
+        return cs.display !== 'none' && cs.visibility !== 'hidden' && el.getClientRects().length > 0;
+    };
+    const gbG5DomBusy = () => [...document.querySelectorAll('[aria-label="Story panel"], .tutorial-coach-root, [data-layout-key="loss-explanation-overlay"], [data-layout-key="payout-receipt-popover"], [data-layout-key="gold-g2-receipt"], [data-layout-key="shop-bone-inspection-strip"]')].some(gbG5Visible);
+
+    // Mounted only when goldFlavour is on. Decides once per pause, before paint.
+    const GbG5Flavour = ({ api, pause, bossId }) => {
+        const ref = useRef(null);
+        const [line, setLine] = useState(null);
+        const id = api ? api.id(pause, bossId) : null;
+        useLayoutEffect(() => {
+            if (!api || !id) { setLine(null); return; }
+            const el = ref.current;
+            try {
+                const decided = api.decide(id, pause, bossId, (text) => {
+                    if (!el) return false;
+                    if (gbG5DomBusy()) return false;
+                    if (pause === 'arrival') {
+                        if (!gbG5Visible(el)) return false;
+                        const card = el.closest('.boss-intro-card');
+                        if (!card) return false;
+                        const originalText = el.textContent;
+                        const before = card.scrollHeight;
+                        const beforeLine = el.offsetHeight;
+                        el.classList.add('gb-g5-flavour--arrival');
+                        el.textContent = text;
+                        const after = card.scrollHeight;
+                        const afterLine = el.offsetHeight;
+                        const fitsWidth = el.scrollWidth <= el.clientWidth + 1;
+                        el.classList.remove('gb-g5-flavour--arrival');
+                        el.textContent = originalText;
+                        return after <= before && afterLine <= beforeLine + 1 && fitsWidth;
+                    }
+                    if (pause === 'clear') {
+                        if (!gbG5ClearSpace(window.innerWidth, window.innerHeight)) return false;
+                        const card = el.closest('[data-layout-key="round-clear-card"]');
+                        if (!card) return false;
+                        const h = card.getBoundingClientRect().height;
+                        const p = getComputedStyle(card);
+                        // Use existing spacing where possible; never extend beyond the viewport.
+                        const spare = window.innerHeight - 32 - h;
+                        return spare >= 24 && (parseFloat(p.paddingBottom) || 0) >= 0 && card.scrollHeight <= card.clientHeight + 2;
+                    }
+                    return true;
+                });
+                setLine(decided ? { id, text: decided } : null);
+            } catch (_) {
+                setLine(null);
+            }
+        }, [id, pause, bossId]);
+        const shown = line && line.id === id && api && !api.busy() ? line.text : null;
+        if (pause === 'arrival') {
+            return (
+                <p ref={ref} className={'font-mono text-[10px] text-red-200 mt-2' + (shown ? ' gb-g5-flavour--arrival' : '')} data-gb-g5-flavour={shown ? 'arrival' : undefined}>
+                    {shown || (api ? api.original : null)}
+                </p>
+            );
+        }
+        if (pause === 'clear') {
+            return (
+                <>
+                    <span ref={ref} hidden />
+                    {shown && !api.clearTooSmall() && <div className="gb-g5-flavour--clear" data-gb-g5-flavour="clear">{shown}</div>}
+                </>
+            );
+        }
+        return (
+            <>
+                <span ref={ref} hidden />
+                {shown && <p className="gb-g5-flavour--end" data-gb-g5-flavour="end">{shown}</p>}
+            </>
+        );
+    };
+
     const PlayStatusBar = ({
         round,
         displayScore,
@@ -18529,14 +18837,22 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         <button
             type="button"
             data-layout-key="play-status-bar"
-            className={`play-status-bar gb-tappable-label ${breakdownOpen ? 'play-status-bar--open' : ''}`}
+            className={`play-status-bar gb-tappable-label ${breakdownOpen ? 'play-status-bar--open' : ''}${typeof gbG5ProgressOn !== 'undefined' && gbG5ProgressOn ? ' gb-g5-progress' : ''}`}
             onClick={onToggleBreakdown}
             aria-expanded={breakdownOpen}
         >
+            {typeof gbG5ProgressOn !== 'undefined' && gbG5ProgressOn ? (
+                <span className="play-status-segment play-status-segment--round" title={gbG5JobLabel(round) || undefined} data-gb-g5-progress="1">
+                    {gbG5JobLabel(round) && <img src={HUD_ATLAS_ROUND} className="gb-atlas-inline-icon" width="15" height="15" alt="" aria-hidden="true" />}
+                    {gbG5JobLabel(round)}
+                </span>
+            ) : (
             <span className="play-status-segment play-status-segment--round" title="Round">
                 <img src={HUD_ATLAS_ROUND} className="gb-atlas-inline-icon" width="15" height="15" alt="" aria-hidden="true" />
                 R{displayJobRound('PLAY', round)}
             </span>
+            )}
+            {typeof gbG5ProgressOn !== 'undefined' && gbG5ProgressOn && <GbG5StatusFit />}
             <span className="play-status-segment play-status-segment--quota" title="Heat quota">
                 <span className="play-status-quota-track" role="presentation" aria-hidden="true">
                     <span className={`play-status-quota-fill ${quotaFillTone} ${scorePulse ? 'score-pulse' : ''}`} style={{ width: `${quotaProgressPct}%` }} />
@@ -21539,6 +21855,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             if (saved && typeof gbGoldResume === 'function') gbGoldResume(saved);
             if (saved && typeof gbG2Reset === 'function') gbG2Reset();
             if (saved && typeof gbG4Resume === 'function') gbG4Resume(saved);
+            if (saved && typeof gbG5Safe === 'function') gbG5Safe((f) => f.resume());
             if (!saved) return;
             if (saved.tutorialActive) {
                 clearSavedRun();
@@ -22119,6 +22436,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 window.gutterbonesTrack(daily ? 'daily_start' : 'run_start');
             }
             setDailyRunActive(!!daily);
+            if (typeof gbG5Safe === 'function') gbG5Safe((f) => f.start({ excluded: !!(tutorial || guidedHand) }));
             if (typeof gbG4Start === 'function') gbG4Start({ personaId: p.id, startingHardware: p.id === 'CARD_COUNTER' && !tutorial ? ['BLACK_BOOK'] : [], excluded: !!(tutorial || guidedHand) });
             modifierFlagsRef.current = { sacrificeUsed: false, shopInterestRound: null };
             sacrificePlayPenaltyRef.current = 0;
@@ -22872,6 +23190,10 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 const add = [...nb.map((b) => 'Cosmetic badge · ' + (GB_G4_BADGES[b] || b)), ...nd.map((d) => 'New connection · ' + gbG4DiscoveryName(d))];
                 setGbG4RunRecords((prev) => [...prev, ...add.filter((x) => !prev.includes(x))]);
             }
+            if (nd.length && !out.degraded && gbG5FlavourOn) {
+                const disc = gbG4Safe(() => gbG4StoreRef.current.sessionRecords().runId);
+                if (disc) gbG5Safe((f) => f.discovered());
+            }
             const chains = nd.filter((d) => d.startsWith('chain:'));
             const last = gbG4LastHandRef.current;
             if (chains.length && last && !out.degraded) {
@@ -23072,6 +23394,87 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             );
             return typeof ReactDOM !== 'undefined' && ReactDOM.createPortal ? ReactDOM.createPortal(node, document.body) : node;
         };
+        // GB1977 Gold G5/P6. Both switches are independent and OFF by default.
+        const gbG5Ref = useRef(null);
+        const gbG5 = () => {
+            if (!gbG5FlavourOn) return null;
+            if (!gbG5Ref.current) gbG5Ref.current = gbG5CreateFlavour(true);
+            return gbG5Ref.current;
+        };
+        const gbG5Safe = (fn) => {
+            if (!gbG5FlavourOn) return undefined;
+            try { return fn(gbG5()); } catch (_) { return undefined; }
+        };
+        useEffect(() => {
+            if (!gbG5ProgressOn && !gbG5FlavourOn) return undefined;
+            const style = document.createElement('style');
+            style.id = 'gb-g5-styles';
+            style.textContent = (gbG5ProgressOn ? GB_G5_PROGRESS_RULES : '') + '\n' + (gbG5FlavourOn ? GB_G5_FLAVOUR_RULES : '');
+            document.head.appendChild(style);
+            return () => { style.remove(); };
+        }, []);
+        const gbG5Busy = () => {
+            if (!gbG5FlavourOn) return true;
+            try {
+                const warning = Array.isArray(toastStack) && toastStack.some((t) => t && (t.kind === 'warning' || t.kind === 'danger' || t.kind === 'error' || t.kind === 'mechanic'));
+                return !!(tutorialActive || guidedFirstHand || tutorialActiveRef.current || guidedFirstHandRef.current ||
+                    storyBeat || warning || lossExplanation || scoreResolution || scoreBreakdown ||
+                    shopInspectBone || activeMechanicPopup || showHelpOverlay || showLorePanel || showSystemMenu ||
+                    showFirstRunOverlay || showFirstRunTutorialChoice || cinematic || gbG4CabinetOpen ||
+                    playHistoryDrawerOpen || showMobileStash || bossWarrantOpen);
+            } catch (_) { return true; }
+        };
+        const gbG5Api = (original) => {
+            if (!gbG5FlavourOn) return undefined;
+            const f = gbG5();
+            const st = f.state();
+            const r = gbG5JobLabel(round) ? String(round) : 'unknown';
+            return {
+                original,
+                busy: gbG5Busy,
+                clearTooSmall: () => !gbG5ClearSpace(window.innerWidth, window.innerHeight),
+                id(pause, bossId) {
+                    if (st.lost) return null;
+                    if (pause === 'arrival') return 'arrival:' + r + ':' + (bossId || 'unknown');
+                    if (pause === 'clear') return 'clear:' + r;
+                    return 'end';
+                },
+                decide(id, pause, bossId, fits) {
+                    return gbG5Safe((store) => {
+                        if (store.has(id)) return store.peek(id);
+                        let excluded = false;
+                        try {
+                            const w = window;
+                            // The e2e test harness also creates telemetry; only actual simulations are excluded.
+                        excluded = !!((w.__GB_SIM_TELEM__ && w.__GB_SIM_TELEM__.linkObserver) || (w.GutterbonesBalanceObserver && w.GutterbonesBalanceObserver.active) ||
+                                (w.GutterbonesSimLinkObserver && typeof w.GutterbonesSimLinkObserver.getObs === 'function' && w.GutterbonesSimLinkObserver.getObs()));
+                        } catch (_) { excluded = true; }
+                        const facts = { round, bossId };
+                        if (pause === 'arrival') {
+                            facts.confirmed = !!activeBoss && activeBoss.id === bossId && !!gbG5JobLabel(round) && !runClosed;
+                        } else if (pause === 'end') {
+                            const gold = gbGoldRef.current;
+                            facts.settled = !!(runClosed && gold && gold.terminal && store.state().terminal && gold.terminal.reason === store.state().terminal.reason && gbGoldScreen);
+                            facts.records = gold && gold.records;
+                        }
+                        facts.discoveryRecorded = !!gbGoldDiscoveryEnabled && !!store.state().discovery;
+                        const candidates = gbG5Candidates(store.state(), pause, facts);
+                        const suppressed = excluded || gbG5Busy() || (pause === 'clear' && !gbG5ClearSpace(window.innerWidth, window.innerHeight));
+                        // Check layout before consuming the per-run allowance.
+                        let blocked = suppressed;
+                        if (!blocked && candidates.length) {
+                            const unused = candidates.filter((c) => !store.state().used.some((u) => u.text === c.text));
+                            if (unused.length) {
+                                const lowest = Math.min(...unused.map((c) => c.priority));
+                                blocked = !unused.filter((c) => c.priority === lowest).every((c) => fits(c.text));
+                            }
+                        }
+                        return store.choose(id, candidates, { suppressed: blocked });
+                    }) || null;
+                }
+            };
+        };
+
         const gbGoldRender = (edition) => {
             const st = gbGoldRef.current;
             const end = st.terminal;
@@ -23170,6 +23573,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                     {dailyShareBanner}
                                 </div>
                             )}
+                            {gbG5FlavourOn && <GbG5Flavour api={gbG5Api()} pause="end" />}
                         </div>
                     </details>
                 </article>
@@ -24092,6 +24496,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     setBustActive(true);
                     if (typeof gbGoldEnd === 'function') gbGoldEnd('quota_loss', { heat: scoreAfter, quota: quotaTargetAtPlay, cash: settlementCashLocal });
                     if (typeof gbG4Record === 'function') gbG4Record({ kind: 'end', settlementId: gbG4RunId() + ':end', committed: true, outcome: 'quota_loss', round });
+                    if (typeof gbG5Safe === 'function') gbG5Safe((f) => f.end('quota_loss', round, activeBoss ? activeBoss.id : null));
                     awardLaunderedCash({ victory: false, totalHeat: finalHeat, cash: settlementCashLocal });
                     triggerCameraKick('hard');
                     if (!reducedMotion) setCinematic('bust');
@@ -24120,6 +24525,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     });
                 }
                 if (typeof gbGoldClearRound === 'function') gbGoldClearRound();
+                if (typeof gbG5Safe === 'function') gbG5Safe((f) => f.clear(round, activeBoss ? activeBoss.id : null));
                 if (typeof gbG4Record === 'function') gbG4Record({ kind: 'clear', settlementId: gbG4RunId() + ':clear:' + round, committed: true, cleared: true, handsAfterPlay, bossId: activeBoss ? activeBoss.id : null, round });
                 setRunStats((s) => ({
                     ...s,
@@ -24148,6 +24554,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     setFixerLine('You cleared the city. Time to disappear.');
                     if (typeof gbGoldEnd === 'function') gbGoldEnd('victory', { heat: scoreAfter, quota: quotaTargetAtPlay, cash: settlementCashLocal });
                     if (typeof gbG4Record === 'function') gbG4Record({ kind: 'end', settlementId: gbG4RunId() + ':end', committed: true, outcome: 'victory', round, standard: !dailyRunActive && !insaneContract });
+                    if (typeof gbG5Safe === 'function') gbG5Safe((f) => f.end('victory', round, activeBoss ? activeBoss.id : null));
                     awardLaunderedCash({ victory: true, totalHeat: runStats.totalHeat + (scoreAfter - scoreAtPlay), cash: settlementCashLocal });
                     AudioSystem.paper();
                     if (!reducedMotion) setCinematic('victory');
@@ -25207,6 +25614,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             }));
             if (typeof gbGoldEnd === 'function') gbGoldEnd('voluntary_forfeit', { heat: score, quota: currentTarget, cash: cashSnapshot });
             if (typeof gbG4Record === 'function') gbG4Record({ kind: 'end', settlementId: gbG4RunId() + ':end', committed: true, outcome: 'voluntary_forfeit', round });
+            if (typeof gbG5Safe === 'function') gbG5Safe((f) => f.end('voluntary_forfeit', round, null));
             awardLaunderedCash({ victory: false, totalHeat: heatSnapshot, cash: cashSnapshot });
             setFixerLine('You walked away. NYPD still files the rap sheet.');
             setBustActive(false);
@@ -26250,6 +26658,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     },
                     grantHardware: (ids = []) => {
                         if (typeof gbG4Exclude === 'function') gbG4Exclude();
+                        if (typeof gbG5Safe === 'function') gbG5Safe((f) => f.exclude());
                         setInventory((prev) => [
                             ...prev,
                             ...ids.map((id, idx) => ({
@@ -28638,6 +29047,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 {bustActive && <div className="absolute inset-0 z-[200] bg-red-600/20 animate-pulse pointer-events-none"></div>}
                 {bossIntro && (
                     <BossIntro
+                        {...(gbG5FlavourOn ? { gbG5Flavour: gbG5Api } : {})}
                         boss={bossIntro}
                         target={currentTarget}
                         onDone={() => setBossIntro(null)}
@@ -28686,6 +29096,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 )}
                 {roundClearCardActive && phase !== 'RAP_SHEET' && phase !== 'VICTORY' && phase !== 'SHOP' && phase !== 'CARVING' && (
                     <RoundClearTitleCard
+                        {...(gbG5FlavourOn ? { gbG5Flavour: gbG5Api } : {})}
                         reducedMotion={reducedMotion}
                         onSkip={finishRoundClearCard}
                         canContinue={roundClearCanContinue}
@@ -29133,7 +29544,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                     />
                                     <div className="street-ledger-cluster street-ledger-cluster--actions shrink-0">
                                         <ActiveModifiers inventory={inventory} boss={activeBoss} insaneContract={insaneContract} runModifierIds={runModifierIds} inline />
-                                        <span className="sr-only play-hud-round-line">Round {displayJobRound('PLAY', round)}</span>
+                                        <span className="sr-only play-hud-round-line">{typeof gbG5ProgressOn !== 'undefined' && gbG5ProgressOn ? gbG5JobLabel(round) : <>Round {displayJobRound('PLAY', round)}</>}</span>
                                         <button type="button" data-layout-key="play-stash-open-mobile" className="md:hidden street-ledger-icon font-mono text-[10px] px-1.5 py-0.5 border border-zinc-600 text-zinc-200" onClick={() => setShowMobileStash(true)} aria-label="Open stash programs">STASH</button>
                                         <button type="button" data-layout-key="system-menu-street" onClick={() => setShowSystemMenu(true)} aria-label="Open system menu" title="System settings">SYS</button>
                                         <button type="button" data-layout-key="play-history-log" onClick={() => setPlayHistoryDrawerOpen(true)} aria-expanded={playHistoryDrawerOpen} aria-label="Open hand history log">LOG</button>
@@ -29145,6 +29556,9 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                 <div data-layout-key="play-status-breakdown" className="play-status-breakdown">
                                     <div><span className="text-gray-500">HEAT</span> {displayScore} / quota {currentTarget} · <span className="text-gray-500">FLOW</span> ×{flowMultiplier.toFixed(2)}</div>
                                     <div className="mt-0.5"><span className="text-gray-500">CASH</span> ${Math.max(0, displayGold)}{debt > 0 ? <> · <span className="text-red-300">DEBT ${debt}</span></> : null} · <span className="text-gray-500">PILLS</span> {discards} · <span className="text-gray-500">ROLLS</span> {hands}</div>
+                                    {typeof gbG5ProgressOn !== 'undefined' && gbG5ProgressOn && gbG5ClearedLabel(runStats) && (
+                                        <div className="gb-g5-cleared" data-gb-g5-cleared="1">{gbG5ClearedLabel(runStats)}</div>
+                                    )}
                                     <div className="mt-0.5 opacity-80">{fixerLine}</div>
                                 </div>
                             )}
