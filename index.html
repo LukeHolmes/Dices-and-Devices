@@ -10391,6 +10391,27 @@
   #root-gutterbones[data-phase="PLAY"]:has([data-layout-key="tutorial-coach"]) [data-layout-key="opening-sniff-banner"] {
     opacity: 0 !important;
   }
+    /* GV-48 P6: optional time-of-night lighting (?night=1). Static CSS only; off by default. */
+    #root-gutterbones [data-layout-key="play-alley"][data-night] > .felt-edge-ring::before,
+    #root-gutterbones .scene-backdrop-fade[data-night]::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        background: var(--gb-night-light);
+        background-blend-mode: normal, normal, normal;
+    }
+    #root-gutterbones [data-night="early"] {
+        --gb-night-light: radial-gradient(ellipse at 18% 0%, rgba(255, 166, 64, 0.30) 0%, rgba(255, 128, 48, 0.10) 42%, transparent 72%), linear-gradient(180deg, rgba(196, 92, 36, 0.16) 0%, rgba(128, 54, 30, 0.08) 100%);
+    }
+    #root-gutterbones [data-night="mid"] {
+        --gb-night-light: radial-gradient(ellipse at 85% 8%, rgba(155, 60, 170, 0.27) 0%, rgba(92, 44, 140, 0.10) 45%, transparent 75%), radial-gradient(ellipse at 50% 45%, transparent 35%, rgba(15, 8, 35, 0.32) 100%), linear-gradient(180deg, rgba(48, 35, 120, 0.22) 0%, rgba(30, 20, 70, 0.12) 100%);
+    }
+    #root-gutterbones [data-night="late"] {
+        --gb-night-light: radial-gradient(ellipse at 70% 0%, rgba(60, 130, 220, 0.22) 0%, transparent 55%), radial-gradient(ellipse at 50% 45%, transparent 28%, rgba(2, 5, 18, 0.62) 100%), linear-gradient(180deg, rgba(12, 35, 95, 0.40) 0%, rgba(5, 12, 40, 0.30) 100%);
+    }
+
 </style>
 
 <!-- Shared pure rules. The game and Node tests execute this exact block.
@@ -28149,6 +28170,35 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
 
     const root = ReactDOM.createRoot(document.getElementById('root-gutterbones'));
     root.render(<App />);
+</script>
+<script data-gb-shell="night-backdrop">
+(function gutterbonesNightBackdrop() {
+    var on = false;
+    try { on = new URLSearchParams(window.location.search).get('night') === '1'; } catch (_) { on = false; }
+    if (!on || typeof MutationObserver === 'undefined') return;
+    var root = document.getElementById('root-gutterbones');
+    if (!root) return;
+    var last = null;
+    function sync() {
+        var seg = root.querySelector('.play-status-segment--round');
+        if (seg) {
+            var m = (seg.textContent || '').match(/(\d+)/);
+            if (m) {
+                var n = parseInt(m[1], 10);
+                last = n <= 3 ? 'early' : (n <= 6 ? 'mid' : 'late');
+            }
+        }
+        var phase = root.getAttribute('data-phase');
+        if (phase === 'TITLE' || phase === 'LINEUP' || phase === 'SAFEHOUSE') last = null;
+        var value = last || 'early';
+        var targets = root.querySelectorAll('[data-layout-key="play-alley"], .scene-backdrop-fade');
+        for (var i = 0; i < targets.length; i++) {
+            if (targets[i].getAttribute('data-night') !== value) targets[i].setAttribute('data-night', value);
+        }
+    }
+    new MutationObserver(sync).observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['data-phase'] });
+    sync();
+})();
 </script>
 </body>
 </html>
