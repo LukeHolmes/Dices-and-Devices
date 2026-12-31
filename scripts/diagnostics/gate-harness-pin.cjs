@@ -9,6 +9,8 @@ const GATE_WORKTREE_UNTRACKED_ALLOW = [
   /^node_modules\//,
   /^diagnostics\/tracking\/runs\//,
   /^diagnostics\/tracking\/step10\/gate-probe-traces-/,
+  /^diagnostics\/tracking\/step10\/phase1-repro-v4-rolling-/,
+  /^diagnostics\/tracking\/step10\/rid[0-9]+-v4-rolling-/,
 ];
 
 function gateWorktreeDisallowedChanges(root) {

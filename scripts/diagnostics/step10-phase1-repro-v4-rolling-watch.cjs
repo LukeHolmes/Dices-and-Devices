@@ -157,7 +157,9 @@ function main() {
 
   const triple = compareIntersection(paths);
   const incomplete = triple.rowCounts.some((n) => n < 150);
-  const statePath = path.join(OUT, `phase1-repro-v4-rolling-state-${runTs}.json`);
+  const artifactDir = process.env.V4_ROLLING_ARTIFACT_DIR
+    || "/opt/cursor/artifacts";
+  const statePath = path.join(artifactDir, `phase1-repro-v4-rolling-state-${runTs}.json`);
   fs.writeFileSync(statePath, `${JSON.stringify({
     at: new Date().toISOString(),
     run_ts: runTs,
