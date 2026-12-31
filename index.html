@@ -10587,32 +10587,6 @@
         transform: rotate(-8deg);
     }
     #root-gutterbones .gold-case { margin-top: 8px; color: #f5ecd6; }
-    @media (max-width: 340px) {
-        #root-gutterbones[data-gb-gold-debrief="1"] [data-layout-key="rap-sheet"]:has([data-layout-key="gold-newspaper"]),
-        #root-gutterbones[data-gb-gold-debrief="1"] [data-layout-key="victory-card"]:has([data-layout-key="gold-newspaper"]) {
-            padding: 8px !important;
-            max-height: calc(100dvh - 8px) !important;
-            height: calc(100dvh - 8px) !important;
-        }
-        #root-gutterbones[data-gb-gold-debrief="1"] [data-layout-key="gold-newspaper"] { font-size: 12px; line-height: 1.25; }
-        #root-gutterbones[data-gb-gold-debrief="1"] .gold-masthead { font-size: 13px; padding-bottom: 3px; margin-bottom: 4px; letter-spacing: .04em; }
-        #root-gutterbones[data-gb-gold-debrief="1"] .gold-edition { font-size: 11px; margin-top: 1px; }
-        #root-gutterbones[data-gb-gold-debrief="1"] .gold-headline { font-size: 22px; line-height: 1.04; margin: 0 0 4px; }
-        #root-gutterbones[data-gb-gold-debrief="1"] .gold-highlights { margin-top: 6px; padding-top: 5px; }
-        #root-gutterbones[data-gb-gold-debrief="1"] .gold-details { margin-top: 6px; }
-        #root-gutterbones[data-gb-gold-debrief="1"] .gold-details > summary { min-height: 36px; }
-        #root-gutterbones[data-gb-gold-debrief="1"] [data-layout-key="rap-sheet"]:has([data-layout-key="gold-newspaper"]) [data-layout-key="end-run-actions"],
-        #root-gutterbones[data-gb-gold-debrief="1"] [data-layout-key="victory-card"]:has([data-layout-key="gold-newspaper"]) [data-layout-key="end-run-actions"] {
-            gap: 4px !important;
-            margin-top: 6px !important;
-        }
-        #root-gutterbones[data-gb-gold-debrief="1"] [data-layout-key="rap-sheet"]:has([data-layout-key="gold-newspaper"]) [data-layout-key="end-run-actions"] button,
-        #root-gutterbones[data-gb-gold-debrief="1"] [data-layout-key="victory-card"]:has([data-layout-key="gold-newspaper"]) [data-layout-key="end-run-actions"] button {
-            min-height: 44px !important;
-            padding: 6px 8px !important;
-            font-size: 12px !important;
-        }
-    }
     #root-gutterbones [data-layout-key="gold-newspaper"] .gold-build [data-layout-key="rap-sheet-archetype"] {
         background: #1a1510 !important;
         color: #f5ecd6 !important;
@@ -15441,6 +15415,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         '#root-gutterbones .gb-g2-inline-label{font:600 11px/1.2 "Courier Prime","Courier New",monospace;letter-spacing:.08em;color:#f5ecd6;text-align:center}',
         '@media ' + gbG2PhoneQuery + '{body .gb-g2-receipt{font-size:12px;padding:8px 10px}body .gb-g2-receipt .gb-g2-extra{display:none}#root-gutterbones [data-gb-g2-receipt="1"]{overflow-y:auto!important;box-sizing:border-box}}',
         '#root-gutterbones[data-gb-g2-receipt="1"] button[data-payout-row]{-webkit-touch-callout:none;user-select:none}',
+        '#root-gutterbones[data-gb-g2-receipt="1"] [data-layout-key="mobile-score-sheet-handle"] .gb-g2-inline-label{color:#1a1510!important}',
         '#root-gutterbones .gb-g2-log{display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.35}',
         'body[data-gb-gold-debrief="1"]:has([aria-label="Story panel"]) [data-layout-key="loss-explanation-overlay"]{display:none!important}',
         'body[data-gb-gold-debrief="1"] #root-gutterbones[data-gb-gold-debrief="1"][data-phase="VICTORY"] [data-layout-key="victory-card"]:has([data-layout-key="gold-newspaper"]):not(:has([data-layout-key="gold-newspaper-details"][open])){height:auto!important;min-height:0!important;margin-top:auto!important}',
@@ -22439,7 +22414,41 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             if (!gbGoldEnabled) return undefined;
             const root = document.getElementById('root-gutterbones');
             if (root) root.setAttribute('data-gb-gold-debrief', '1');
-            return () => { if (root) root.removeAttribute('data-gb-gold-debrief'); };
+            const style = document.createElement('style');
+            style.id = 'gb-g1-zoom-styles';
+            style.textContent = [
+                "@media (max-width: 340px) {",
+                "    #root-gutterbones[data-gb-gold-debrief=\"1\"] [data-layout-key=\"rap-sheet\"]:has([data-layout-key=\"gold-newspaper\"]),",
+                "    #root-gutterbones[data-gb-gold-debrief=\"1\"] [data-layout-key=\"victory-card\"]:has([data-layout-key=\"gold-newspaper\"]) {",
+                "        padding: 8px !important;",
+                "        max-height: calc(100dvh - 8px) !important;",
+                "        height: calc(100dvh - 8px) !important;",
+                "    }",
+                "    #root-gutterbones[data-gb-gold-debrief=\"1\"] [data-layout-key=\"gold-newspaper\"] { font-size: 12px; line-height: 1.25; }",
+                "    #root-gutterbones[data-gb-gold-debrief=\"1\"] .gold-masthead { font-size: 13px; padding-bottom: 3px; margin-bottom: 4px; letter-spacing: .04em; }",
+                "    #root-gutterbones[data-gb-gold-debrief=\"1\"] .gold-edition { font-size: 11px; margin-top: 1px; }",
+                "    #root-gutterbones[data-gb-gold-debrief=\"1\"] .gold-headline { font-size: 22px; line-height: 1.04; margin: 0 0 4px; }",
+                "    #root-gutterbones[data-gb-gold-debrief=\"1\"] .gold-highlights { margin-top: 6px; padding-top: 5px; }",
+                "    #root-gutterbones[data-gb-gold-debrief=\"1\"] .gold-details { margin-top: 6px; }",
+                "    #root-gutterbones[data-gb-gold-debrief=\"1\"] .gold-details > summary { min-height: 36px; }",
+                "    #root-gutterbones[data-gb-gold-debrief=\"1\"] [data-layout-key=\"rap-sheet\"]:has([data-layout-key=\"gold-newspaper\"]) [data-layout-key=\"end-run-actions\"],",
+                "    #root-gutterbones[data-gb-gold-debrief=\"1\"] [data-layout-key=\"victory-card\"]:has([data-layout-key=\"gold-newspaper\"]) [data-layout-key=\"end-run-actions\"] {",
+                "        gap: 4px !important;",
+                "        margin-top: 6px !important;",
+                "    }",
+                "    #root-gutterbones[data-gb-gold-debrief=\"1\"] [data-layout-key=\"rap-sheet\"]:has([data-layout-key=\"gold-newspaper\"]) [data-layout-key=\"end-run-actions\"] button,",
+                "    #root-gutterbones[data-gb-gold-debrief=\"1\"] [data-layout-key=\"victory-card\"]:has([data-layout-key=\"gold-newspaper\"]) [data-layout-key=\"end-run-actions\"] button {",
+                "        min-height: 44px !important;",
+                "        padding: 6px 8px !important;",
+                "        font-size: 12px !important;",
+                "    }",
+                "}",
+            ].join('\n');
+            document.head.appendChild(style);
+            return () => {
+                style.remove();
+                if (root) root.removeAttribute('data-gb-gold-debrief');
+            };
         }, [gbGoldEnabled]);
         useLayoutEffect(() => {
             if (!gbGoldEnabled || gbGoldScreen !== 'bust') return undefined;
