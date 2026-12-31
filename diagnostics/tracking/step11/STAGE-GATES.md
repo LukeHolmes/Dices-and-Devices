@@ -40,9 +40,13 @@ Harness-only resume and checkpointing for Phase 1 v4 triple-repro and Step 11 Ph
 | Failure | Failed arm **stops**; completed rows kept. Other arms continue. |
 | No peeking | Win rate / survival / efficacy: **`step11-prereg-analysis.cjs` only after all arms reach 150** valid rows (staged pipeline final step). Use `--no-analysis` on per-arm drivers until then. |
 
+**Auto kickoff (after v4 PASS):**
+
+When `phase1-repro-50x3-check-v4.json` has `differing === 0` and all three R4 CSVs have 150 rows at PIN `7411228`, `step10-v4-phase2-supervisor.cjs` (hourly timer) starts Phase 2 in tmux `step11-staged-phase2`: harness scripts from the **#156 branch checkout**, `--measure-root=/tmp/gate-7411228744ba` (rules/PIN worktree, no `origin/main` fetch). Uses `step11-staged-screen-pipeline.cjs` only — **not** `step11-post-v3-rebase-phase2.cjs`. Reports: `v4-finalize-pass-*.json` and `phase2-all-arms-150.json` under `/opt/cursor/artifacts/`.
+
 **Resume procedure (Phase 2):**
 
-1. `node scripts/diagnostics/step11-staged-screen-pipeline.cjs` from PIN worktree (after v4 PASS).
+1. `node scripts/diagnostics/step11-staged-screen-pipeline.cjs --measure-root=/tmp/gate-7411228744ba` (after v4 PASS; harness from repo, measurement root = PIN worktree).
 2. Each arm resumes from its `batch_id` in `baseline-150-run-meta.json` / `arm-<X>-run-meta.json`.
 3. Order: baseline → A → B → C → D → E → F (skipped if already 150 complete).
 

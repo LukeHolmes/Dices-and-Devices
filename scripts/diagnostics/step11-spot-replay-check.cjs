@@ -7,13 +7,17 @@ const path = require("node:path");
 const { parseCsv } = require("../exp-report-common.cjs");
 const { latestRowPerRid, rowMeasurementOk } = require("./stage-gates.cjs");
 
-const ROOT = path.join(__dirname, "../..");
-const BATCH = path.join(ROOT, "scripts/diagnostics/diagnostics-batch.cjs");
+const HARNESS_ROOT = path.join(__dirname, "../..");
 
 function arg(name, dflt) {
   const hit = process.argv.find((a) => a.startsWith(`--${name}=`));
   return hit ? hit.split("=").slice(1).join("=") : dflt;
 }
+
+const MEASURE_ROOT = path.resolve(
+  arg("measure-root") || arg("root") || process.env.GATE_WORKTREE || HARNESS_ROOT,
+);
+const BATCH = path.join(HARNESS_ROOT, "scripts/diagnostics/diagnostics-batch.cjs");
 
 function main() {
   const csvPath = path.resolve(arg("csv", ""));
@@ -46,11 +50,11 @@ function main() {
       "--measurement-gate",
       `--batch-id=${spotBatch}`,
       "--viewports=blocking",
-      `--root=${ROOT}`,
+      `--root=${MEASURE_ROOT}`,
     ];
     if (step11Arm) batchArgs.push(`--step11-arm=${step11Arm}`);
     const r = spawnSync(process.execPath, batchArgs, {
-      cwd: ROOT,
+      cwd: HARNESS_ROOT,
       env: {
         ...process.env,
         SIM_BATCH_CHECKPOINT: "1",
@@ -63,7 +67,7 @@ function main() {
       encoding: "utf8",
       maxBuffer: 32 * 1024 * 1024,
     });
-    const spotCsv = path.join(ROOT, "diagnostics/tracking/runs", `${spotBatch}.csv`);
+    const spotCsv = path.join(MEASURE_ROOT, "diagnostics/tracking/runs", `${spotBatch}.csv`);
     if (r.status !== 0 || !fs.existsSync(spotCsv)) {
       failures.push({ rid, issue: "spot_run_failed", status: r.status });
       continue;

@@ -5,19 +5,23 @@ const { spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const ROOT = path.join(__dirname, "../..");
-const BATCH = path.join(ROOT, "scripts/diagnostics/diagnostics-batch.cjs");
-const REPORT = path.join(ROOT, "scripts/diagnostics/step10-shop-v1-150-report.cjs");
-const RUNS = path.join(ROOT, "diagnostics/tracking/runs");
-const OUT = path.join(ROOT, "diagnostics/tracking/step11");
-
-const RID_SPEC = "0-54,60-154";
-const EXPECTED = 150;
+const HARNESS_ROOT = path.join(__dirname, "../..");
 
 function arg(name) {
   const hit = process.argv.find((a) => a.startsWith(`--${name}=`));
   return hit ? hit.split("=").slice(1).join("=") : "";
 }
+
+const MEASURE_ROOT = path.resolve(
+  arg("measure-root") || arg("root") || process.env.GATE_WORKTREE || HARNESS_ROOT,
+);
+const BATCH = path.join(HARNESS_ROOT, "scripts/diagnostics/diagnostics-batch.cjs");
+const REPORT = path.join(HARNESS_ROOT, "scripts/diagnostics/step10-shop-v1-150-report.cjs");
+const RUNS = path.join(MEASURE_ROOT, "diagnostics/tracking/runs");
+const OUT = path.join(MEASURE_ROOT, "diagnostics/tracking/step11");
+
+const RID_SPEC = "0-54,60-154";
+const EXPECTED = 150;
 
 function stamp() {
   return new Date().toISOString().replace(/[:.]/g, "").slice(0, 15);
@@ -45,13 +49,15 @@ function main() {
       `--batch-id=${batchId}`,
       "--viewports=blocking",
       "--no-worktree",
-      `--root=${ROOT}`,
+      `--root=${MEASURE_ROOT}`,
       `--step11-arm=${arm}`,
     ],
     {
-      cwd: ROOT,
+      cwd: HARNESS_ROOT,
       env: {
         ...process.env,
+        GATE_FROM_PIN_WORKTREE: process.env.GATE_FROM_PIN_WORKTREE || "1",
+        GATE_WORKTREE: MEASURE_ROOT,
         SIM_SEED_GAME: "1",
         SIM_STREET_RAT_PROFILE: "1",
         SIM_NODE_PACED: "1",
@@ -74,7 +80,7 @@ function main() {
     process.exit(1);
   }
 
-  spawnSync(process.execPath, [REPORT, `--batch-id=${batchId}`], { cwd: ROOT, stdio: "inherit" });
+  spawnSync(process.execPath, [REPORT, `--batch-id=${batchId}`, `--root=${MEASURE_ROOT}`], { cwd: HARNESS_ROOT, stdio: "inherit" });
 
   const meta = {
     arm,
@@ -87,10 +93,10 @@ function main() {
   };
   fs.writeFileSync(path.join(OUT, `arm-${arm}-run-meta.json`), `${JSON.stringify(meta, null, 2)}\n`);
   fs.copyFileSync(
-    path.join(ROOT, "diagnostics/tracking/step10", "shop-v1-150-report.json"),
+    path.join(MEASURE_ROOT, "diagnostics/tracking/step10", "shop-v1-150-report.json"),
     path.join(OUT, `arm-${arm}-report.json`),
   );
-  const mdSrc = path.join(ROOT, "diagnostics/tracking/step10", "SHOP-V1-150-REPORT.md");
+  const mdSrc = path.join(MEASURE_ROOT, "diagnostics/tracking/step10", "SHOP-V1-150-REPORT.md");
   if (fs.existsSync(mdSrc)) {
     fs.copyFileSync(mdSrc, path.join(OUT, `arm-${arm}-REPORT.md`));
   }
