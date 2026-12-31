@@ -1,0 +1,37 @@
+{
+  "schema": "gb1977-v4-measurement-defect-v1",
+  "recorded_at": "2026-12-31T21:29:25.060Z",
+  "gate": "phase1-repro-v4",
+  "harness_pin": "7411228744ba8c16a27499e20c3392afe4e06bb9",
+  "run_ts": "2026-12-30T1527",
+  "batch_id": "STEP10-PHASE1-REPRO-R4-1-2026-12-30T1527",
+  "rid": 49,
+  "classification": "MEASUREMENT_DEFECT",
+  "not_gameplay_defect": true,
+  "symptom": "INCOMPLETE:UNKNOWN",
+  "detail": "non_terminal_outcome | reason=exception | detail=Error: waitForPredicateWithClock: virtual timeout",
+  "expected_gameplay_on_success": {
+    "outcome": "BUST",
+    "replay_digest": "b4be10a5c469e065b103448b024cf6f2ef3fb2fd30333babba586106b8c4eeed"
+  },
+  "superseded_archive": "diagnostics/tracking/step10/v4-rid49-batch1-superseded-rows.jsonl",
+  "remediation": "batch-1-only remeasure rid 49 at v4 PIN worktree; x20 stress; re-finalize check-v4",
+  "resolved_at": "2026-12-31T21:45:00.000Z",
+  "remeasure": {
+    "at": "2026-12-31T21:31:22.063Z",
+    "outcome": "BUST",
+    "replay_digest": "b4be10a5c469e065b103448b024cf6f2ef3fb2fd30333babba586106b8c4eeed",
+    "mode": "SIM_SUBPROCESS_POOL=0 in-process"
+  },
+  "stress_x20": {
+    "batch_id": "STEP10-STRESS-RID49-2026-12-30T1527",
+    "parallel": 6,
+    "trials": 20,
+    "timeouts": 0,
+    "digest_set": [
+      "b4be10a5c469e065b103448b024cf6f2ef3fb2fd30333babba586106b8c4eeed"
+    ]
+  },
+  "check_v4_status": "PASS",
+  "check_v4_note": "phase1-repro-50x3-check-v4.json re-finalized with measurement_remediation block"
+}

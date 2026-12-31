@@ -1,0 +1,93 @@
+{
+  "status": "PASS",
+  "generated_at": "2026-12-31T21:42:07.254Z",
+  "gate_version": "v4",
+  "harness_commit": "7411228744ba8c16a27499e20c3392afe4e06bb9",
+  "run_ts": "2026-12-30T1527",
+  "rids": "0-54,60-154",
+  "batches": [
+    "STEP10-PHASE1-REPRO-R4-0-2026-12-30T1527",
+    "STEP10-PHASE1-REPRO-R4-1-2026-12-30T1527",
+    "STEP10-PHASE1-REPRO-R4-2-2026-12-30T1527"
+  ],
+  "gate": "50 permitted rids x3 identical outcome+digest",
+  "measurement_gate": true,
+  "subprocess_per_rid_pool": true,
+  "measurement_remediation": {
+    "schema": "gb1977-v4-measurement-defect-remediation-v1",
+    "rid": 49,
+    "batch_index": 1,
+    "prior_classification": "MEASUREMENT_DEFECT",
+    "prior_symptom": "INCOMPLETE:UNKNOWN (virtual timeout / exception)",
+    "superseded_archive": "diagnostics/tracking/step10/v4-rid49-batch1-superseded-rows.jsonl",
+    "defect_note": "diagnostics/tracking/step10/v4-rid49-batch1-measurement-defect.json",
+    "remeasure_at": "2026-12-31T21:31:22.063Z",
+    "remeasure_outcome": "BUST",
+    "remeasure_digest": "b4be10a5c469e065b103448b024cf6f2ef3fb2fd30333babba586106b8c4eeed",
+    "stress_batch_id": "STEP10-STRESS-RID49-2026-12-30T1527",
+    "stress_trials": 20,
+    "stress_parallel": 6,
+    "stress_timeouts": 0,
+    "stress_digest_set": [
+      "b4be10a5c469e065b103448b024cf6f2ef3fb2fd30333babba586106b8c4eeed"
+    ],
+    "remeasure_mode": "in-process (SIM_SUBPROCESS_POOL=0; subprocess pool retry failed)"
+  },
+  "digest_sanity": [
+    {
+      "csvPath": "/tmp/gate-7411228744ba/diagnostics/tracking/runs/STEP10-PHASE1-REPRO-R4-0-2026-12-30T1527.csv",
+      "ok": true,
+      "rows": 150,
+      "distinct_rid_outcome_pairs": 150,
+      "distinct_replay_digest": 150,
+      "distinct_actions_sha256": 150,
+      "distinct_rng_sha256": 150,
+      "distinct_ratio": 1,
+      "minDistinctRatio": 0.9,
+      "degenerate": [],
+      "empty_string_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "empty_ledger_digest": "b418bf55638978f9ac66074a4f97480660680de339d56675fbfb96629abf5c3c"
+    },
+    {
+      "csvPath": "/tmp/gate-7411228744ba/diagnostics/tracking/runs/STEP10-PHASE1-REPRO-R4-1-2026-12-30T1527.csv",
+      "ok": true,
+      "rows": 150,
+      "distinct_rid_outcome_pairs": 150,
+      "distinct_replay_digest": 150,
+      "distinct_actions_sha256": 150,
+      "distinct_rng_sha256": 150,
+      "distinct_ratio": 1,
+      "minDistinctRatio": 0.9,
+      "degenerate": [],
+      "empty_string_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "empty_ledger_digest": "b418bf55638978f9ac66074a4f97480660680de339d56675fbfb96629abf5c3c"
+    },
+    {
+      "csvPath": "/tmp/gate-7411228744ba/diagnostics/tracking/runs/STEP10-PHASE1-REPRO-R4-2-2026-12-30T1527.csv",
+      "ok": true,
+      "rows": 150,
+      "distinct_rid_outcome_pairs": 150,
+      "distinct_replay_digest": 150,
+      "distinct_actions_sha256": 150,
+      "distinct_rng_sha256": 150,
+      "distinct_ratio": 1,
+      "minDistinctRatio": 0.9,
+      "degenerate": [],
+      "empty_string_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "empty_ledger_digest": "b418bf55638978f9ac66074a4f97480660680de339d56675fbfb96629abf5c3c"
+    }
+  ],
+  "compared_fields": [
+    "outcome",
+    "replay_digest"
+  ],
+  "digest_field_note": "CSV has replay_digest (not digest_sha256); cross-batch triple match per rid:replicate",
+  "identical": 150,
+  "differing": 0,
+  "diffs": [],
+  "expected": 150,
+  "prior_fail": {
+    "differing": 1,
+    "note": "rid 49 batch 1 INCOMPLETE archived; see measurement_remediation"
+  }
+}
