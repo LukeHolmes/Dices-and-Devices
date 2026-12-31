@@ -10587,6 +10587,32 @@
         transform: rotate(-8deg);
     }
     #root-gutterbones .gold-case { margin-top: 8px; color: #f5ecd6; }
+    @media (max-width: 340px), (max-height: 460px) {
+        #root-gutterbones[data-gb-gold-debrief="1"] [data-layout-key="rap-sheet"]:has([data-layout-key="gold-newspaper"]),
+        #root-gutterbones[data-gb-gold-debrief="1"] [data-layout-key="victory-card"]:has([data-layout-key="gold-newspaper"]) {
+            padding: 8px !important;
+            max-height: calc(100dvh - 8px) !important;
+            height: calc(100dvh - 8px) !important;
+        }
+        #root-gutterbones[data-gb-gold-debrief="1"] [data-layout-key="gold-newspaper"] { font-size: 12px; line-height: 1.25; }
+        #root-gutterbones[data-gb-gold-debrief="1"] .gold-masthead { font-size: 13px; padding-bottom: 3px; margin-bottom: 4px; letter-spacing: .04em; }
+        #root-gutterbones[data-gb-gold-debrief="1"] .gold-edition { font-size: 11px; margin-top: 1px; }
+        #root-gutterbones[data-gb-gold-debrief="1"] .gold-headline { font-size: 22px; line-height: 1.04; margin: 0 0 4px; }
+        #root-gutterbones[data-gb-gold-debrief="1"] .gold-highlights { margin-top: 6px; padding-top: 5px; }
+        #root-gutterbones[data-gb-gold-debrief="1"] .gold-details { margin-top: 6px; }
+        #root-gutterbones[data-gb-gold-debrief="1"] .gold-details > summary { min-height: 36px; }
+        #root-gutterbones[data-gb-gold-debrief="1"] [data-layout-key="rap-sheet"]:has([data-layout-key="gold-newspaper"]) [data-layout-key="end-run-actions"],
+        #root-gutterbones[data-gb-gold-debrief="1"] [data-layout-key="victory-card"]:has([data-layout-key="gold-newspaper"]) [data-layout-key="end-run-actions"] {
+            gap: 4px !important;
+            margin-top: 6px !important;
+        }
+        #root-gutterbones[data-gb-gold-debrief="1"] [data-layout-key="rap-sheet"]:has([data-layout-key="gold-newspaper"]) [data-layout-key="end-run-actions"] button,
+        #root-gutterbones[data-gb-gold-debrief="1"] [data-layout-key="victory-card"]:has([data-layout-key="gold-newspaper"]) [data-layout-key="end-run-actions"] button {
+            min-height: 36px !important;
+            padding: 4px 8px !important;
+            font-size: 12px !important;
+        }
+    }
     #root-gutterbones [data-layout-key="gold-newspaper"] .gold-build [data-layout-key="rap-sheet-archetype"] {
         background: #1a1510 !important;
         color: #f5ecd6 !important;
@@ -15775,7 +15801,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
     };
     /* GB-G4-PURE-END */
     const GB_G4_CSS = [
-        '#root-gutterbones .synergy-chain-banner.gb-g4-discovery{font-family:"Courier Prime","Courier New",monospace;font-size:14px;font-weight:700;letter-spacing:.02em;max-width:calc(100vw - 32px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box;transform:translateX(-50%)!important}',
+        '#root-gutterbones .synergy-chain-banner.gb-g4-discovery{font-family:"Courier Prime","Courier New",monospace;font-size:14px;font-weight:700;line-height:1.3;letter-spacing:.03em;max-width:calc(100vw - 24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box;top:max(6px,calc(var(--gb-chain-banner-top,4.75rem) - 2.9rem))!important;padding:6px 14px!important;background:#171411!important;color:#f5ecd6!important;border:2px solid #d6b85c!important;border-radius:6px!important;box-shadow:0 6px 20px rgba(0,0,0,.85)!important;text-shadow:none!important;z-index:410!important;transform:translateX(-50%)!important}',
         '#root-gutterbones .gb-app-shell:has(.synergy-chain-banner.gb-g4-discovery){z-index:400}',
         '.gb-g4-cabinet-open{font-family:Anton,"Arial Narrow",sans-serif;font-size:18px;letter-spacing:.06em;min-height:44px;padding:6px 16px;border:2px solid #d6b85c;background:#171411;color:#f3d77e;cursor:pointer;align-self:center}',
         '.gb-g4-cabinet-open:focus-visible,.gb-g4-cabinet button:focus-visible,.gb-g4-cabinet [tabindex="-1"]:focus{outline:3px solid #f3d77e;outline-offset:2px}',
@@ -15808,6 +15834,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         '.gb-g4-entry-desc{color:#e5dfd1;line-height:1.3}',
         '.gb-g4-entry-labels{display:flex;flex-direction:column;gap:2px;margin-top:auto}',
         '@media (max-width:480px){.gb-g4-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.gb-g4-cabinet-title{font-size:28px}.gb-g4-art{height:56px}}',
+        '@media (max-width:480px),(max-height:520px){.gb-g4-cabinet-backdrop{padding:4px;align-items:flex-start}.gb-g4-cabinet{max-height:calc(100dvh - 8px);overflow-y:auto;-webkit-overflow-scrolling:touch}.gb-g4-cabinet-head{padding:6px 10px;gap:6px}.gb-g4-cabinet-kicker{font-size:11px}.gb-g4-cabinet-title{font-size:22px;margin:6px 0 0}.gb-g4-cabinet-back{min-height:36px;padding:4px 10px;font-size:12px}.gb-g4-tabs{padding:4px 10px;gap:4px}.gb-g4-tab{min-height:36px;padding:4px 8px;font-size:12px}.gb-g4-cabinet-body{overflow-y:visible;flex:0 0 auto;padding:8px 10px 12px}}',
         '@media (max-height:420px) and (orientation:landscape){.gb-g4-art{height:48px}.gb-g4-cabinet-title{font-size:24px}}',
         '@media (prefers-reduced-motion:reduce){.gb-g4-cabinet,.gb-g4-cabinet *{animation:none!important;transition:none!important}}'
     ].join('\n');
@@ -15962,6 +15989,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         '#root-gutterbones .gb-g2-settled strong{color:#f3d77e;font-weight:700}',
         '#root-gutterbones .gb-g2-inline-label{font:600 11px/1.2 "Courier Prime","Courier New",monospace;letter-spacing:.08em;color:#f5ecd6;text-align:center}',
         '@media ' + gbG2PhoneQuery + '{body .gb-g2-receipt{font-size:12px;padding:8px 10px}body .gb-g2-receipt .gb-g2-extra{display:none}#root-gutterbones [data-gb-g2-receipt="1"]{overflow-y:auto!important;box-sizing:border-box}}',
+        '#root-gutterbones[data-gb-g2-receipt="1"] button[data-payout-row]{-webkit-touch-callout:none;user-select:none}',
         '#root-gutterbones .gb-g2-log{display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.35}',
         'body[data-gb-gold-debrief="1"]:has([aria-label="Story panel"]) [data-layout-key="loss-explanation-overlay"]{display:none!important}',
         'body[data-gb-gold-debrief="1"] #root-gutterbones[data-gb-gold-debrief="1"][data-phase="VICTORY"] [data-layout-key="victory-card"]:has([data-layout-key="gold-newspaper"]):not(:has([data-layout-key="gold-newspaper-details"][open])){height:auto!important;min-height:0!important;margin-top:auto!important}',
@@ -15990,20 +16018,66 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 const a = anchor.getBoundingClientRect();
                 const vw = window.innerWidth, vh = window.innerHeight, gap = 8;
                 const w = el.offsetWidth, h = el.offsetHeight;
-                let left, top;
-                if (vw >= 768 && a.left - w - gap >= gap) {
-                    const ledger = anchor.closest('[data-layout-key="play-ledger-column"]');
-                    const edge = ledger ? Math.min(a.left, ledger.getBoundingClientRect().left) : a.left;
-                    left = edge - w - gap >= gap ? edge - w - gap : a.left - w - gap;
-                    top = a.top + a.height / 2 - h / 2;
-                } else {
-                    left = (vw - w) / 2;
-                    if (a.top - h - gap >= gap) top = a.top - h - gap;
-                    else if (a.bottom + h + gap <= vh - gap) top = a.bottom + gap;
-                    else top = a.top > vh - a.bottom ? gap : vh - h - gap;
+                const diceEls = [...document.querySelectorAll('[data-layout-key="play-dice-lane"], [data-layout-key="play-dice-lane"] button')].filter((d) => d.getClientRects().length && getComputedStyle(d).visibility !== 'hidden');
+                let diceBox = null;
+                for (const d of diceEls) {
+                    const dr = d.getBoundingClientRect();
+                    if (dr.width < 12 || dr.height < 12) continue;
+                    diceBox = diceBox
+                        ? { left: Math.min(diceBox.left, dr.left), top: Math.min(diceBox.top, dr.top), right: Math.max(diceBox.right, dr.right), bottom: Math.max(diceBox.bottom, dr.bottom) }
+                        : { left: dr.left, top: dr.top, right: dr.right, bottom: dr.bottom };
                 }
-                left = Math.max(gap, Math.min(left, vw - w - gap));
-                top = Math.max(gap, Math.min(top, vh - h - gap));
+                const overlapArea = (lx, ty) => {
+                    if (!diceBox) return 0;
+                    const ox = Math.max(0, Math.min(lx + w, diceBox.right + 4) - Math.max(lx, diceBox.left - 4));
+                    const oy = Math.max(0, Math.min(ty + h, diceBox.bottom + 4) - Math.max(ty, diceBox.top - 4));
+                    return ox * oy;
+                };
+                const clamp = (lx, ty) => ({
+                    left: Math.max(gap, Math.min(lx, vw - w - gap)),
+                    top: Math.max(gap, Math.min(ty, vh - h - gap)),
+                });
+                const ledger = anchor.closest('[data-layout-key="play-ledger-column"]');
+                const ledgerRect = ledger ? ledger.getBoundingClientRect() : null;
+                const edge = ledgerRect ? Math.min(a.left, ledgerRect.left) : a.left;
+                const candidates = [];
+                if (vw >= 768 && a.left - w - gap >= gap) {
+                    const sideLeft = edge - w - gap >= gap ? edge - w - gap : a.left - w - gap;
+                    candidates.push(clamp(sideLeft, a.top + a.height / 2 - h / 2));
+                    if (diceBox) {
+                        if (diceBox.top - h - gap >= gap) candidates.push(clamp(sideLeft, diceBox.top - h - gap));
+                        if (diceBox.bottom + gap + h <= vh - gap) candidates.push(clamp(sideLeft, diceBox.bottom + gap));
+                        candidates.push(clamp(sideLeft, gap));
+                        if (ledgerRect) {
+                            const overLedgerLeft = ledgerRect.left + (ledgerRect.width - w) / 2;
+                            if (a.top - h - gap >= gap) candidates.push(clamp(overLedgerLeft, a.top - h - gap));
+                            if (a.bottom + gap + h <= vh - gap) candidates.push(clamp(overLedgerLeft, a.bottom + gap));
+                            candidates.push(clamp(vw - w - gap, gap));
+                        }
+                    }
+                } else {
+                    const cx = (vw - w) / 2;
+                    if (a.top - h - gap >= gap) candidates.push(clamp(cx, a.top - h - gap));
+                    if (a.bottom + h + gap <= vh - gap) candidates.push(clamp(cx, a.bottom + gap));
+                    candidates.push(clamp(cx, a.top > vh - a.bottom ? gap : vh - h - gap));
+                    if (diceBox) {
+                        if (diceBox.top - h - gap >= gap) candidates.push(clamp(cx, diceBox.top - h - gap));
+                        if (diceBox.bottom + gap + h <= vh - gap) candidates.push(clamp(cx, diceBox.bottom + gap));
+                    }
+                }
+                let best = candidates[0] || clamp(gap, gap);
+                let bestOverlap = overlapArea(best.left, best.top);
+                if (bestOverlap > 0) {
+                    for (const c of candidates.slice(1)) {
+                        const ov = overlapArea(c.left, c.top);
+                        if (ov < bestOverlap) {
+                            best = c;
+                            bestOverlap = ov;
+                            if (ov === 0) break;
+                        }
+                    }
+                }
+                let left = best.left, top = best.top;
                 el.style.left = left + 'px';
                 el.style.top = top + 'px';
             };
@@ -16725,6 +16799,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         const [hover, setHover] = useState(false);
         const [receiptOpen, setReceiptOpen] = useState(false);
         const longPressRef = useRef(null);
+        const longPressFiredRef = useRef(false);
         const [bustTipOpen, setBustTipOpen] = useState(false);
         const triggers = (result.triggers || []).slice(0, 2);
         const masteryBonus = getHandMasteryBonus(handLevel);
@@ -16745,23 +16820,45 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 longPressRef.current = null;
             }
         };
+        const armLongPress = (allowBust) => {
+            clearLongPress();
+            longPressFiredRef.current = false;
+            if (allowBust && bustHint) {
+                longPressRef.current = setTimeout(() => setBustTipOpen(true), 480);
+            } else if (rowCanScore && result.valid) {
+                longPressRef.current = setTimeout(() => { longPressFiredRef.current = true; setReceiptOpen(true); }, gbG2ReceiptOn ? 380 : 520);
+            }
+        };
         return (
             <button
                 data-payout-row={id}
                 data-layout-key={`payout-row-${id}`}
-                onClick={() => onScore(id)}
+                onClick={() => {
+                    if (gbG2ReceiptOn && longPressFiredRef.current) {
+                        longPressFiredRef.current = false;
+                        return;
+                    }
+                    onScore(id);
+                }}
                 onMouseEnter={() => { setHover(true); setPreview(true); }}
                 onMouseLeave={() => { setHover(false); setPreview(false); clearLongPress(); setBustTipOpen(false); setReceiptOpen(false); }}
                 onFocus={(e) => { setHover(true); setPreview(true); if (onGuidanceFocus && rowCanScore && result.valid && e.currentTarget.matches(':focus-visible')) onGuidanceFocus({ id, name: cat.name, total: result.total }); }}
                 onBlur={() => { setHover(false); setPreview(false); clearLongPress(); setBustTipOpen(false); setReceiptOpen(false); if (onGuidanceFocus) onGuidanceFocus(null); }}
-                onTouchStart={() => {
-                    clearLongPress();
-                    if (bustHint) {
-                        longPressRef.current = setTimeout(() => setBustTipOpen(true), 480);
-                    } else if (rowCanScore && result.valid) {
-                        longPressRef.current = setTimeout(() => setReceiptOpen(true), 520);
+                onPointerDown={(e) => {
+                    if (!gbG2ReceiptOn || (e.pointerType === 'mouse' && e.button !== 0)) return;
+                    armLongPress(false);
+                }}
+                onPointerUp={clearLongPress}
+                onPointerCancel={clearLongPress}
+                onContextMenu={(e) => {
+                    if (!gbG2ReceiptOn) return;
+                    e.preventDefault();
+                    if (rowCanScore && result.valid) {
+                        longPressFiredRef.current = true;
+                        setReceiptOpen(true);
                     }
                 }}
+                onTouchStart={() => armLongPress(true)}
                 onTouchEnd={clearLongPress}
                 onTouchCancel={clearLongPress}
                 disabled={!rowCanScore}
@@ -22625,6 +22722,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         const gbOmrSuppressRef = useRef(null);
         const gbOmrRestoredRef = useRef(false);
         const [gbOmrLocked, setGbOmrLocked] = useState(false);
+        const [gbOmrRestarting, setGbOmrRestarting] = useState(false);
         const [gbOmrEndedTick, setGbOmrEndedTick] = useState(0);
 
         const gbOmrReadStored = () => {
@@ -22822,6 +22920,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             }
             gbOmrArmGestureSuppress();
             gbOmrEndedRef.current = null;
+            setGbOmrRestarting(true);
             setBustActive(false);
             startRun();
         };
@@ -22846,6 +22945,10 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         const gbOmrPointerDown = () => {
             if (consumeNextClickRef.current) consumeNextClickRef.current = false;
         };
+
+        useEffect(() => {
+            if (gbOmrRestarting && phase !== 'RAP_SHEET' && phase !== 'VICTORY') setGbOmrRestarting(false);
+        }, [gbOmrRestarting, phase]);
 
         useEffect(() => {
             if (!gbOneMoreRunEnabled) return undefined;
@@ -30604,7 +30707,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     </div>
                 )}
 
-                {phase === 'RAP_SHEET' && !rapSheetRevealReady && (
+                {phase === 'RAP_SHEET' && !rapSheetRevealReady && !(gbOneMoreRunEnabled && gbOmrRestarting) && (
                     <button
                         type="button"
                         data-layout-key="rap-reveal-gate"
@@ -30623,7 +30726,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                         {rapSheetCanContinue ? 'TAP TO CONTINUE' : '…'}
                     </button>
                 )}
-                {phase === 'RAP_SHEET' && (
+                {phase === 'RAP_SHEET' && !(gbOneMoreRunEnabled && gbOmrRestarting) && (
                     <div data-layout-key="rap-sheet-screen" className="gb-screen rap-sheet-screen items-center justify-center z-[500] relative p-[var(--gb-pad)] pt-4 overflow-hidden">
                         <div data-layout-key="rap-sheet-backdrop" className={`rap-busted-backdrop${runStats.finalBoss === 'SELF FORFEIT' ? ' rap-busted-backdrop--flat' : ''}`} aria-hidden></div>
                         <div
@@ -30738,7 +30841,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     </div>
                 )}
 
-                {phase === 'VICTORY' && (
+                {phase === 'VICTORY' && !(gbOneMoreRunEnabled && gbOmrRestarting) && (
                     <div className="gb-screen items-center justify-center z-[500] relative p-[var(--gb-pad)]">
                         <div className="victory-escape-backdrop" aria-hidden></div>
                         <CashRain count={30} reducedMotion={reducedMotion} layerZ="z-[5] victory-cash-rain" billArt />
