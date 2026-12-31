@@ -146,9 +146,19 @@
     "gate_harness_pin": {
       "pin": "7411228744ba8c16a27499e20c3392afe4e06bb9",
       "pin_recorded_at_utc": "2026-12-30T15:21:00.000Z",
-      "policy": "All measurement gates and Step 11 arms run from a detached git worktree at PIN; GATE_HARNESS_PIN must match every CSV harness_commit.",
+      "policy": "Phase 1 v4 triple-repro only. GATE_HARNESS_PIN must match every v4 CSV harness_commit.",
+      "worktree": "/tmp/gate-7411228744ba",
       "wrapper": "scripts/diagnostics/run-gate-from-pin-worktree.sh",
       "assertion": "scripts/diagnostics/gate-harness-pin.cjs"
+    },
+    "phase2_harness_pin": {
+      "pin": "5e3da545a361bf0c7b87d69f69e7cde4edc7001c",
+      "rules_measure_pin": "7411228744ba8c16a27499e20c3392afe4e06bb9",
+      "rules_measure_worktree": "/tmp/gate-7411228744ba",
+      "harness_worktree": "/tmp/gate-phase2-harness-5e3da54",
+      "policy": "Step 11 baseline + A–F: diagnostics-batch runs from phase2 harness worktree at phase2_harness_pin; every row harness_commit == phase2_harness_pin; rules via --root rules_measure_worktree (v4 PIN). Health gate PIN check uses PHASE2_HARNESS_PIN.",
+      "preflight": "scripts/diagnostics/phase2-harness-preflight.cjs (7411228..phase2_harness_pin must not touch rules/policy/RNG)",
+      "pipeline": "scripts/diagnostics/step11-staged-screen-pipeline.cjs"
     },
     "rebase_digest_parity": {
       "skipped": true,

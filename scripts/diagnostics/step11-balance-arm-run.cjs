@@ -5,7 +5,9 @@ const { spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const HARNESS_ROOT = path.join(__dirname, "../..");
+const HARNESS_ROOT = path.resolve(
+  process.env.PHASE2_HARNESS_WORKTREE || path.join(__dirname, "../.."),
+);
 
 function arg(name) {
   const hit = process.argv.find((a) => a.startsWith(`--${name}=`));
@@ -13,7 +15,7 @@ function arg(name) {
 }
 
 const MEASURE_ROOT = path.resolve(
-  arg("measure-root") || arg("root") || process.env.GATE_WORKTREE || HARNESS_ROOT,
+  arg("measure-root") || arg("root") || process.env.RULES_MEASURE_ROOT || process.env.GATE_WORKTREE || HARNESS_ROOT,
 );
 const BATCH = path.join(HARNESS_ROOT, "scripts/diagnostics/diagnostics-batch.cjs");
 const REPORT = path.join(HARNESS_ROOT, "scripts/diagnostics/step10-shop-v1-150-report.cjs");
@@ -56,8 +58,10 @@ function main() {
       cwd: HARNESS_ROOT,
       env: {
         ...process.env,
+        GATE_HARNESS_PIN: process.env.PHASE2_HARNESS_PIN || process.env.GATE_HARNESS_PIN,
         GATE_FROM_PIN_WORKTREE: process.env.GATE_FROM_PIN_WORKTREE || "1",
-        GATE_WORKTREE: MEASURE_ROOT,
+        GATE_WORKTREE: HARNESS_ROOT,
+        PHASE2_HARNESS_WORKTREE: HARNESS_ROOT,
         SIM_SEED_GAME: "1",
         SIM_STREET_RAT_PROFILE: "1",
         SIM_NODE_PACED: "1",

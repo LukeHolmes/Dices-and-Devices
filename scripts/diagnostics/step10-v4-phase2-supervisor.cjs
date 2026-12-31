@@ -9,9 +9,14 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const HARNESS_REPO = path.join(__dirname, "../..");
-const PIN = process.env.GATE_HARNESS_PIN || "7411228744ba8c16a27499e20c3392afe4e06bb9";
-const WT = process.env.GATE_WORKTREE || "/tmp/gate-7411228744ba";
+const V4_PIN = process.env.V4_GATE_HARNESS_PIN || "7411228744ba8c16a27499e20c3392afe4e06bb9";
+const PHASE2_HARNESS_PIN = process.env.PHASE2_HARNESS_PIN || "5e3da545a361bf0c7b87d69f69e7cde4edc7001c";
+const PHASE2_HARNESS_WT = process.env.PHASE2_HARNESS_WORKTREE || "/tmp/gate-phase2-harness-5e3da54";
+const RULES_MEASURE_ROOT = process.env.RULES_MEASURE_ROOT || process.env.GATE_WORKTREE || "/tmp/gate-7411228744ba";
+const PIN = process.env.GATE_HARNESS_PIN || V4_PIN;
+const WT = RULES_MEASURE_ROOT;
 const RUN_TS = process.env.GATE_RUN_TS || "2026-12-30T1527";
+const { preflight: phase2Preflight } = require("./phase2-harness-preflight.cjs");
 const ARTIFACT_DIR = process.env.V4_ARTIFACT_DIR || "/opt/cursor/artifacts";
 
 function arg(name, dflt) {
@@ -66,10 +71,20 @@ function copyCheckToRepo(doc) {
 }
 
 function startPhase2Pipeline() {
-  const pipeline = path.join(HARNESS_REPO, "scripts/diagnostics/step11-staged-screen-pipeline.cjs");
+  const pf = phase2Preflight({ rulesPin: V4_PIN, harnessPin: PHASE2_HARNESS_PIN });
+  if (!pf.ok) {
+    const report = { event: "phase2_preflight_blocked", preflight: pf, at: new Date().toISOString() };
+    writeReport("phase2-preflight-forbidden-diff.json", report);
+    console.log(JSON.stringify(report));
+    process.exit(14);
+  }
+  const pipeline = path.join(PHASE2_HARNESS_WT, "scripts/diagnostics/step11-staged-screen-pipeline.cjs");
   const log = path.join(ARTIFACT_DIR, "step11-staged-phase2.log");
-  const cmd = `cd "${HARNESS_REPO}" && GATE_HARNESS_PIN="${PIN}" GATE_FROM_PIN_WORKTREE=1 GATE_WORKTREE="${WT}" `
-    + `node "${pipeline}" --measure-root="${WT}" --skip-v4-gate >> "${log}" 2>&1`;
+  const cmd = `cd "${PHASE2_HARNESS_WT}" && `
+    + `PHASE2_HARNESS_PIN="${PHASE2_HARNESS_PIN}" PHASE2_HARNESS_WORKTREE="${PHASE2_HARNESS_WT}" `
+    + `RULES_MEASURE_ROOT="${RULES_MEASURE_ROOT}" `
+    + `GATE_HARNESS_PIN="${PHASE2_HARNESS_PIN}" GATE_FROM_PIN_WORKTREE=1 GATE_WORKTREE="${PHASE2_HARNESS_WT}" `
+    + `node "${pipeline}" --measure-root="${RULES_MEASURE_ROOT}" --skip-v4-gate >> "${log}" 2>&1`;
   return spawnSync("tmux", [
     "-f", "/exec-daemon/tmux.portal.conf",
     "new-session", "-d", "-s", "step11-staged-phase2", "-c", HARNESS_REPO,

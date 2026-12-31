@@ -8,7 +8,9 @@ const { spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const HARNESS_ROOT = path.join(__dirname, "../..");
+const HARNESS_ROOT = path.resolve(
+  process.env.PHASE2_HARNESS_WORKTREE || path.join(__dirname, "../.."),
+);
 
 function arg(name) {
   const hit = process.argv.find((a) => a.startsWith(`--${name}=`));
@@ -16,7 +18,7 @@ function arg(name) {
 }
 
 const MEASURE_ROOT = path.resolve(
-  arg("measure-root") || arg("root") || process.env.GATE_WORKTREE || HARNESS_ROOT,
+  arg("measure-root") || arg("root") || process.env.RULES_MEASURE_ROOT || process.env.GATE_WORKTREE || HARNESS_ROOT,
 );
 const OUT = path.join(MEASURE_ROOT, "diagnostics/tracking/step11");
 const STEP10 = path.join(MEASURE_ROOT, "diagnostics/tracking/step10");
@@ -98,8 +100,11 @@ function runBaseline(parallel) {
       ...process.env,
       SIM_STEP11_STRICT_HEALTH: "1",
       SIM_STAGE_SPOT_REPLAY: "1",
+      GATE_HARNESS_PIN: process.env.PHASE2_HARNESS_PIN || process.env.GATE_HARNESS_PIN,
       GATE_FROM_PIN_WORKTREE: "1",
-      GATE_WORKTREE: MEASURE_ROOT,
+      GATE_WORKTREE: HARNESS_ROOT,
+      PHASE2_HARNESS_WORKTREE: HARNESS_ROOT,
+      RULES_MEASURE_ROOT: MEASURE_ROOT,
     },
   });
   if (r.status !== 0) {
@@ -128,8 +133,11 @@ function runArm(arm) {
     env: {
       ...process.env,
       SIM_STEP11_STRICT_HEALTH: "1",
+      GATE_HARNESS_PIN: process.env.PHASE2_HARNESS_PIN || process.env.GATE_HARNESS_PIN,
       GATE_FROM_PIN_WORKTREE: "1",
-      GATE_WORKTREE: MEASURE_ROOT,
+      GATE_WORKTREE: HARNESS_ROOT,
+      PHASE2_HARNESS_WORKTREE: HARNESS_ROOT,
+      RULES_MEASURE_ROOT: MEASURE_ROOT,
     },
   });
   if (r.status !== 0) {
