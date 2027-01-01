@@ -15548,7 +15548,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
     };
     const GB_G4_BADGES = {
         first_cut: 'First Cut', back_alley_regular: 'Back Alley Regular', seeing_double: 'Seeing Double',
-        blood_on_the_felt: 'Blood on the Felt', last_chance: 'Last Chance', bad_company: 'Bad Company', out_of_town: 'Out of Town'
+        blood_on_the_felt: 'Blood on the Felt', clean_getaway: 'Clean Getaway', last_chance: 'Last Chance', bad_company: 'Bad Company', out_of_town: 'Out of Town'
     };
     const GB_G4_GROUPS = ['faces', 'hardware', 'chains', 'bosses'];
     const GB_G4_EXCLUDE_FLAGS = ['tutorial', 'guided', 'simulation', 'testAccount', 'developer', 'demo'];
@@ -15732,6 +15732,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     badge('out_of_town', sid, out);
                     if (!mem.trophy) { mem.trophy = { runId: runId(), settlementId: sid }; dirty = true; }
                 }
+                if (e.cleanGetaway === true && gbG4CleanGetaway(e)) badge('clean_getaway', sid, out);
                 if (mem.activeRun) mem.activeRun = { ...mem.activeRun, closed: true };
             }
         };
@@ -15909,6 +15910,46 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         if (!ui || !ui.label) return null;
         return ui.label + ' · ' + snapshot.support;
     };
+    /* GB-GOLD-EXTRAS-PURE-START */
+    // Gold reward extras (deferred G4 items). Both OFF by default; preview/localhost hosts only, like gbG2Switch.
+    // Query ?name=1 enables; ?name=0 disables; otherwise localStorage key === '1' enables. Never writes flag values.
+    const gbGoldExtraSwitch = (win, name, storageKey) => {
+        try {
+            if (!win) return false;
+            const host = win.location.hostname;
+            const local = host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '';
+            const preview = host.endsWith('.vercel.app') && host.includes('-git-') && host !== 'auditrelease-git-main-holmeslukej-2774s-projects.vercel.app';
+            if (!local && !preview) return false;
+            const param = new URLSearchParams(win.location.search).get(name);
+            if (param === '0') return false;
+            if (param === '1') return true;
+            return win.localStorage.getItem(storageKey) === '1';
+        } catch (_) {
+            return false;
+        }
+    };
+    // Clean Getaway: standard round-10 victory with zero outstanding debt at settlement.
+    // finalDebt must be the captured post-relief debt; a missing value never awards.
+    const gbG4CleanGetaway = (e) => !!e && e.outcome === 'victory' && e.round === 10 && e.standard === true
+        && typeof e.finalDebt === 'number' && Number.isFinite(e.finalDebt) && e.finalDebt === 0;
+    // Build identity snapshot from a settled buildAnalysis plus the existing supporting-item list.
+    const gbG4IdentitySnapshot = (analysis, keyItems, nameOf) => {
+        if (!analysis || typeof analysis !== 'object') return null;
+        const keys = (Array.isArray(keyItems) ? keyItems : []).filter((k) => typeof k === 'string' && k && k !== 'FLOW_STREAK' && k !== 'SYNERGY_CHAINS');
+        let support = null;
+        for (const k of keys) {
+            const n = typeof nameOf === 'function' ? nameOf(k) : null;
+            if (typeof n === 'string' && n) { support = n; break; }
+        }
+        return {
+            primaryBuild: analysis.primaryBuild,
+            confidence: analysis.confidence,
+            ambiguous: !!analysis.secondaryTag,
+            support,
+            confirmed: true
+        };
+    };
+    /* GB-GOLD-EXTRAS-PURE-END */
     /* GB-G4-PURE-END */
     const GB_G4_CSS = [
         '#root-gutterbones .synergy-chain-banner.gb-g4-discovery{font-family:"Courier Prime","Courier New",monospace;font-size:14px;font-weight:700;line-height:1.3;letter-spacing:.03em;max-width:calc(100vw - 24px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-sizing:border-box;top:max(6px,calc(var(--gb-chain-banner-top,4.75rem) - 2.9rem))!important;padding:6px 14px!important;background:#171411!important;color:#f5ecd6!important;border:2px solid #d6b85c!important;border-radius:6px!important;box-shadow:0 6px 20px rgba(0,0,0,.85)!important;text-shadow:none!important;z-index:410!important;transform:translateX(-50%)!important}',
@@ -23205,7 +23246,8 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 heat: data.heat,
                 quota: data.quota,
                 operator: persona && typeof persona.name === 'string' ? persona.name : null,
-                cash: data.cash
+                cash: data.cash,
+                ...(typeof gbGoldCleanGetawayEnabled !== 'undefined' && gbGoldCleanGetawayEnabled && data.debt !== undefined ? { debt: data.debt } : {})
             };
         });
         const gbGoldReadMeta = () => {
@@ -23361,7 +23403,27 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
 
         // GB1977 Gold G4 — discovery recognition, cosmetic records and FILE CABINET. ?goldDiscovery=1, OFF by default.
         const gbGoldDiscoveryEnabled = typeof gbG2Switch === 'function' && gbG2Switch(typeof window !== 'undefined' ? window : null, 'goldDiscovery');
-        const gbGoldIdentityEnabled = gbGoldDiscoveryEnabled && typeof gbG2Switch === 'function' && gbG2Switch(typeof window !== 'undefined' ? window : null, 'goldIdentity');
+        const gbGoldIdentityEnabled = gbGoldDiscoveryEnabled && typeof gbGoldExtraSwitch === 'function' && gbGoldExtraSwitch(typeof window !== 'undefined' ? window : null, 'goldIdentity', 'gbGoldIdentityEnabled');
+        const gbGoldCleanGetawayEnabled = gbGoldDiscoveryEnabled && typeof gbGoldExtraSwitch === 'function' && gbGoldExtraSwitch(typeof window !== 'undefined' ? window : null, 'goldCleanGetaway', 'gbGoldCleanGetawayEnabled');
+        const gbGoldExtrasDebtRef = useRef(null);
+        const gbGoldIdentityRef = useRef(null);
+        // Latest committed debt. Round finalisation runs from the scoring render's closure, before that hand's
+        // debt relief (a queued state update) is visible there; this ref holds the committed value instead.
+        gbGoldExtrasDebtRef.current = debt;
+        if (typeof gbGoldIdentityEnabled !== 'undefined' && gbGoldIdentityEnabled) {
+            try {
+                if (!runClosed) gbGoldIdentityRef.current = null;
+                else if (gbGoldIdentityRef.current === null && Array.isArray(history) && history.length > 0 && typeof gbG4Identity === 'function') {
+                    const snap = gbG4IdentitySnapshot(buildAnalysis, deriveKeyItems(buildAnalysis.primaryBuild, inventory, dice, 0), (id) => {
+                        const m = itemById(id);
+                        if (!m) return null;
+                        const intel = typeof GutterbonesIntel !== 'undefined' && GutterbonesIntel.UPGRADE_INTEL ? GutterbonesIntel.UPGRADE_INTEL[id] : null;
+                        return (intel && intel.title) || m.title || m.name || m.label || null;
+                    });
+                    gbGoldIdentityRef.current = gbG4Identity(snap, BUILD_UI) || false;
+                }
+            } catch (_) { gbGoldIdentityRef.current = false; }
+        }
         const gbGoldProgressEnabled = typeof gbG2Switch === 'function' && gbG2Switch(typeof window !== 'undefined' ? window : null, 'goldProgress');
         const gbG4StoreRef = useRef(null);
         const gbG4CtxRef = useRef({});
@@ -23603,6 +23665,9 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                         {data && data.trophy && (
                             <div className="gb-g4-trophy"><img src="assets/art/scenes/victory-ticket-dawn-832.webp" alt="" /><span>FIRST ESCAPE</span></div>
                         )}
+                        {typeof gbGoldCleanGetawayEnabled !== 'undefined' && gbGoldCleanGetawayEnabled && !degraded && data && data.badges && Object.prototype.hasOwnProperty.call(data.badges, 'clean_getaway') && (
+                            <div className="gb-g4-note" data-gb-clean-getaway="1" style={{ fontSize: 14 }}>● Clean Getaway · Standard ten-round victory with zero outstanding debt at settlement</div>
+                        )}
                         <div className="gb-g4-tabs" role="tablist" aria-label="File cabinet sections">
                             {tabs.map(([id, label]) => (
                                 <button key={id} type="button" role="tab" data-gb-cabinet-tab={id} aria-selected={tab === id ? 'true' : 'false'} tabIndex={tab === id ? 0 : -1} className="gb-g4-tab" onClick={() => setGbG4CabinetTab(id)}>{label}</button>
@@ -23817,7 +23882,14 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                     <div>Cosmetic records only. No rewards.</div>
                                 </div>
                             )}
-                            {hasBuild && (
+                            {typeof gbGoldIdentityEnabled !== 'undefined' && gbGoldIdentityEnabled ? (
+                                gbGoldIdentityRef.current ? (
+                                    <div className="gold-panel gold-build gb-gold-identity" data-gb-gold-identity="1">
+                                        <div className="gold-section-label">Build identity</div>
+                                        <div className="gb-gold-identity-label" style={{ fontFamily: '"Courier Prime", "Courier New", monospace', fontSize: 14, fontWeight: 700, letterSpacing: '.04em' }}>{gbGoldIdentityRef.current}</div>
+                                    </div>
+                                ) : null
+                            ) : hasBuild && (
                                 <div className="gold-panel gold-build"><RunBuildFootprint compact runBuild={{ ...DEFAULT_RUN_BUILD, ...build }} /></div>
                             )}
                             {dailyShareBanner && (
@@ -24806,8 +24878,8 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     setLossExplanation(null);
                     setGambleStake(0);
                     setFixerLine('You cleared the city. Time to disappear.');
-                    if (typeof gbGoldEnd === 'function') gbGoldEnd('victory', { heat: scoreAfter, quota: quotaTargetAtPlay, cash: settlementCashLocal });
-                    if (typeof gbG4Record === 'function') gbG4Record({ kind: 'end', settlementId: gbG4RunId() + ':end', committed: true, outcome: 'victory', round, standard: !dailyRunActive && !insaneContract });
+                    if (typeof gbGoldEnd === 'function') gbGoldEnd('victory', { heat: scoreAfter, quota: quotaTargetAtPlay, cash: settlementCashLocal, ...(typeof gbGoldCleanGetawayEnabled !== 'undefined' && gbGoldCleanGetawayEnabled ? { debt: gbGoldExtrasDebtRef.current } : {}) });
+                    if (typeof gbG4Record === 'function') gbG4Record({ kind: 'end', settlementId: gbG4RunId() + ':end', committed: true, outcome: 'victory', round, standard: !dailyRunActive && !insaneContract, ...(typeof gbGoldCleanGetawayEnabled !== 'undefined' && gbGoldCleanGetawayEnabled ? { cleanGetaway: true, finalDebt: gbGoldExtrasDebtRef.current } : {}) });
                     if (typeof gbG5Safe === 'function') gbG5Safe((f) => f.end('victory', round, activeBoss ? activeBoss.id : null));
                     awardLaunderedCash({ victory: true, totalHeat: runStats.totalHeat + (scoreAfter - scoreAtPlay), cash: settlementCashLocal });
                     AudioSystem.paper();

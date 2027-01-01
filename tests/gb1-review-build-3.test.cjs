@@ -5,7 +5,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 
 const html = fs.readFileSync(path.join(__dirname, "..", "index.html"), "utf8");
-const names = ["oneMoreRun", "goldDebrief", "goldGuidance", "goldReceipt", "goldShopMatch", "goldDiscovery", "goldIdentity", "goldProgress", "goldFlavour", "goldLayoutFixes"];
+const names = ["oneMoreRun", "goldDebrief", "goldGuidance", "goldReceipt", "goldShopMatch", "goldDiscovery", "goldIdentity", "goldProgress", "goldFlavour", "goldLayoutFixes", "goldCleanGetaway"];
 
 function extract(start, end) {
   const a = html.indexOf(start);
@@ -28,8 +28,12 @@ function evaluate(name, hostname, search, missing = false) {
   let h;
   if (name === "oneMoreRun") h = helper("const gbOneMoreRunEnabled") + "\n})();\n;globalThis.result=gbOneMoreRunEnabled;";
   else if (name === "goldDebrief") h = helper("const gbGoldSwitch") + "\n};\n;globalThis.result=gbGoldSwitch(window);";
+  else if (name === "goldIdentity" || name === "goldCleanGetaway") {
+    const key = name === "goldIdentity" ? "gbGoldIdentityEnabled" : "gbGoldCleanGetawayEnabled";
+    h = helper("const gbGoldExtraSwitch") + "\n};\n;globalThis.result=gbGoldExtraSwitch(window, " + JSON.stringify(name) + ", " + JSON.stringify(key) + ");";
+  }
   else h = helper("const gbG2Switch") + "\n};\n;globalThis.result=gbG2Switch(window, " + JSON.stringify(name) + ");";
-  const window = missing ? null : { location: { hostname, search } };
+  const window = missing ? null : { location: { hostname, search }, localStorage: { getItem: () => null } };
   if (missing && name === "oneMoreRun") {
     const ctx = { URLSearchParams };
     vm.runInNewContext(h, ctx);
@@ -89,7 +93,8 @@ test("review build 3: every feature switch reads the gated helpers", () => {
     assert.ok(line, binding);
     assert.ok(line.includes("gbG2Switch(") && line.includes("'" + name + "'"), binding);
   }
-  assert.ok(html.includes("const gbGoldIdentityEnabled = gbGoldDiscoveryEnabled && typeof gbG2Switch === 'function' && gbG2Switch("));
+  assert.ok(html.includes("const gbGoldIdentityEnabled = gbGoldDiscoveryEnabled && typeof gbGoldExtraSwitch === 'function' && gbGoldExtraSwitch(typeof window !== 'undefined' ? window : null, 'goldIdentity', 'gbGoldIdentityEnabled');"));
+  assert.ok(html.includes("const gbGoldCleanGetawayEnabled = gbGoldDiscoveryEnabled && typeof gbGoldExtraSwitch === 'function' && gbGoldExtraSwitch(typeof window !== 'undefined' ? window : null, 'goldCleanGetaway', 'gbGoldCleanGetawayEnabled');"));
 });
 
 test("review build 3: goldLayoutFixes reads the shared gated helper", () => {
