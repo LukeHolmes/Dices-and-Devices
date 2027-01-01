@@ -4,7 +4,7 @@
  * Phase 2 screen with stage gates: baseline then A–F, resumable arms, health checkpoints
  * every 25 rids (no efficacy peeking until all arms finish 150).
  */
-const { spawnSync } = require("node:child_process");
+const { spawn, spawnSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 
@@ -59,6 +59,29 @@ function armComplete(metaName, expected = 150) {
 
 function measureRootArgs() {
   return [`--measure-root=${MEASURE_ROOT}`];
+}
+
+const OOB_SPOT = path.join(__dirname, "step11-spot-replay-oob.cjs");
+
+/** Non-blocking 5% spot sample per completed arm (orchestration; ledger on measure root). */
+function scheduleOobSpotSample(arm, csvPath, step11Arm) {
+  if (!csvPath || !fs.existsSync(csvPath) || !fs.existsSync(OOB_SPOT)) return;
+  const armLabel = arm === "baseline" || arm === "control" ? "baseline" : arm;
+  const args = [
+    OOB_SPOT,
+    `--csv=${csvPath}`,
+    `--arm=${armLabel}`,
+    "--sample-pct=5",
+    `--measure-root=${MEASURE_ROOT}`,
+  ];
+  if (step11Arm) args.push(`--step11-arm=${step11Arm}`);
+  const child = spawn(process.execPath, args, {
+    detached: true,
+    stdio: "ignore",
+    env: { ...process.env, RULES_MEASURE_ROOT: MEASURE_ROOT },
+  });
+  child.unref();
+  console.log(JSON.stringify({ oob_spot_scheduled: true, arm: armLabel, csv: csvPath, sample_pct: 5 }));
 }
 
 function runHealthSpot(csvPath, step11Arm) {
@@ -123,7 +146,8 @@ function runBaseline(parallel) {
     process.exit(r.status || 1);
   }
   const csv = readMeta("baseline-150-run-meta.json")?.csv;
-  if (csv) runHealthSpot(csv, "");
+  if (csv && process.env.SIM_STAGE_SPOT_REPLAY !== "0") runHealthSpot(csv, "");
+  if (csv && armComplete("baseline-150-run-meta.json")) scheduleOobSpotSample("baseline", csv, "");
   return true;
 }
 
@@ -161,8 +185,10 @@ function runArm(arm) {
     }));
     return false;
   }
-  const csv = readMeta(`arm-${arm}-run-meta.json`);
-  if (csv?.batch_id) runHealthSpot(path.join(RUNS, `${csv.batch_id}.csv`), arm);
+  const m = readMeta(`arm-${arm}-run-meta.json`);
+  const csvPath = m?.batch_id ? path.join(RUNS, `${m.batch_id}.csv`) : null;
+  if (csvPath && process.env.SIM_STAGE_SPOT_REPLAY !== "0") runHealthSpot(csvPath, arm);
+  if (csvPath && armComplete(`arm-${arm}-run-meta.json`)) scheduleOobSpotSample(arm, csvPath, arm);
   return true;
 }
 
