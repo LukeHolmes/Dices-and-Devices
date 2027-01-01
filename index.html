@@ -58,6 +58,71 @@
       animation: gbLoadingPulse 1.6s ease-in-out infinite !important;
     }
   }
+  /* GV-48 VD-21: 1977 title card on the existing boot loader (shell only, outside locked blocks). */
+  @font-face { font-family: "Anton"; src: url("assets/fonts/Anton-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+  @font-face { font-family: "Courier Prime"; src: url("assets/fonts/CourierPrime-Regular.woff2") format("woff2"); font-weight: 400; font-style: normal; font-display: swap; }
+  #gutterbones-loading {
+    background:
+      radial-gradient(ellipse at 50% 50%, rgba(18, 17, 19, 0.35) 0%, rgba(10, 8, 9, 0.82) 70%, rgba(6, 5, 6, 0.94) 100%),
+      url("assets/art/scenes/alley-playfield.webp") center 52% / cover no-repeat,
+      #121113;
+  }
+  #gutterbones-loading .gb-loading-card {
+    position: relative;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: clamp(0.45rem, 1.8vh, 0.9rem);
+    width: min(88vw, 34rem);
+    padding: clamp(1.1rem, 4.5vh, 2.2rem) clamp(1.2rem, 5vw, 3rem);
+    box-sizing: border-box;
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(122, 39, 49, 0.28) 0%, transparent 60%),
+      linear-gradient(180deg, #1c1416 0%, #141012 55%, #0d0a0b 100%);
+    border: 2px solid #b08d3c;
+    outline: 1px solid rgba(214, 184, 92, 0.35);
+    outline-offset: 5px;
+    border-radius: 6px;
+    box-shadow: 0 0 0 6px #0a0809, 0 18px 48px rgba(0, 0, 0, 0.75), inset 0 0 40px rgba(0, 0, 0, 0.55);
+  }
+  #gutterbones-loading .gb-loading-card::before,
+  #gutterbones-loading .gb-loading-card::after {
+    position: absolute; left: 0; right: 0;
+    font-family: "Courier Prime", "Courier New", Courier, monospace;
+    font-size: clamp(0.55rem, 1.6vw, 0.68rem); letter-spacing: 0.34em; text-transform: uppercase;
+    color: rgba(214, 184, 92, 0.78);
+  }
+  #gutterbones-loading .gb-loading-card::before { content: "\2605  After hours  \00B7  Back alley edition  \2605"; top: clamp(0.45rem, 1.6vh, 0.8rem); }
+  #gutterbones-loading .gb-loading-card::after { content: "Est. 1977  \00B7  No credit  \00B7  No names"; bottom: clamp(0.45rem, 1.6vh, 0.8rem); letter-spacing: 0.26em; }
+  #gutterbones-loading .gb-loading-card { padding-top: clamp(1.9rem, 6.5vh, 3rem); padding-bottom: clamp(1.8rem, 6vh, 2.8rem); }
+  #gutterbones-loading .gb-loading-wordmark {
+    font-family: "Anton", Impact, "Arial Black", "Helvetica Neue", sans-serif;
+    font-style: normal; letter-spacing: 0.04em;
+    font-size: clamp(2.2rem, 11vw, 4.6rem); line-height: 0.98;
+    color: #ff2f7a;
+    text-shadow: 0 3px 0 #3a0614, 0 0 18px rgba(255, 0, 127, 0.45), 0 0 42px rgba(255, 0, 127, 0.22);
+  }
+  #gutterbones-loading .gb-loading-rule {
+    width: min(70%, 18rem); height: 0; border-top: 1px solid rgba(214, 184, 92, 0.55);
+    box-shadow: 0 3px 0 -2px rgba(214, 184, 92, 0.35);
+  }
+  #gutterbones-loading .gb-loading-sub {
+    font-family: "Courier Prime", "Courier New", Courier, monospace;
+    font-size: clamp(0.68rem, 2vw, 0.8rem); letter-spacing: 0.24em;
+    color: rgba(232, 214, 150, 0.86);
+  }
+  #gutterbones-loading .gb-loading-dice { gap: clamp(0.4rem, 1.5vw, 0.7rem); min-height: 0; }
+  #gutterbones-loading .gb-loading-die {
+    width: clamp(1.6rem, 5.5vw, 2.4rem); height: clamp(1.6rem, 5.5vw, 2.4rem);
+    border: 0; border-radius: 0; box-shadow: none; background: center / contain no-repeat;
+    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.7));
+  }
+  #gutterbones-loading .gb-loading-die:nth-child(1) { background-image: url("assets/art/dice/die-1.webp"); }
+  #gutterbones-loading .gb-loading-die:nth-child(2) { background-image: url("assets/art/dice/die-6.webp"); }
+  #gutterbones-loading .gb-loading-die:nth-child(3) { background-image: url("assets/art/dice/die-4.webp"); }
+  @media (max-height: 430px) {
+    #gutterbones-loading .gb-loading-card { width: min(80vw, 32rem); padding-top: 1.5rem; padding-bottom: 1.4rem; gap: 0.35rem; }
+    #gutterbones-loading .gb-loading-wordmark { font-size: clamp(1.9rem, 9vh, 3rem); }
+    #gutterbones-loading .gb-loading-die { width: 1.5rem; height: 1.5rem; }
+  }
 </style>
 <meta name="description" content="Gutterbones 1977: a neon-noir dice roguelike. Carve bones, beat quotas, launder heat, and escape the alley before the raid.">
 <meta property="og:type" content="website">
@@ -101,13 +166,16 @@
 <body style="background:#121113;margin:0;">
 <div id="root-gutterbones" style="background:#121113;color:#d6b85c;">
     <div id="gutterbones-loading" role="status" aria-live="polite" aria-busy="true">
+      <div class="gb-loading-card">
         <p class="gb-loading-wordmark">GUTTERBONES 1977</p>
+        <div class="gb-loading-rule" aria-hidden="true"></div>
         <p class="gb-loading-sub" id="gutterbones-loading-msg">LOADING…</p>
         <div class="gb-loading-dice" aria-hidden="true">
             <span class="gb-loading-die"></span>
             <span class="gb-loading-die"></span>
             <span class="gb-loading-die"></span>
         </div>
+      </div>
     </div>
 </div>
 <script>
@@ -10700,6 +10768,51 @@
   #root-gutterbones[data-phase="PLAY"]:has([data-layout-key="tutorial-coach"]) [data-layout-key="opening-sniff-banner"] {
     opacity: 0 !important;
   }
+    /* GV-48 VD-09 leftover: 1280x720 chain-scoring breakdown covers dice tops. Compact vertically, top edge unchanged. */
+    @media (min-width: 1024px) and (min-height: 600px) and (max-height: 740px) {
+      #root-gutterbones[data-phase="PLAY"] [data-layout-key="score-breakdown-overlay"] .score-explanation-panel {
+        padding-top: 0.3rem !important;
+        padding-bottom: 0.3rem !important;
+      }
+      #root-gutterbones[data-phase="PLAY"] [data-layout-key="score-breakdown-overlay"] .score-explanation-panel > div.flex.items-start {
+        margin-bottom: 0.15rem !important;
+      }
+      #root-gutterbones[data-phase="PLAY"] [data-layout-key="score-breakdown-overlay"] .score-explanation-panel > div.flex.items-start > div.min-w-0 > div.mt-1 {
+        margin-top: 0 !important;
+      }
+      #root-gutterbones[data-phase="PLAY"] [data-layout-key="score-breakdown-overlay"] .score-explanation-panel > div.grid {
+        margin-bottom: 0.2rem !important;
+      }
+      #root-gutterbones[data-phase="PLAY"] [data-layout-key="score-breakdown-overlay"] .score-explanation-panel > div.grid > div {
+        padding-top: 0.1rem !important;
+        padding-bottom: 0.1rem !important;
+      }
+      #root-gutterbones[data-phase="PLAY"] [data-layout-key="score-breakdown-overlay"] .score-explanation-panel > div.space-y-2 > div {
+        padding-top: 0.1rem !important;
+        padding-bottom: 0.1rem !important;
+      }
+    }
+    /* GV-48 P6: optional time-of-night lighting (?night=1). Static CSS only; off by default. */
+    #root-gutterbones [data-layout-key="play-alley"][data-night] > .felt-edge-ring::before,
+    #root-gutterbones .scene-backdrop-fade[data-night]::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        background: var(--gb-night-light);
+        background-blend-mode: normal, normal, normal;
+    }
+    #root-gutterbones [data-night="early"] {
+        --gb-night-light: radial-gradient(ellipse at 18% 0%, rgba(255, 166, 64, 0.30) 0%, rgba(255, 128, 48, 0.10) 42%, transparent 72%), linear-gradient(180deg, rgba(196, 92, 36, 0.16) 0%, rgba(128, 54, 30, 0.08) 100%);
+    }
+    #root-gutterbones [data-night="mid"] {
+        --gb-night-light: radial-gradient(ellipse at 85% 8%, rgba(155, 60, 170, 0.27) 0%, rgba(92, 44, 140, 0.10) 45%, transparent 75%), radial-gradient(ellipse at 50% 45%, transparent 35%, rgba(15, 8, 35, 0.32) 100%), linear-gradient(180deg, rgba(48, 35, 120, 0.22) 0%, rgba(30, 20, 70, 0.12) 100%);
+    }
+    #root-gutterbones [data-night="late"] {
+        --gb-night-light: radial-gradient(ellipse at 70% 0%, rgba(60, 130, 220, 0.22) 0%, transparent 55%), radial-gradient(ellipse at 50% 45%, transparent 28%, rgba(2, 5, 18, 0.62) 100%), linear-gradient(180deg, rgba(12, 35, 95, 0.40) 0%, rgba(5, 12, 40, 0.30) 100%);
+    }
+
 </style>
 
 <!-- Shared pure rules. The game and Node tests execute this exact block.
@@ -10971,13 +11084,11 @@ const GutterbonesRules = (() => {
         }
         if (!applied.has('ghost_echo')) {
             let ghostEcho = false;
-            const ghostResolved = state.ghostEchoPreSwap ? state.ghostEchoPreSwap.resolved : resolved;
-            const ghostDestroyed = state.ghostEchoPreSwap ? state.ghostEchoPreSwap.destroyed : destroyed;
             for (let i = 0; i < 5; i++) {
-                if (ghostDestroyed.has(i)) continue;
-                const d = ghostResolved[i];
+                if (destroyed.has(i)) continue;
+                const d = resolved[i];
                 if (d.faceId !== 'GHOST_FACE') continue;
-                const hasEchoNeighbor = neighborIndices(i).some(j => !ghostDestroyed.has(j) && (ghostResolved[j].faceId === 'ECHO_FACE' || ghostResolved[j].isEchoed));
+                const hasEchoNeighbor = neighborIndices(i).some(j => !destroyed.has(j) && (resolved[j].faceId === 'ECHO_FACE' || resolved[j].isEchoed));
                 if (hasEchoNeighbor) { ghostEcho = true; break; }
             }
             if (ghostEcho) {
@@ -11425,10 +11536,6 @@ const GutterbonesRules = (() => {
             chainMultCapHit: false,
             debtCollectorCapped: false
         };
-        // Luke-approved experiment: only ghost_echo uses the order before the MIRROR_RIG swap.
-        if (context.ghostEchoPreSwap === true && scoringDice !== currentDice) {
-            scoreState.ghostEchoPreSwap = resolveDice(currentDice);
-        }
         const faceApi = { pushStep, triggers };
         applyAllFaceModifiers(resolved, destroyed, scoreState, faceApi);
         chips = scoreState.chips;
@@ -15392,23 +15499,6 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         return out;
     };
     /* GB-G3-PURE-END */
-
-    const gbGhostEchoPreSwap = (win) => {
-        try {
-            if (!win) return false;
-            const host = win.location.hostname;
-            const local = host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '';
-            const preview = host.endsWith('.vercel.app') && host.includes('-git-') && host !== 'auditrelease-git-main-holmeslukej-2774s-projects.vercel.app';
-            if (!local && !preview) return false;
-            const param = new URLSearchParams(win.location.search).get('ghostEchoPreSwap');
-            if (param === '0') return false;
-            if (param === '1') return true;
-            return win.localStorage.getItem('ghostEchoPreSwap') === '1';
-        } catch (_) {
-            return false;
-        }
-    };
-    /* GB-GHOST-ECHO-PRESWAP-END */
 
     const gbGoldShopMatchEnabled = gbG2Switch(typeof window !== 'undefined' ? window : null, 'goldShopMatch');
     /* GB-G4-PURE-START */
@@ -23732,7 +23822,6 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 roundFirstCategories: categoryMarkedThisRound,
                 blueprintIds: GutterbonesRules.activeBlueprintIds(blueprints),
                 blueprintRound: blueprintRoundFlags,
-                ...(typeof gbGhostEchoPreSwap === 'function' && gbGhostEchoPreSwap(typeof window !== 'undefined' ? window : null) ? { ghostEchoPreSwap: true } : {}),
                 runUpperHeat: runStats.upperHeat || 0
             });
             const mods = typeof runModifierIds !== 'undefined' ? runModifierIds : [];
@@ -30872,7 +30961,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                         <span id="gb-omr-desc" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>Starts a new contract with the same operator and settings</span>
                                     </div>
                                 ) : (
-                                <button data-layout-key="rap-play-again" type="button" onClick={() => { setBustActive(false); setPhase('LINEUP'); }} onKeyDown={(e) => { /* Old end buttons: a keyboard activation makes a click with no pointerdown, which the click-through guard left armed by the previous overlay would swallow. Release that guard for this key's own click. */ if ((e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') && !e.repeat && consumeNextClickRef.current) consumeNextClickRef.current = false; }} className="pointer-events-auto shrink-0 px-8 py-3 min-h-[44px] bg-white text-black font-bold font-mono border-2 border-black hover:bg-red-600 hover:text-white transition-colors w-full">PLAY AGAIN</button>
+                                <button data-layout-key="rap-play-again" type="button" onClick={() => { setBustActive(false); setPhase('LINEUP'); }} className="pointer-events-auto shrink-0 px-8 py-3 min-h-[44px] bg-white text-black font-bold font-mono border-2 border-black hover:bg-red-600 hover:text-white transition-colors w-full">PLAY AGAIN</button>
                                 )}
                             </div>
                         )}
@@ -30903,7 +30992,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                     <button type="button" data-layout-key="victory-change-operator" aria-disabled={gbOmrLocked ? 'true' : undefined} onClick={() => { if (gbOmrLocked) return; gbOmrChangeOperator(); }} onPointerDown={gbOmrPointerDown} onKeyDown={gbOmrKeyDown(gbOmrChangeOperator)} onKeyUp={gbOmrKeyUp} className="gb-end-run-secondary shrink-0 mt-3 w-full px-8 py-3 bg-white text-black font-bold font-mono border-2 border-black hover:bg-green-600 hover:text-white transition-colors whitespace-nowrap">CHANGE OPERATOR</button>
                                 </div>
                             ) : (
-                            <button onClick={() => setPhase('LINEUP')} onKeyDown={(e) => { /* Old end buttons: a keyboard activation makes a click with no pointerdown, which the click-through guard left armed by the previous overlay would swallow. Release that guard for this key's own click. */ if ((e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') && !e.repeat && consumeNextClickRef.current) consumeNextClickRef.current = false; }} className="shrink-0 mt-3 w-full px-8 py-3 bg-white text-black font-bold font-mono border-2 border-black hover:bg-green-600 hover:text-white transition-colors whitespace-nowrap">START NEW RUN</button>
+                            <button onClick={() => setPhase('LINEUP')} className="shrink-0 mt-3 w-full px-8 py-3 bg-white text-black font-bold font-mono border-2 border-black hover:bg-green-600 hover:text-white transition-colors whitespace-nowrap">START NEW RUN</button>
                             )}
                         </div>
                     </div>
@@ -30987,6 +31076,215 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
 
     const root = ReactDOM.createRoot(document.getElementById('root-gutterbones'));
     root.render(<App />);
+</script>
+<script data-gb-shell="night-backdrop">
+(function gutterbonesNightBackdrop() {
+    var on = false;
+    try { on = new URLSearchParams(window.location.search).get('night') === '1'; } catch (_) { on = false; }
+    if (!on || typeof MutationObserver === 'undefined') return;
+    var root = document.getElementById('root-gutterbones');
+    if (!root) return;
+    var last = null;
+    function sync() {
+        var seg = root.querySelector('.play-status-segment--round');
+        if (seg) {
+            var m = (seg.textContent || '').match(/(\d+)/);
+            if (m) {
+                var n = parseInt(m[1], 10);
+                last = n <= 3 ? 'early' : (n <= 6 ? 'mid' : 'late');
+            }
+        }
+        var phase = root.getAttribute('data-phase');
+        if (phase === 'TITLE' || phase === 'LINEUP' || phase === 'SAFEHOUSE') last = null;
+        var value = last || 'early';
+        var targets = root.querySelectorAll('[data-layout-key="play-alley"], .scene-backdrop-fade');
+        for (var i = 0; i < targets.length; i++) {
+            if (targets[i].getAttribute('data-night') !== value) targets[i].setAttribute('data-night', value);
+        }
+    }
+    new MutationObserver(sync).observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['data-phase'] });
+    sync();
+})();
+</script>
+<script>
+    /* GOLD-19: default-off living alley ambience */
+    (() => {
+        if (typeof window === 'undefined' || typeof document === 'undefined') return;
+        const boot = () => {
+        // Same rule as the shared gbG2Switch helper, which is scoped inside text/babel: local and Vercel branch previews only.
+        const enabled = (() => {
+            try {
+                const host = window.location.hostname;
+                const local = host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '';
+                const preview = host.endsWith('.vercel.app') && host.includes('-git-') && host !== 'auditrelease-git-main-holmeslukej-2774s-projects.vercel.app';
+                return (local || preview) && new URLSearchParams(window.location.search).get('goldAmbient') === '1';
+            } catch (_) { return false; }
+        })();
+        if (!enabled) return;
+        const root = document.getElementById('root-gutterbones');
+        if (!root) {
+            // Root not mounted yet: wait for it instead of giving up.
+            if (!window.__gbAmbientRootWait) {
+                window.__gbAmbientRootWait = new MutationObserver(() => {
+                    if (!document.getElementById('root-gutterbones')) return;
+                    window.__gbAmbientRootWait.disconnect();
+                    window.__gbAmbientRootWait = null;
+                    boot();
+                });
+                window.__gbAmbientRootWait.observe(document.documentElement, { childList: true, subtree: true });
+            }
+            return;
+        }
+        if (document.getElementById('gb-ambient-styles')) return;
+        const style = document.createElement('style');
+        style.id = 'gb-ambient-styles';
+        style.textContent = ["/* GOLD-18 goldAmbient LIGHT tier (recommended default when enabled).", "   The goldAmbient switch itself defaults OFF. CSS only; no game RNG or timers.", "   Five animated elements. Keyframes change only opacity or transform. */", ".gold-ambient { display: none; }", "#root-gutterbones[data-look-and-feel=\"1\"][data-gold-ambient=\"1\"][data-phase=\"PLAY\"] .look-and-feel-ambient > .gold-ambient {", " display: block;", " position: absolute;", " --ga-s: max(calc(100cqw / 1672), calc(100cqh / 941));", " left: calc(50cqw - 836 * var(--ga-s));", " top: calc(52cqh - 489.32 * var(--ga-s));", " width: calc(1672 * var(--ga-s));", " height: calc(941 * var(--ga-s));", " z-index: 0;", " pointer-events: none;", " user-select: none;", "}", "#root-gutterbones[data-look-and-feel=\"1\"][data-gold-ambient=\"1\"] .ga-fx {", " position: absolute;", " display: block;", " pointer-events: none;", " z-index: 1;", " opacity: 0;", "}", "#root-gutterbones[data-look-and-feel=\"1\"][data-gold-ambient=\"1\"] .ga-smoke { left: 56.3%; top: 19%; width: 8.4%; height: 15.6%; }", "#root-gutterbones[data-look-and-feel=\"1\"][data-gold-ambient=\"1\"] .ga-paper2 { left: 81.8%; top: 40.5%; width: 1.35%; height: 2.4%; }", "#root-gutterbones[data-look-and-feel=\"1\"][data-gold-ambient=\"1\"] .ga-lamp { left: 22%; top: 10.6%; width: 9.4%; height: 10.8%; }", "#root-gutterbones[data-look-and-feel=\"1\"][data-gold-ambient=\"1\"] .ga-neon { left: 73.8%; top: 5.3%; width: 8.3%; height: 21.1%; }", "#root-gutterbones[data-look-and-feel=\"1\"][data-gold-ambient=\"1\"] .ga-windows { left: 64.15%; top: 15.2%; width: 10.4%; height: 8.6%; }", "", "#root-gutterbones[data-look-and-feel=\"1\"][data-gold-ambient=\"1\"] .ga-smoke {", " clip-path: polygon(83.3% 1.9%, 91.7% 3.8%, 95.8% 10.9%, 93.5% 17.3%, 81.0% 19.9%, 70.8% 22.4%, 70.2% 27.6%, 76.2% 33.3%, 78.6% 38.5%, 88.1% 42.9%, 96.4% 49.4%, 96.4% 56.4%, 89.3% 62.2%, 73.8% 64.1%, 84.5% 68.6%, 94.6% 75.0%, 97.0% 84.0%, 94.0% 92.3%, 86.9% 99.4%, 60.7% 99.4%, 67.9% 92.9%, 71.4% 86.5%, 64.3% 82.1%, 51.2% 78.8%, 38.1% 73.1%, 31.0% 65.4%, 32.1% 56.4%, 40.5% 49.4%, 56.0% 45.5%, 63.1% 41.0%, 57.7% 34.6%, 56.0% 26.9%, 60.7% 19.2%, 72.6% 14.7%, 85.7% 12.2%, 86.9% 7.7%);", " background:", "  radial-gradient(ellipse 48% 15% at 72% 58%, rgba(177,151,122,.34), transparent),", "  radial-gradient(ellipse 28% 13% at 44% 64%, rgba(177,151,122,.28), transparent),", "  radial-gradient(ellipse 22% 16% at 79% 28%, rgba(177,151,122,.24), transparent);", " transform: translateZ(0);", " will-change: opacity;", " animation: galSmoke 18s steps(1, end) -6s infinite;", "}", "@keyframes galSmoke {", " 0% { opacity: 0; }", " 8% { opacity: 0.08; }", " 16% { opacity: 0.16; }", " 24% { opacity: 0.24; }", " 32% { opacity: 0.32; }", " 40% { opacity: 0.4; }", " 50% { opacity: 0.48; }", " 58% { opacity: 0.4; }", " 66% { opacity: 0.32; }", " 74% { opacity: 0.24; }", " 82% { opacity: 0.16; }", " 90% { opacity: 0.08; }", " 100% { opacity: 0; }", "}", "", "#root-gutterbones[data-look-and-feel=\"1\"][data-gold-ambient=\"1\"] .ga-paper2 {", " z-index: 2;", " background: url(\"assets/art/look-and-feel/debris-torn-paper-8frame.webp\") 0 0 / 400% 200% no-repeat;", " opacity: .60;", " transform-origin: 30% 80%;", " will-change: transform;", " animation: galWind 24s steps(1, end) -8s infinite;", "}", "@keyframes galWind {", " 0% { transform: translate3d(0,0,0) rotate(0deg); }", " 35% { transform: translate3d(6%,-2%,0) rotate(3deg); }", " 37% { transform: translate3d(12%,-5%,0) rotate(6deg); }", " 39% { transform: translate3d(18%,-8%,0) rotate(9deg); }", " 42% { transform: translate3d(24%,-3%,0) rotate(6deg); }", " 45% { transform: translate3d(30%,2%,0) rotate(4deg); }", " 52% { transform: translate3d(24%,0,0) rotate(5deg); }", " 58% { transform: translate3d(18%,-2%,0) rotate(7deg); }", " 64% { transform: translate3d(12%,-3%,0) rotate(5deg); }", " 70% { transform: translate3d(6%,-1%,0) rotate(2deg); }", " 76% { transform: translate3d(0,0,0) rotate(0deg); }", " 100% { transform: translate3d(0,0,0) rotate(0deg); }", "}", "", "#root-gutterbones[data-look-and-feel=\"1\"][data-gold-ambient=\"1\"] .ga-lamp {", " background: radial-gradient(ellipse at 50% 12%, rgba(12,8,6,.85) 0%, rgba(12,8,6,.45) 35%, rgba(12,8,6,0) 72%);", " transform: translateZ(0);", " animation: galLamp 29s steps(1, end) -10s infinite;", "}", "@keyframes galLamp {", " 0% { opacity: 0; }", " 34% { opacity: 0.08; }", " 35% { opacity: 0.16; }", " 36.5% { opacity: 0.22; }", " 38% { opacity: 0.12; }", " 39% { opacity: 0.04; }", " 40% { opacity: 0.16; }", " 42% { opacity: 0.08; }", " 44% { opacity: 0; }", " 77% { opacity: 0.08; }", " 79% { opacity: 0.12; }", " 82% { opacity: 0.06; }", " 84% { opacity: 0; }", " 100% { opacity: 0; }", "}", "", "", "#root-gutterbones[data-look-and-feel=\"1\"][data-gold-ambient=\"1\"] .ga-neon {", " background:", "  radial-gradient(ellipse 21.69% 35.55% at 77.11% 35.55%, rgba(255,54,137,0.65), rgba(255,36,120,0) 100%),", "  radial-gradient(ellipse 21.69% 8.06% at 73.49% 73.93%, rgba(255,54,137,0.4), rgba(255,36,120,0) 100%),", "  radial-gradient(ellipse 21.69% 8.06% at 57.83% 78.67%, rgba(255,54,137,0.4), rgba(255,36,120,0) 100%),", "  radial-gradient(ellipse 21.69% 8.06% at 42.17% 83.41%, rgba(255,54,137,0.4), rgba(255,36,120,0) 100%),", "  radial-gradient(ellipse 21.69% 7.11% at 26.51% 88.15%, rgba(255,54,137,0.36), rgba(255,36,120,0) 100%),", "  radial-gradient(ellipse 14.46% 5.69% at 15.66% 91%, rgba(255,54,137,0.3), rgba(255,36,120,0) 100%);", " opacity: .08;", " transform: translateZ(0);", " animation: galNeon 31s steps(1, end) -4s infinite;", "}", "@keyframes galNeon {", " 0% { opacity: 0.06; }", " 12% { opacity: 0.1; }", " 24% { opacity: 0.15; }", " 36% { opacity: 0.2; }", " 48% { opacity: 0.15; }", " 60% { opacity: 0.1; }", " 70% { opacity: 0.06; }", " 76% { opacity: 0; }", " 77.5% { opacity: 0.2; }", " 79% { opacity: 0.02; }", " 80.5% { opacity: 0.12; }", " 88% { opacity: 0.06; }", " 100% { opacity: 0.06; }", "}", "", "@keyframes galNeonEarly {", " 0% { opacity: 0.03; }", " 12% { opacity: 0.06; }", " 24% { opacity: 0.09; }", " 36% { opacity: 0.12; }", " 48% { opacity: 0.09; }", " 60% { opacity: 0.06; }", " 70% { opacity: 0.03; }", " 76% { opacity: 0; }", " 77.5% { opacity: 0.12; }", " 79% { opacity: 0.02; }", " 80.5% { opacity: 0.08; }", " 88% { opacity: 0.03; }", " 100% { opacity: 0.03; }", "}", "", "@keyframes galNeonLate {", " 0% { opacity: 0.12; }", " 12% { opacity: 0.16; }", " 24% { opacity: 0.22; }", " 36% { opacity: 0.28; }", " 48% { opacity: 0.22; }", " 60% { opacity: 0.16; }", " 70% { opacity: 0.12; }", " 76% { opacity: 0; }", " 77.5% { opacity: 0.28; }", " 79% { opacity: 0.02; }", " 80.5% { opacity: 0.18; }", " 88% { opacity: 0.12; }", " 100% { opacity: 0.12; }", "}", "", "", "/* Three existing lit windows share this single overlay. Each dark interval turns", "   all three down together; irregular intervals avoid an obvious regular beat. */", "#root-gutterbones[data-look-and-feel=\"1\"][data-gold-ambient=\"1\"] .ga-windows {", " background-image: linear-gradient(#171514,#171514), linear-gradient(#171514,#171514), linear-gradient(#171514,#171514);", " background-repeat: no-repeat;", " background-size: 15.87% 63.37%, 8.17% 65.7%, 12.98% 50.58%;", " background-position: 100% 0%, 0% 81.36%, 37.57% 100%;", " transform: translateZ(0);", " animation: galWindows 97s steps(1, end) -12s infinite;", "}", "@keyframes galWindows {", " 0% { opacity: 0; }", " 18% { opacity: 0.78; }", " 29% { opacity: 0; }", " 47% { opacity: 0.78; }", " 53% { opacity: 0; }", " 81% { opacity: 0.78; }", " 94% { opacity: 0; }", " 100% { opacity: 0; }", "}", "", "@keyframes galWindowsEarly {", " 0% { opacity: 0.78; }", " 12% { opacity: 0; }", " 23% { opacity: 0.78; }", " 39% { opacity: 0; }", " 47% { opacity: 0.78; }", " 68% { opacity: 0; }", " 77% { opacity: 0.78; }", " 100% { opacity: 0.78; }", "}", "", "@keyframes galWindowsLate {", " 0% { opacity: 0; }", " 27% { opacity: 0.78; }", " 32% { opacity: 0; }", " 84% { opacity: 0.78; }", " 89% { opacity: 0; }", " 100% { opacity: 0; }", "}", "", "", "/* Optional hook from the separate time-of-night switch.", "   May be placed on #root-gutterbones, .look-and-feel-ambient or .gold-ambient.", "   Absent, mid, or unknown: use the default mid-night animation. */", "#root-gutterbones[data-look-and-feel=\"1\"][data-gold-ambient=\"1\"][data-night=\"early\"] .gold-ambient .ga-windows,", "#root-gutterbones[data-look-and-feel=\"1\"][data-gold-ambient=\"1\"] .look-and-feel-ambient[data-night=\"early\"] .gold-ambient .ga-windows,", "#root-gutterbones[data-look-and-feel=\"1\"][data-gold-ambient=\"1\"] .look-and-feel-ambient > .gold-ambient[data-night=\"early\"] .ga-windows { animation-name: galWindowsEarly; }", "#root-gutterbones[data-look-and-feel=\"1\"][data-gold-ambient=\"1\"][data-night=\"early\"] .gold-ambient .ga-neon,", "#root-gutterbones[data-look-and-feel=\"1\"][data-gold-ambient=\"1\"] .look-and-feel-ambient[data-night=\"early\"] .gold-ambient .ga-neon,", "#root-gutterbones[data-look-and-feel=\"1\"][data-gold-ambient=\"1\"] .look-and-feel-ambient > .gold-ambient[data-night=\"early\"] .ga-neon { animation-name: galNeonEarly; }", "#root-gutterbones[data-look-and-feel=\"1\"][data-gold-ambient=\"1\"][data-night=\"late\"] .gold-ambient .ga-windows,", "#root-gutterbones[data-look-and-feel=\"1\"][data-gold-ambient=\"1\"] .look-and-feel-ambient[data-night=\"late\"] .gold-ambient .ga-windows,", "#root-gutterbones[data-look-and-feel=\"1\"][data-gold-ambient=\"1\"] .look-and-feel-ambient > .gold-ambient[data-night=\"late\"] .ga-windows { animation-name: galWindowsLate; }", "#root-gutterbones[data-look-and-feel=\"1\"][data-gold-ambient=\"1\"][data-night=\"late\"] .gold-ambient .ga-neon,", "#root-gutterbones[data-look-and-feel=\"1\"][data-gold-ambient=\"1\"] .look-and-feel-ambient[data-night=\"late\"] .gold-ambient .ga-neon,", "#root-gutterbones[data-look-and-feel=\"1\"][data-gold-ambient=\"1\"] .look-and-feel-ambient > .gold-ambient[data-night=\"late\"] .ga-neon { animation-name: galNeonLate; }", "", "/* Reuse existing pause attributes. Freeze in place and resume afterwards. */", "#root-gutterbones[data-look-and-feel=\"1\"][data-gold-ambient=\"1\"][data-ambient-pause=\"1\"] .gold-ambient *,", "#root-gutterbones[data-look-and-feel=\"1\"][data-gold-ambient=\"1\"][data-roll-hand-active=\"1\"] .gold-ambient * {", " animation-play-state: paused !important;", "}", "", "@media (prefers-reduced-motion: reduce) {", " #root-gutterbones[data-look-and-feel=\"1\"][data-gold-ambient=\"1\"] .look-and-feel-ambient > .gold-ambient { display: none !important; }", " #root-gutterbones[data-look-and-feel=\"1\"][data-gold-ambient=\"1\"] .gold-ambient, #root-gutterbones[data-look-and-feel=\"1\"][data-gold-ambient=\"1\"] .gold-ambient * { animation: none !important; }", "}", "#root-gutterbones[data-look-and-feel=\"1\"][data-gold-ambient=\"1\"].gb-motion-reduce .look-and-feel-ambient > .gold-ambient { display: none !important; }", "#root-gutterbones[data-look-and-feel=\"1\"][data-gold-ambient=\"1\"].gb-motion-reduce .gold-ambient, #root-gutterbones[data-look-and-feel=\"1\"][data-gold-ambient=\"1\"].gb-motion-reduce .gold-ambient * { animation: none !important; }", "@media (max-width: 767px), (max-height: 500px) {", " #root-gutterbones[data-look-and-feel=\"1\"][data-gold-ambient=\"1\"] .look-and-feel-ambient > .gold-ambient { display: none !important; }", " #root-gutterbones[data-look-and-feel=\"1\"][data-gold-ambient=\"1\"] .gold-ambient, #root-gutterbones[data-look-and-feel=\"1\"][data-gold-ambient=\"1\"] .gold-ambient * { animation: none !important; }", "}", "", "/* GOLD-19: pause for an active data-ambient-pause on any element, and hide effects that meet gameplay UI. */", "#root-gutterbones[data-look-and-feel=\"1\"][data-gold-ambient=\"1\"] .gold-ambient[data-ga-paused=\"1\"] * {", " animation-play-state: paused !important;", "}", "#root-gutterbones[data-look-and-feel=\"1\"][data-gold-ambient=\"1\"] .gold-ambient .ga-fx[data-ga-hidden=\"1\"] {", " visibility: hidden !important;", "}"].join("\n");
+        document.head.appendChild(style);
+        root.setAttribute('data-gold-ambient', '1');
+
+        const disabled = window.matchMedia('(prefers-reduced-motion: reduce), (max-width: 767px), (max-height: 500px)');
+        const protectedUI = '[data-layout-key="play-hud"], .street-ledger-hud, [data-layout-key="play-ledger-column"], [data-layout-key="play-dice-lane"], [data-layout-key="payout-receipt-popover"], [data-layout-key="gold-g2-receipt"], [data-layout-key="score-breakdown-overlay"]';
+        // Painted bounds within each effect, as fractions [left, top, right, bottom].
+        const painted = {
+            smoke: [[31.0/100, 1.9/100, 97.0/100, 99.4/100]],
+            paper2: [[-0.1, -0.2, 1.55, 1.12]],
+            lamp: [[0, 0, 1, 1]],
+            neon: [[0, 0, 1, 1]],
+            windows: [[(72.9-64.15)/10.4, 0, (74.55-64.15)/10.4, 5.45/8.6], [0, (17.6-15.2)/8.6, 0.85/10.4, (23.25-15.2)/8.6], [(67.55-64.15)/10.4, (19.45-15.2)/8.6, (68.9-64.15)/10.4, 1]]
+        };
+        let layer = null;
+
+        const pauseSync = () => {
+            if (!layer) return;
+            const paused = !!document.querySelector('[data-ambient-pause]:not([data-ambient-pause="0"]):not([data-ambient-pause="false"])');
+            if (paused) {
+                if (layer.getAttribute('data-ga-paused') !== '1') layer.setAttribute('data-ga-paused', '1');
+            } else if (layer.hasAttribute('data-ga-paused')) layer.removeAttribute('data-ga-paused');
+        };
+
+        const clearOfUI = () => {
+            if (!layer || !layer.isConnected) return;
+            const parent = layer.getBoundingClientRect();
+            if (!parent.width || !parent.height) return;
+            const ui = [];
+            for (const el of document.querySelectorAll(protectedUI)) {
+                const r = el.getBoundingClientRect();
+                if (r.width <= 0 || r.height <= 0) continue;
+                const c = getComputedStyle(el);
+                if (c.visibility === 'hidden' || c.display === 'none' || Number(c.opacity) === 0) continue;
+                ui.push(r);
+            }
+            for (const fx of layer.children) {
+                const id = fx.getAttribute('data-ga');
+                const x = parseFloat(fx.getAttribute('data-x')), y = parseFloat(fx.getAttribute('data-y'));
+                const w = parseFloat(fx.getAttribute('data-w')), h = parseFloat(fx.getAttribute('data-h'));
+                const left = parent.left + x / 100 * parent.width, top = parent.top + y / 100 * parent.height;
+                const width = w / 100 * parent.width, height = h / 100 * parent.height;
+                const hit = painted[id].some(b => {
+                    const l = left + b[0] * width, t = top + b[1] * height;
+                    const r = left + b[2] * width, bt = top + b[3] * height;
+                    return ui.some(u => Math.min(r, u.right) - Math.max(l, u.left) > 0 && Math.min(bt, u.bottom) - Math.max(t, u.top) > 0);
+                });
+                if (hit) {
+                    if (fx.getAttribute('data-ga-hidden') !== '1') fx.setAttribute('data-ga-hidden', '1');
+                } else if (fx.hasAttribute('data-ga-hidden')) fx.removeAttribute('data-ga-hidden');
+            }
+        };
+
+        const sync = () => {
+            const parent = root.querySelector('.look-and-feel-ambient');
+            const show = !!parent && root.getAttribute('data-phase') === 'PLAY'
+                && root.getAttribute('data-look-and-feel') === '1'
+                && !root.classList.contains('gb-motion-reduce') && !disabled.matches;
+            if (!show || (layer && layer.parentNode !== parent)) {
+                if (layer) layer.remove();
+                layer = null;
+            }
+            if (!show) return;
+            if (!layer) {
+                layer = document.createElement('div');
+                layer.className = 'gold-ambient';
+                layer.setAttribute('aria-hidden', 'true');
+                const parts = [
+                    ['smoke', 56.3, 19.0, 8.4, 15.6],
+                    ['paper2', 81.8, 40.5, 1.35, 2.4],
+                    ['lamp', 22.0, 10.6, 9.4, 10.8],
+                    ['neon', 73.8, 5.3, 8.3, 21.1],
+                    ['windows', 64.15, 15.2, 10.4, 8.6]
+                ];
+                for (const [id, x, y, w, h] of parts) {
+                    const span = document.createElement('span');
+                    span.className = 'ga-fx ga-' + id;
+                    span.setAttribute('data-ga', id);
+                    span.setAttribute('data-x', String(x));
+                    span.setAttribute('data-y', String(y));
+                    span.setAttribute('data-w', String(w));
+                    span.setAttribute('data-h', String(h));
+                    layer.appendChild(span);
+                }
+                // Keep the new node last so existing children retain their positions.
+                parent.appendChild(layer);
+            }
+            pauseSync();
+            clearOfUI();
+        };
+
+        const observer = new MutationObserver(records => {
+            let structure = false, geometry = false, pause = false;
+            for (const m of records) {
+                if (layer && (m.target === layer || layer.contains(m.target))) continue;
+                if (m.type === 'childList') {
+                    if (m.target === root || (layer && m.target === layer.parentNode)) structure = true;
+                    else if (!layer) structure = true;
+                    else {
+                        for (const n of [...m.addedNodes, ...m.removedNodes]) {
+                            if (n.nodeType === 1 && (n.classList.contains('look-and-feel-ambient') || n.querySelector('.look-and-feel-ambient'))) structure = true;
+                        }
+                    }
+                    geometry = true;
+                    pause = true;
+                } else if (m.attributeName === 'data-ambient-pause') {
+                    pause = true;
+                } else {
+                    geometry = true;
+                    if (m.target === root) structure = true;
+                }
+            }
+            if (structure) sync();
+            else {
+                if (pause) pauseSync();
+                if (geometry && layer) clearOfUI();
+            }
+        });
+        observer.observe(document.documentElement, {
+            childList: true, subtree: true, attributes: true,
+            attributeFilter: ['class', 'style', 'hidden', 'open', 'data-phase', 'data-look-and-feel', 'data-ambient-pause', 'data-roll-hand-active', 'data-score-overlay-open']
+        });
+        const resize = new ResizeObserver(() => { if (layer) clearOfUI(); });
+        resize.observe(root);
+        resize.observe(document.documentElement);
+        window.addEventListener('resize', sync);
+        if (disabled.addEventListener) disabled.addEventListener('change', sync);
+        else if (disabled.addListener) disabled.addListener(sync);
+        const motionEnd = event => {
+            if (layer && !(event.target instanceof Element && layer.contains(event.target))) clearOfUI();
+        };
+        document.addEventListener('transitionend', motionEnd, true);
+        document.addEventListener('animationend', motionEnd, true);
+        document.addEventListener('scroll', motionEnd, true);
+        sync();
+        window.addEventListener('pagehide', event => {
+            if (event.persisted) return;
+            observer.disconnect();
+            resize.disconnect();
+            window.removeEventListener('resize', sync);
+        });
+        };
+        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot, { once: true });
+        else boot();
+    })();
+    /* GOLD-19 end */
+
 </script>
 </body>
 </html>
