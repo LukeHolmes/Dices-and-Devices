@@ -36,9 +36,9 @@ Harness-only resume and checkpointing for Phase 1 v4 triple-repro and Step 11 Ph
 | One job per arm | Stable `--batch-id` (from `*-run-meta.json` on resume). |
 | Rids | Screen set `0-54,60-154` (150), seed `7919*rid`. Holdouts 55–59 excluded. |
 | Checkpoint | Health JSON every **25** rids under `diagnostics/tracking/step11/` (`step11-checkpoint-<arm>-<batch_id>-t<N>.json`). |
-| Health gate | At each checkpoint: no incomplete/stuck rows in prefix, `harness_commit == PIN`, arm config hash stable (`step11ArmConfigHash`). |
+| Health gate | Every **25** rids: always write health JSON (`n_valid_in_covered_prefix`, `denominator`, incomplete/PIN/config counts). **Policy `SIM_STEP11_HEALTH_POLICY=nonblocking_incomplete_v1` (Phase 2 launcher):** incomplete/stuck rows **do not abort** the arm; orchestration **archives** superseded incomplete rows, logs a **MEASUREMENT_DEFECT** per rid, and **auto-retries each incomplete rid once** in-process (`SIM_SUBPROCESS_POOL=0`). **Abort only** on `harness_commit` PIN mismatch or `step11_config_hash` mismatch. After one retry, still-incomplete rids stay blank for efficacy (`n_valid` in `arm-measurement-validity.json`); they count against the **150 denominator**, not toward `n_valid`. If incomplete share in a checkpoint prefix exceeds **5%**, the arm **pauses** (`arm-paused-*.json`) and Luke is notified. **Digest/outcome mismatch** is enforced via OOB spot ledger, not the health JSON. |
 | Spot replay | **Non-blocking (orchestration):** `SIM_STAGE_SPOT_REPLAY=0` in batch so in-gate spot does not abort. Out-of-band: `step11-spot-replay-oob.cjs` (harness `6eb7b18`, rules `7411228`) appends to `diagnostics/tracking/step11/spot-replay-ledger.jsonl`. On arm **150 complete**, schedule **~5%** rid sample in a **detached** process. **Any `reproducibility_defect` (digest/outcome mismatch) is escalated to Luke;** infra/path failures do not stop the arm. |
-| Failure | Health gate failure (incomplete/PIN/config) **stops** arm; completed rows kept. Spot ledger failures alone do **not** stop the arm. Other arms continue. |
+| Failure | PIN/config health failure **stops** arm; completed rows kept. Incomplete-only at checkpoint: **nonblocking** under `nonblocking_incomplete_v1`. Spot ledger reproducibility defects **escalate**; infra spot failures do **not** stop the arm. Other arms continue. |
 | No peeking | Win rate / survival / efficacy: **`step11-prereg-analysis.cjs` only after all arms reach 150** valid rows (staged pipeline final step). Use `--no-analysis` on per-arm drivers until then. |
 
 **Auto kickoff (after v4 PASS):**
@@ -57,6 +57,7 @@ When `phase1-repro-50x3-check-v4.json` has `differing === 0` and all three R4 CS
 |----------|---------|
 | `SIM_BATCH_CHECKPOINT=1` | Incremental row flush (required). |
 | `SIM_BATCH_AUTO_RESUME=1` | Resume partial CSVs. |
-| `SIM_STEP11_STRICT_HEALTH=1` | Abort arm on failed health checkpoint (default in staged pipeline). |
+| `SIM_STEP11_STRICT_HEALTH=1` | Health gate **enabled** (default). With `nonblocking_incomplete_v1`, does **not** mean abort on incomplete-only. |
+| `SIM_STEP11_HEALTH_POLICY=nonblocking_incomplete_v1` | Write health JSON; archive + defect + one auto-retry for incomplete; abort PIN/config only; 5% incomplete rate pauses arm. |
 | `SIM_STAGE_SPOT_REPLAY=0` | Disable **in-batch** spot at checkpoints (default Phase 2 launcher); use OOB spot + ledger instead. |
 | `SIM_CSV_APPEND_LEGACY=1` | Disable fsync append (debug only). |

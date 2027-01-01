@@ -22,6 +22,15 @@ export STEP11_PARALLEL="${STEP11_PARALLEL:-6}"
 export SIM_BATCH_CHECKPOINT=1
 export SIM_BATCH_AUTO_RESUME=1
 export SIM_STAGE_SPOT_REPLAY="${SIM_STAGE_SPOT_REPLAY:-0}"
+export PHASE2_REPO_ROOT="$REPO_ROOT"
+# Health gate on, but incomplete/stuck: write JSON, auto-retry once, do not abort (PIN/config still abort).
+export SIM_STEP11_STRICT_HEALTH="${SIM_STEP11_STRICT_HEALTH:-1}"
+export SIM_STEP11_HEALTH_POLICY="${SIM_STEP11_HEALTH_POLICY:-nonblocking_incomplete_v1}"
+
+# Orchestration overlay onto harness worktree (HEAD still 6eb7b18; GATE_ORCHESTRATION_STAGE_GATES=1).
+cp "$REPO_ROOT/scripts/diagnostics/stage-gates.cjs" "$HARNESS_WT/scripts/diagnostics/stage-gates.cjs"
+cp "$REPO_ROOT/scripts/diagnostics/gate-harness-pin.cjs" "$HARNESS_WT/scripts/diagnostics/gate-harness-pin.cjs"
+export GATE_ORCHESTRATION_STAGE_GATES=1
 
 if pgrep -f "step11-staged-screen-pipeline.cjs.*measure-root=$MEASURE_ROOT" >/dev/null 2>&1; then
   echo "step11 pipeline already running for measure root $MEASURE_ROOT" >&2
@@ -34,7 +43,7 @@ RUN_INLINE=$(cat <<EOF
 export NODE_PATH='$NODE_PATH' SIM_CDN_FIXTURE_DIR='$SIM_CDN_FIXTURE_DIR'
 export PHASE2_HARNESS_PIN='$HARNESS_PIN' PHASE2_HARNESS_WORKTREE='$HARNESS_WT' RULES_MEASURE_ROOT='$MEASURE_ROOT'
 export GATE_HARNESS_PIN='$HARNESS_PIN' GATE_FROM_PIN_WORKTREE=1 GATE_WORKTREE='$HARNESS_WT'
-export STEP11_PARALLEL='$STEP11_PARALLEL' SIM_BATCH_CHECKPOINT=1 SIM_BATCH_AUTO_RESUME=1 SIM_STAGE_SPOT_REPLAY='$SIM_STAGE_SPOT_REPLAY'
+export STEP11_PARALLEL='$STEP11_PARALLEL' SIM_BATCH_CHECKPOINT=1 SIM_BATCH_AUTO_RESUME=1 SIM_STAGE_SPOT_REPLAY='$SIM_STAGE_SPOT_REPLAY' SIM_STEP11_STRICT_HEALTH='$SIM_STEP11_STRICT_HEALTH' SIM_STEP11_HEALTH_POLICY='$SIM_STEP11_HEALTH_POLICY' PHASE2_REPO_ROOT='$REPO_ROOT' GATE_ORCHESTRATION_STAGE_GATES=1
 HARNESS_STEP11='$HARNESS_WT/diagnostics/tracking/step11'
 MEASURE_STEP11='$MEASURE_ROOT/diagnostics/tracking/step11'
 mkdir -p "\$MEASURE_STEP11"

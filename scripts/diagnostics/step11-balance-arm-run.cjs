@@ -73,6 +73,8 @@ function main() {
         SIM_STEP11_ARM: arm,
         SIM_MEASUREMENT_GATE: "1",
         SIM_STAGE_SPOT_REPLAY: process.env.SIM_STAGE_SPOT_REPLAY ?? "0",
+        SIM_STEP11_HEALTH_POLICY: process.env.SIM_STEP11_HEALTH_POLICY || "nonblocking_incomplete_v1",
+        PHASE2_REPO_ROOT: process.env.PHASE2_REPO_ROOT || path.join(__dirname, "../.."),
       },
       stdio: "inherit",
     },
@@ -81,12 +83,15 @@ function main() {
 
   const csvPath = path.join(RUNS, `${batchId}.csv`);
   const harnessCsv = path.join(HARNESS_ROOT, "diagnostics/tracking/runs", `${batchId}.csv`);
-  if (!fs.existsSync(csvPath) && fs.existsSync(harnessCsv)) {
+  if (fs.existsSync(harnessCsv)) {
     fs.mkdirSync(RUNS, { recursive: true });
-    const { spawnSync: cpSync } = require("node:child_process");
-    cpSync("bash", ["-lc", `rsync -a "${HARNESS_ROOT}/diagnostics/tracking/runs/${batchId}"* "${RUNS}/"`], {
-      stdio: "inherit",
-    });
+    for (const name of fs.readdirSync(path.join(HARNESS_ROOT, "diagnostics/tracking/runs"))) {
+      if (!name.startsWith(batchId)) continue;
+      fs.copyFileSync(
+        path.join(HARNESS_ROOT, "diagnostics/tracking/runs", name),
+        path.join(RUNS, name),
+      );
+    }
   }
   if (!fs.existsSync(csvPath)) {
     console.error("missing csv", csvPath, harnessCsv);

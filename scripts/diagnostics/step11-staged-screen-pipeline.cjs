@@ -129,6 +129,8 @@ function runBaseline(parallel) {
     env: {
       ...process.env,
       SIM_STEP11_STRICT_HEALTH: "1",
+      SIM_STEP11_HEALTH_POLICY: process.env.SIM_STEP11_HEALTH_POLICY || "nonblocking_incomplete_v1",
+      PHASE2_REPO_ROOT: process.env.PHASE2_REPO_ROOT || path.join(__dirname, "../.."),
       ...(process.env.SIM_STAGE_SPOT_REPLAY === "0" ? {} : { SIM_STAGE_SPOT_REPLAY: "1" }),
       GATE_HARNESS_PIN: process.env.PHASE2_HARNESS_PIN || process.env.GATE_HARNESS_PIN,
       GATE_FROM_PIN_WORKTREE: "1",
@@ -164,6 +166,8 @@ function runArm(arm) {
     env: {
       ...process.env,
       SIM_STEP11_STRICT_HEALTH: "1",
+      SIM_STEP11_HEALTH_POLICY: process.env.SIM_STEP11_HEALTH_POLICY || "nonblocking_incomplete_v1",
+      PHASE2_REPO_ROOT: process.env.PHASE2_REPO_ROOT || path.join(__dirname, "../.."),
       GATE_HARNESS_PIN: process.env.PHASE2_HARNESS_PIN || process.env.GATE_HARNESS_PIN,
       GATE_FROM_PIN_WORKTREE: "1",
       GATE_WORKTREE: HARNESS_ROOT,

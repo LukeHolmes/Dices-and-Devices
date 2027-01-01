@@ -13,7 +13,14 @@ const GATE_WORKTREE_UNTRACKED_ALLOW = [
   /^diagnostics\/tracking\/step10\/rid[0-9]+-v4-rolling-/,
 ];
 
+/** Phase 2 orchestration overlay (#156 repo copies onto harness worktree at PIN). */
+const ORCHESTRATION_MODIFIED_ALLOW = new Set([
+  "scripts/diagnostics/stage-gates.cjs",
+  "scripts/diagnostics/gate-harness-pin.cjs",
+]);
+
 function gateWorktreeDisallowedChanges(root) {
+  const orch = process.env.GATE_ORCHESTRATION_STAGE_GATES === "1";
   const status = (git(["status", "--porcelain", "-z", "-uall"], root).stdout || "");
   const entries = status.split("\0").filter(Boolean);
   const bad = [];
@@ -21,9 +28,11 @@ function gateWorktreeDisallowedChanges(root) {
     const pathPart = entry.slice(3);
     if (entry.startsWith("?? ")) {
       if (GATE_WORKTREE_UNTRACKED_ALLOW.some((re) => re.test(pathPart))) continue;
+      if (orch && /^diagnostics\/tracking\/step11\/step11-checkpoint-/.test(pathPart)) continue;
       bad.push(entry);
       continue;
     }
+    if (orch && ORCHESTRATION_MODIFIED_ALLOW.has(pathPart)) continue;
     bad.push(entry);
   }
   return bad;

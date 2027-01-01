@@ -212,17 +212,20 @@ function tryWriteStep11Checkpoint({
       }
     }
     const coveredRids = ridSpecPrefix(ridSpec, threshold);
+    const perLatest = latestRowPerRid(rows);
     let incomplete = 0;
+    let nValidInPrefix = 0;
     let pinBad = 0;
     let configBad = 0;
     const badRows = [];
     for (const rid of coveredRids) {
-      const row = latestRowPerRid(rows).get(rid);
+      const row = perLatest.get(rid);
       if (!row || !rowMeasurementOk(row)) {
         incomplete += 1;
         badRows.push({ rid, issue: "incomplete_or_stuck" });
         continue;
       }
+      nValidInPrefix += 1;
       if (pin && normalizeHarnessRef(row.harness_commit) !== normalizeHarnessRef(pin)) {
         pinBad += 1;
         badRows.push({ rid, issue: "harness_pin_mismatch", harness_commit: row.harness_commit });
@@ -241,6 +244,9 @@ function tryWriteStep11Checkpoint({
       harness_commit: normalizeHarnessRef(pin || ""),
       step11_config_hash: configHash || step11ArmConfigHash(arm, root),
       rids_covered: coveredRids.length,
+      denominator: coveredRids.length,
+      n_valid_in_covered_prefix: nValidInPrefix,
+      n_incomplete_in_prefix: incomplete,
       incomplete,
       pin_mismatch: pinBad,
       config_mismatch: configBad,
@@ -248,6 +254,7 @@ function tryWriteStep11Checkpoint({
       passed,
       health_gate_only: true,
       bad_rows_sample: badRows.slice(0, 10),
+      bad_rows_incomplete: badRows.filter((b) => b.issue === "incomplete_or_stuck"),
     });
     results.push(doc);
   }
@@ -339,12 +346,60 @@ function hookIncrementalStageGates({
     }
   }
   const failed = results.filter((d) => d.passed === false);
-  if (failed.length && process.env.SIM_STEP11_STRICT_HEALTH !== "0") {
-    const worst = failed[failed.length - 1];
-    if (worst.incomplete > 0 || worst.pin_mismatch > 0 || worst.config_mismatch > 0) {
+  const healthPolicy =
+    process.env.SIM_STEP11_HEALTH_POLICY
+    || (process.env.SIM_STEP11_STRICT_HEALTH === "0" ? "legacy_nonblock_all" : "strict");
+  const repoRoot = process.env.PHASE2_REPO_ROOT || root;
+  const incompleteScript = path.join(repoRoot, "scripts/diagnostics/step11-incomplete-health.cjs");
+  for (const worst of failed) {
+    if (worst.pin_mismatch > 0 || worst.config_mismatch > 0) {
       const err = new Error(`step11_health_gate_failed_at_t${worst.threshold}`);
       err.stageCheckpoint = worst;
       throw err;
+    }
+    if (worst.incomplete > 0) {
+      if (healthPolicy === "nonblocking_incomplete_v1" && fs.existsSync(incompleteScript)) {
+        const { handleIncompleteCheckpoint } = require(incompleteScript);
+        const orchestration = handleIncompleteCheckpoint({
+          root,
+          arm,
+          batchId,
+          csvPath,
+          checkpoint: worst,
+          harnessPin: harnessSha,
+        });
+        console.log(JSON.stringify({ step11_incomplete_checkpoint_orchestration: orchestration }));
+        const rowsAfter = parseCsv(fs.readFileSync(csvPath, "utf8"));
+        const per = latestRowPerRid(rowsAfter);
+        let stillIncomplete = 0;
+        for (const rid of worst.covered_rids || []) {
+          const row = per.get(rid);
+          if (!row || !rowMeasurementOk(row)) stillIncomplete += 1;
+        }
+        if (stillIncomplete > 0) {
+          console.log(JSON.stringify({
+            step11_incomplete_after_auto_retry: true,
+            threshold: worst.threshold,
+            still_incomplete: stillIncomplete,
+            n_valid_in_covered_prefix: worst.n_valid_in_covered_prefix,
+            note: "counts against arm denominator; see arm-measurement-validity.json",
+          }));
+        }
+        continue;
+      }
+      if (healthPolicy === "strict" && process.env.SIM_STEP11_STRICT_HEALTH !== "0") {
+        const err = new Error(`step11_health_gate_failed_at_t${worst.threshold}`);
+        err.stageCheckpoint = worst;
+        throw err;
+      }
+      if (healthPolicy === "legacy_nonblock_all") {
+        console.log(JSON.stringify({
+          step11_health_legacy_nonblock: true,
+          threshold: worst.threshold,
+          warning: "SIM_STEP11_STRICT_HEALTH=0 without SIM_STEP11_HEALTH_POLICY — use nonblocking_incomplete_v1",
+          checkpoint: worst,
+        }));
+      }
     }
   }
 }

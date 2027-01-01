@@ -170,6 +170,20 @@
         "scripts/diagnostics/step11-phase2-launcher.sh"
       ],
       "sample_pct_on_arm_complete": 5
+    },
+    "health_gate_nonblocking_incomplete_v1": {
+      "policy": "SIM_STEP11_HEALTH_POLICY=nonblocking_incomplete_v1 with SIM_STEP11_STRICT_HEALTH=1. Checkpoints always written with n_valid_in_covered_prefix vs denominator. Incomplete: supersede jsonl + MEASUREMENT_DEFECT json + one in-process auto-retry; arm-measurement-validity.json reports n_valid per arm. Abort only PIN/config mismatch. >5% incomplete in checkpoint prefix pauses arm. Launcher copies repo scripts/diagnostics/stage-gates.cjs and gate-harness-pin.cjs onto harness worktree before run (GATE_ORCHESTRATION_STAGE_GATES=1).",
+      "scripts": [
+        "scripts/diagnostics/step11-incomplete-health.cjs",
+        "scripts/diagnostics/stage-gates.cjs",
+        "scripts/diagnostics/step11-phase2-launcher.sh"
+      ],
+      "artifacts": [
+        "diagnostics/tracking/step11/arm-measurement-validity.json",
+        "diagnostics/tracking/step11/incomplete-health-retry-ledger.jsonl",
+        "diagnostics/tracking/step11/*-superseded-incomplete-rows.jsonl",
+        "diagnostics/tracking/step11/*-rid*-measurement-defect.json"
+      ]
     }
   },
   "phase2_authoritative_baseline_batch_id": "STEP11-CONTROL-BASELINE-2026-12-31T2143",
@@ -188,7 +202,7 @@
   },
   "analysis_script": "scripts/diagnostics/step11-prereg-analysis.cjs",
   "outputs_policy": "Sealed under diagnostics/tracking/step11/sealed/ until stage validation per prereg §1",
-  "updated_at_utc": "2027-01-01T05:15:00.000Z",
+  "updated_at_utc": "2027-01-01T05:55:00.000Z",
   "gate_prerequisites": {
     "clock_bridge_stress_terminal": "diagnostics/tracking/step10/clock-bridge-stress-parity-20261230T0105-terminal.json",
     "phase1_repro_v3_check": {
