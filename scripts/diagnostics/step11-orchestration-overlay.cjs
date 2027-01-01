@@ -34,7 +34,7 @@ function resolveOrchestrationOverlay({ repoRoot } = {}) {
       source_commit = "unknown";
     }
   }
-  const idPayload = { schema: "gb1977-step11-orchestration-overlay-v1", source_commit, file_sha256 };
+  const idPayload = { schema: "gb1977-step11-orchestration-overlay-v1", file_sha256 };
   const orchestration_overlay_id = crypto
     .createHash("sha256")
     .update(JSON.stringify(idPayload))

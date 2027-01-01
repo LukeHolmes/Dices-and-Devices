@@ -190,8 +190,9 @@
     "orchestration_overlay": {
       "schema": "gb1977-step11-orchestration-overlay-v1",
       "integrity_note": "Harness worktree HEAD stays 6eb7b18; only stage-gates.cjs and gate-harness-pin.cjs are copied from the repo. diagnostics-batch.cjs, tests/sim/*, run-paced-bot.cjs, gutterbones-sim-step11.js remain byte-identical to the PIN commit (verified sha256 on harness worktree 2027-01-01T07:05Z).",
-      "orchestration_overlay_id": "7e3931786b29bac6",
-      "source_commit": "8a4528534954b3abfcaf43c83d695475f76d7a11",
+      "orchestration_overlay_id": "600bcd2e6b13125c",
+      "id_derivation": "sha256(JSON({schema,file_sha256})).slice(0,16); source_commit is recorded separately and does not change the id",
+      "source_commit": "7d7fe67a7a695c059c606af8560d726570cc6a48",
       "file_sha256": {
         "stage-gates.cjs": "16cb938e26e29a5084bae69c6944098319854c6264387a7e41b08e4ff0eabd89",
         "gate-harness-pin.cjs": "005761ff414ea4f13fec27196fa95e4eb81ff888e7ce87f381a10afd71ae2e97"
@@ -211,9 +212,11 @@
           "diagnostics/tracking/step11/** (widened 8a45285; was step11-checkpoint-*.json only)"
         ]
       },
-      "superseded_overlay_ids": [
+      "legacy_overlay_ids_including_source_commit_in_hash": [
         "892b9469146b5919",
-        "40a495fbd1203dba"
+        "40a495fbd1203dba",
+        "7e3931786b29bac6",
+        "6d6e3c049c562edb"
       ]
     }
   },
@@ -233,7 +236,7 @@
   },
   "analysis_script": "scripts/diagnostics/step11-prereg-analysis.cjs",
   "outputs_policy": "Sealed under diagnostics/tracking/step11/sealed/ until stage validation per prereg §1",
-  "updated_at_utc": "2027-01-01T05:55:00.000Z",
+  "updated_at_utc": "2027-01-01T07:05:00.000Z",
   "gate_prerequisites": {
     "clock_bridge_stress_terminal": "diagnostics/tracking/step10/clock-bridge-stress-parity-20261230T0105-terminal.json",
     "phase1_repro_v3_check": {
