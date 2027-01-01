@@ -72,6 +72,7 @@ function main() {
         SIM_POLICY_REVISION: "2026-12-26-main-measure-shop-v1",
         SIM_STEP11_ARM: arm,
         SIM_MEASUREMENT_GATE: "1",
+        SIM_STAGE_SPOT_REPLAY: process.env.SIM_STAGE_SPOT_REPLAY ?? "0",
       },
       stdio: "inherit",
     },

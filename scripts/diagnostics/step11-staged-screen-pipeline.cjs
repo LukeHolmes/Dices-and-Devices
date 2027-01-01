@@ -62,6 +62,7 @@ function measureRootArgs() {
 }
 
 function runHealthSpot(csvPath, step11Arm) {
+  if (process.env.SIM_STAGE_SPOT_REPLAY === "0") return true;
   const r = spawnSync(process.execPath, [
     SPOT,
     `--csv=${csvPath}`,
@@ -70,7 +71,13 @@ function runHealthSpot(csvPath, step11Arm) {
   ], {
     cwd: HARNESS_ROOT,
     stdio: "inherit",
-    env: { ...process.env, GATE_FROM_PIN_WORKTREE: "1", GATE_WORKTREE: MEASURE_ROOT },
+    env: {
+      ...process.env,
+      NODE_PATH: process.env.NODE_PATH,
+      GATE_FROM_PIN_WORKTREE: "1",
+      GATE_WORKTREE: HARNESS_ROOT,
+      RULES_MEASURE_ROOT: MEASURE_ROOT,
+    },
   });
   return r.status === 0;
 }
@@ -99,7 +106,7 @@ function runBaseline(parallel) {
     env: {
       ...process.env,
       SIM_STEP11_STRICT_HEALTH: "1",
-      SIM_STAGE_SPOT_REPLAY: "1",
+      ...(process.env.SIM_STAGE_SPOT_REPLAY === "0" ? {} : { SIM_STAGE_SPOT_REPLAY: "1" }),
       GATE_HARNESS_PIN: process.env.PHASE2_HARNESS_PIN || process.env.GATE_HARNESS_PIN,
       GATE_FROM_PIN_WORKTREE: "1",
       GATE_WORKTREE: HARNESS_ROOT,

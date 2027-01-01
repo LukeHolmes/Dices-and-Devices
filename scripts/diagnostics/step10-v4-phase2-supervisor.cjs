@@ -78,18 +78,13 @@ function startPhase2Pipeline() {
     console.log(JSON.stringify(report));
     process.exit(14);
   }
-  const pipeline = path.join(PHASE2_HARNESS_WT, "scripts/diagnostics/step11-staged-screen-pipeline.cjs");
+  const launcher = path.join(HARNESS_REPO, "scripts/diagnostics/step11-phase2-launcher.sh");
   const log = path.join(ARTIFACT_DIR, "step11-staged-phase2.log");
-  const cmd = `cd "${PHASE2_HARNESS_WT}" && `
-    + `PHASE2_HARNESS_PIN="${PHASE2_HARNESS_PIN}" PHASE2_HARNESS_WORKTREE="${PHASE2_HARNESS_WT}" `
-    + `RULES_MEASURE_ROOT="${RULES_MEASURE_ROOT}" `
-    + `GATE_HARNESS_PIN="${PHASE2_HARNESS_PIN}" GATE_FROM_PIN_WORKTREE=1 GATE_WORKTREE="${PHASE2_HARNESS_WT}" `
-    + `node "${pipeline}" --measure-root="${RULES_MEASURE_ROOT}" --skip-v4-gate >> "${log}" 2>&1`;
-  return spawnSync("tmux", [
-    "-f", "/exec-daemon/tmux.portal.conf",
-    "new-session", "-d", "-s", "step11-staged-phase2", "-c", HARNESS_REPO,
-    "bash", "-lc", cmd,
-  ], { encoding: "utf8" });
+  const cmd = `NODE_PATH="${path.join(HARNESS_REPO, "node_modules")}" `
+    + `STEP11_PIPELINE_LOG="${log}" `
+    + `PHASE2_REPO_ROOT="${HARNESS_REPO}" `
+    + `bash "${launcher}"`;
+  return spawnSync("bash", ["-lc", cmd], { encoding: "utf8", cwd: HARNESS_REPO });
 }
 
 function phase2AlreadyStarted() {
