@@ -15,6 +15,30 @@ const { normalizeHarnessRef } = require("./gate-harness-pin.cjs");
 const V4_CHECKPOINT_THRESHOLDS = [50, 100, 150];
 const STEP11_CHECKPOINT_THRESHOLDS = [25, 50, 75, 100, 125, 150];
 
+function step11OrchestrationOverlayMeta(root) {
+  const id = process.env.PHASE2_ORCHESTRATION_OVERLAY_ID;
+  const commit = process.env.PHASE2_ORCHESTRATION_SOURCE_COMMIT;
+  if (id) {
+    return {
+      orchestration_overlay_id: id,
+      ...(commit ? { orchestration_overlay_source_commit: commit } : {}),
+    };
+  }
+  try {
+    const repoRoot = process.env.PHASE2_REPO_ROOT || root;
+    const mod = path.join(repoRoot, "scripts/diagnostics/step11-orchestration-overlay.cjs");
+    if (!fs.existsSync(mod)) return {};
+    const { resolveOrchestrationOverlay } = require(mod);
+    const o = resolveOrchestrationOverlay({ repoRoot });
+    return {
+      orchestration_overlay_id: o.orchestration_overlay_id,
+      orchestration_overlay_source_commit: o.source_commit,
+    };
+  } catch {
+    return {};
+  }
+}
+
 function latestRowPerRid(rows) {
   const map = new Map();
   for (const row of rows) {
@@ -239,6 +263,7 @@ function tryWriteStep11Checkpoint({
     const healthOk = incomplete === 0 && pinBad === 0 && configBad === 0;
     const passed = healthOk;
     const doc = writeCheckpoint(outDir, "step11", cpId, threshold, {
+      ...step11OrchestrationOverlayMeta(root),
       arm: arm || "control",
       batch_id: batchId,
       harness_commit: normalizeHarnessRef(pin || ""),

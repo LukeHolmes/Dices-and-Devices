@@ -37,6 +37,54 @@ function retryLedgerPath(measureRoot) {
   return path.join(step11Dir(measureRoot), "incomplete-health-retry-ledger.jsonl");
 }
 
+function inProcessRidLedgerPath(measureRoot) {
+  return path.join(step11Dir(measureRoot), "in-process-rid-measurements.jsonl");
+}
+
+function loadInProcessRidsByArm(measureRoot) {
+  const p = inProcessRidLedgerPath(measureRoot);
+  const byArm = {};
+  if (!fs.existsSync(p)) return byArm;
+  for (const line of fs.readFileSync(p, "utf8").split("\n")) {
+    if (!line.trim()) continue;
+    try {
+      const d = JSON.parse(line);
+      const key = d.arm === "control" ? "baseline" : String(d.arm || "").toLowerCase();
+      if (!byArm[key]) byArm[key] = new Set();
+      byArm[key].add(Number(d.rid));
+    } catch {
+      /* ignore */
+    }
+  }
+  const out = {};
+  for (const [k, set] of Object.entries(byArm)) out[k] = [...set].sort((a, b) => a - b);
+  return out;
+}
+
+function recordInProcessRids({
+  measureRoot,
+  arm,
+  batchId,
+  rids,
+  reason,
+  orchestration_overlay_id,
+}) {
+  const ledger = inProcessRidLedgerPath(measureRoot);
+  const overlay = orchestration_overlay_id || process.env.PHASE2_ORCHESTRATION_OVERLAY_ID || null;
+  for (const rid of rids) {
+    appendJsonl(ledger, {
+      schema: "gb1977-step11-in-process-rid-v1",
+      at: new Date().toISOString(),
+      arm: arm || "control",
+      batch_id: batchId,
+      rid,
+      sim_subprocess_pool: "0",
+      reason: reason || "health_auto_retry",
+      orchestration_overlay_id: overlay,
+    });
+  }
+}
+
 function validityReportPath(measureRoot) {
   return path.join(step11Dir(measureRoot), "arm-measurement-validity.json");
 }
@@ -155,13 +203,27 @@ function updateArmValidityReport({ measureRoot, arm, batchId, csvPath, threshold
     }
   }
   const armKey = arm === "control" ? "baseline" : String(arm).toLowerCase();
+  const inProcessByArm = loadInProcessRidsByArm(measureRoot);
+  let overlayMeta = {};
+  try {
+    const { resolveOrchestrationOverlay } = require("./step11-orchestration-overlay.cjs");
+    overlayMeta = resolveOrchestrationOverlay();
+  } catch {
+    /* optional */
+  }
   report.updated_at = new Date().toISOString();
+  report.orchestration_overlay_id = overlayMeta.orchestration_overlay_id
+    || process.env.PHASE2_ORCHESTRATION_OVERLAY_ID
+    || report.orchestration_overlay_id;
   report.arms[armKey] = {
     batch_id: batchId,
     denominator: screenRids.length,
     n_valid: nValid,
     n_incomplete: screenRids.length - nValid,
     incomplete_rids: incompleteRids.sort((a, b) => a - b),
+    rids_measured_in_process: inProcessByArm[armKey] || [],
+    rids_measured_via_subprocess_pool_note:
+      "All other valid rids used default batch pool (SIM_SUBPROCESS_POOL=1) unless listed in rids_measured_in_process.",
     last_checkpoint_threshold: threshold ?? null,
     note: "n_valid counts measurement-valid rows in full screen set; incomplete rids do not count toward 150.",
   };
@@ -290,6 +352,13 @@ function handleIncompleteCheckpoint({
         threshold: checkpoint.threshold,
       });
     }
+    recordInProcessRids({
+      measureRoot,
+      arm,
+      batchId,
+      rids: toRetry,
+      reason: `health_auto_retry_t${checkpoint.threshold}`,
+    });
     retryResult = spawnHealthAutoRetry({
       harnessRoot,
       measureRoot,
@@ -381,6 +450,13 @@ function cliMain() {
   }
   updateArmValidityReport({ measureRoot, arm, batchId, csvPath, threshold: null });
   const harnessRoot = process.env.PHASE2_HARNESS_WORKTREE || path.dirname(csvPath);
+  recordInProcessRids({
+    measureRoot,
+    arm,
+    batchId,
+    rids,
+    reason: "manual_incomplete_remediate_cli",
+  });
   const r = spawnHealthAutoRetry({
     harnessRoot,
     measureRoot,
@@ -405,4 +481,7 @@ module.exports = {
   updateArmValidityReport,
   handleIncompleteCheckpoint,
   spawnHealthAutoRetry,
+  recordInProcessRids,
+  loadInProcessRidsByArm,
+  inProcessRidLedgerPath,
 };

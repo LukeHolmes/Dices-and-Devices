@@ -175,15 +175,30 @@
       "policy": "SIM_STEP11_HEALTH_POLICY=nonblocking_incomplete_v1 with SIM_STEP11_STRICT_HEALTH=1. Checkpoints always written with n_valid_in_covered_prefix vs denominator. Incomplete: supersede jsonl + MEASUREMENT_DEFECT json + one in-process auto-retry; arm-measurement-validity.json reports n_valid per arm. Abort only PIN/config mismatch. >5% incomplete in checkpoint prefix pauses arm. Launcher copies repo scripts/diagnostics/stage-gates.cjs and gate-harness-pin.cjs onto harness worktree before run (GATE_ORCHESTRATION_STAGE_GATES=1).",
       "scripts": [
         "scripts/diagnostics/step11-incomplete-health.cjs",
+        "scripts/diagnostics/step11-orchestration-overlay.cjs",
         "scripts/diagnostics/stage-gates.cjs",
         "scripts/diagnostics/step11-phase2-launcher.sh"
       ],
       "artifacts": [
         "diagnostics/tracking/step11/arm-measurement-validity.json",
+        "diagnostics/tracking/step11/in-process-rid-measurements.jsonl",
         "diagnostics/tracking/step11/incomplete-health-retry-ledger.jsonl",
         "diagnostics/tracking/step11/*-superseded-incomplete-rows.jsonl",
         "diagnostics/tracking/step11/*-rid*-measurement-defect.json"
       ]
+    },
+    "orchestration_overlay": {
+      "schema": "gb1977-step11-orchestration-overlay-v1",
+      "integrity_note": "Harness worktree HEAD stays 6eb7b18; only stage-gates.cjs and gate-harness-pin.cjs are copied from the repo. diagnostics-batch.cjs, tests/sim/*, run-paced-bot.cjs, gutterbones-sim-step11.js remain byte-identical to the PIN commit.",
+      "orchestration_overlay_id": "892b9469146b5919",
+      "source_commit": "c3c4dae0eac8979efcab3049ba160abe1f4531b8",
+      "file_sha256": {
+        "stage-gates.cjs": "16cb938e26e29a5084bae69c6944098319854c6264387a7e41b08e4ff0eabd89",
+        "gate-harness-pin.cjs": "2dbca78e85912fe78c8c0c8041da446e3d518718c1be5e47a60e356bb4611d9e"
+      },
+      "checkpoint_field": "orchestration_overlay_id",
+      "in_process_rid_ledger": "diagnostics/tracking/step11/in-process-rid-measurements.jsonl",
+      "arm_report_field": "rids_measured_in_process"
     }
   },
   "phase2_authoritative_baseline_batch_id": "STEP11-CONTROL-BASELINE-2026-12-31T2143",
