@@ -509,7 +509,10 @@ function runArmEndSweep({
   batchId,
   csvPath,
   harnessPin,
-}) {
+  skipRetry,
+} = {}) {
+  const shouldSkipRetry =
+    skipRetry === true || process.env.STEP11_OOB_SWEEP_NO_RETRY === "1";
   const pin = harnessPin || process.env.PHASE2_HARNESS_PIN || process.env.GATE_HARNESS_PIN;
   const ledgerPath = retryLedgerPath(measureRoot);
   const retried = loadRetryLedger(ledgerPath);
@@ -553,7 +556,7 @@ function runArmEndSweep({
       status: "end_sweep_queued",
     }]);
   }
-  if (toRetry.length) {
+  if (toRetry.length && !shouldSkipRetry) {
     recordInProcessRids({
       measureRoot,
       arm,
@@ -694,4 +697,6 @@ module.exports = {
   recordInProcessRids,
   loadInProcessRidsByArm,
   inProcessRidLedgerPath,
+  supersedeArchivePath,
+  defectPath,
 };

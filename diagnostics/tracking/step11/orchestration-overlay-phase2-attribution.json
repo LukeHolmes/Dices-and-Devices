@@ -1,70 +1,62 @@
 {
   "schema": "gb1977-step11-orchestration-overlay-attribution-v1",
-  "recorded_at": "2027-01-01T07:05:00.000Z",
+  "recorded_at": "2027-01-01T07:58:00.000Z",
   "phase2_harness_pin": "6eb7b1800d3020bf2c853d972fb19fd6c342c075",
   "measurement_note": "All rows harness_commit remain phase2_harness_pin; overlay affects orchestration hooks only.",
+  "in_flight_launcher": {
+    "started_utc": "2027-01-01T06:31:00.000Z",
+    "orchestration_hooks_effective_overlay_id": "40a495fbd1203dba",
+    "hooks_note": "Baseline driver exited before end-sweep hook landed; balance arms inherit same tmux env without relaunch. No detached health auto-retry on checkpoints; OOB sweeps compensate.",
+    "overlay_files_on_harness_disk_content_id": "600bcd2e6b13125c",
+    "overlay_files_note": "stage-gates.cjs + gate-harness-pin.cjs hot-copied mid-run; Node hook code loaded at driver spawn from repo remains unless driver re-execed."
+  },
   "overlay_history": [
     {
       "orchestration_overlay_id": "892b9469146b5919",
       "source_commit": "c3c4dae0eac8979efcab3049ba160abe1f4531b8",
-      "active_utc": { "from": "2027-01-01T05:55:00.000Z", "until": "2027-01-01T06:30:00.000Z" },
-      "file_sha256": {
-        "stage-gates.cjs": "b24bc63cbe3c47191ab649c97298b80d3b4c274439b1a6981ffcfd69d344ad19",
-        "gate-harness-pin.cjs": "2dbca78e85912fe78c8c0c8041da446e3d518718c1be5e47a60e356bb4611d9e"
-      },
-      "pin_allowlist_untracked": "diagnostics/tracking/step11/step11-checkpoint-*.json only"
+      "active_utc": { "from": "2027-01-01T05:55:00.000Z", "until": "2027-01-01T06:30:00.000Z" }
     },
     {
       "orchestration_overlay_id": "40a495fbd1203dba",
       "source_commit": "5f02e4f0b4256a65fbc27c6ba6008cee6fd6254a",
-      "active_utc": { "from": "2027-01-01T06:30:00.000Z", "until": "2027-01-01T07:05:00.000Z" },
-      "file_sha256": {
-        "stage-gates.cjs": "16cb938e26e29a5084bae69c6944098319854c6264387a7e41b08e4ff0eabd89",
-        "gate-harness-pin.cjs": "2dbca78e85912fe78c8c0c8041da446e3d518718c1be5e47a60e356bb4611d9e"
-      },
-      "pin_allowlist_untracked": "diagnostics/tracking/step11/step11-checkpoint-*.json only"
+      "active_utc": { "from": "2027-01-01T06:30:00.000Z", "until": null },
+      "pin_allowlist_untracked_at_launch": "diagnostics/tracking/step11/step11-checkpoint-*.json only"
     },
     {
       "orchestration_overlay_id": "600bcd2e6b13125c",
-      "id_note": "content-addressed from file_sha256 only (7d7fe67+)",
-      "source_commit_at_record": "7d7fe67a7a695c059c606af8560d726570cc6a48",
-      "active_utc": { "from": "2027-01-01T07:05:00.000Z", "until": null },
+      "id_note": "content-addressed file_sha256 on repo/harness disk (7d7fe67+); not the in-flight hook bundle until relaunch between arms",
       "file_sha256": {
         "stage-gates.cjs": "16cb938e26e29a5084bae69c6944098319854c6264387a7e41b08e4ff0eabd89",
         "gate-harness-pin.cjs": "005761ff414ea4f13fec27196fa95e4eb81ff888e7ce87f381a10afd71ae2e97"
       },
-      "pin_allowlist_untracked": "entire diagnostics/tracking/step11/** when GATE_ORCHESTRATION_STAGE_GATES=1",
-      "transitional_ids_same_files_old_hash_included_source_commit": [
-        "7e3931786b29bac6",
-        "6d6e3c049c562edb"
-      ]
+      "pin_allowlist_untracked_when_overlay_on": "entire diagnostics/tracking/step11/**"
     }
   ],
   "arms": {
     "baseline": {
       "batch_id": "STEP11-CONTROL-BASELINE-2026-12-31T2143",
-      "orchestration_overlay_main_batch": "40a495fbd1203dba",
-      "orchestration_overlay_after_hotfix_utc": "2027-01-01T07:05:00.000Z",
-      "orchestration_overlay_after_hotfix": "600bcd2e6b13125c",
-      "snapshot_at_record_utc": "2027-01-01T07:01:22.000Z",
-      "n_valid_snapshot": 108,
-      "valid_rids_subprocess_pool_under_40a495fbd1203dba_estimate": 104,
-      "valid_rids_remaining_under_600bcd2e6b13125c_estimate": "baseline incomplete after hotfix until 150 jobs finish; end-arm sweep uses new overlay",
+      "orchestration_overlay_id_actual": "40a495fbd1203dba",
+      "end_sweep_in_driver": false,
+      "oob_end_sweep": "diagnostics/tracking/step11/arm-end-sweep-baseline-STEP11-CONTROL-BASELINE-2026-12-31T2143.json",
       "in_process_rids_by_overlay": {
         "892b9469146b5919": [26, 27, 29],
         "40a495fbd1203dba": [51]
       }
     },
-    "A": { "status": "not_started", "expected_overlay": "600bcd2e6b13125c" },
-    "B": { "status": "not_started", "expected_overlay": "600bcd2e6b13125c" },
-    "C": { "status": "not_started", "expected_overlay": "600bcd2e6b13125c" },
-    "D": { "status": "not_started", "expected_overlay": "600bcd2e6b13125c" },
-    "E": { "status": "not_started", "expected_overlay": "600bcd2e6b13125c" },
-    "F": { "status": "not_started", "expected_overlay": "600bcd2e6b13125c" }
+    "A": {
+      "batch_id": "STEP11-ARM-A-2027-01-01T0720",
+      "status": "in_progress",
+      "orchestration_overlay_id_actual": "40a495fbd1203dba",
+      "end_sweep_in_driver": false,
+      "oob_end_sweep_pending": true,
+      "oob_watchdog_queue": "diagnostics/tracking/step11/oob-arm-a-watchdog-remeasure-queue.json",
+      "watchdog_rids": [30, 31, 32, 34]
+    },
+    "B": { "status": "not_started", "orchestration_overlay_id_actual": "40a495fbd1203dba" },
+    "C": { "status": "not_started", "orchestration_overlay_id_actual": "40a495fbd1203dba" },
+    "D": { "status": "not_started", "orchestration_overlay_id_actual": "40a495fbd1203dba" },
+    "E": { "status": "not_started", "orchestration_overlay_id_actual": "40a495fbd1203dba" },
+    "F": { "status": "not_started", "orchestration_overlay_id_actual": "40a495fbd1203dba" }
   },
-  "measurement_path_byte_identical_6eb7b18_verified_at": "2027-01-01T07:05:00.000Z",
-  "harness_worktree_modified_tracked_files_only": [
-    "scripts/diagnostics/stage-gates.cjs",
-    "scripts/diagnostics/gate-harness-pin.cjs"
-  ]
+  "planned_after_relaunch_overlay_id": "600bcd2e6b13125c"
 }
