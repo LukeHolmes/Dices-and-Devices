@@ -64,7 +64,22 @@ function resolveSpotCsv(spotBatch) {
   return { found, candidates };
 }
 
+function relocateHarnessCheckpoints() {
+  const harnessStep11 = path.join(HARNESS_ROOT, "diagnostics/tracking/step11");
+  const measureStep11 = path.join(MEASURE_ROOT, "diagnostics/tracking/step11");
+  fs.mkdirSync(measureStep11, { recursive: true });
+  if (!fs.existsSync(harnessStep11)) return;
+  for (const name of fs.readdirSync(harnessStep11)) {
+    if (!name.startsWith("step11-checkpoint-")) continue;
+    const src = path.join(harnessStep11, name);
+    try {
+      fs.renameSync(src, path.join(measureStep11, name));
+    } catch (_) { /* */ }
+  }
+}
+
 function runOneRid({ csvPath, rid, arm, step11Arm }) {
+  relocateHarnessCheckpoints();
   const rows = parseCsv(fs.readFileSync(csvPath, "utf8"));
   const ref = latestRowPerRid(rows).get(rid);
   const base = {
