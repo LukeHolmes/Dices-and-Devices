@@ -1,0 +1,34 @@
+{
+  "schema": "gb1977-phase2-infra-incident-v1",
+  "classification": "MEASUREMENT_INFRA",
+  "recorded_at_utc": "2027-01-01T05:15:00.000Z",
+  "batch_id": "STEP11-CONTROL-BASELINE-2026-12-31T2143",
+  "arm": "control_baseline",
+  "event": "pipeline_aborted_at_health_gate",
+  "checkpoint_threshold": 25,
+  "checkpoint_passed": true,
+  "checkpoint_artifact": "diagnostics/tracking/step11/step11-checkpoint-control-STEP11-CONTROL-BASELINE-2026-12-31T2143-t25.json",
+  "failure": {
+    "kind": "step11_spot_replay_failed",
+    "rids_checked": [23, 24],
+    "symptoms": [
+      "spot_run_failed (Playwright missing in spot subprocess and/or spot CSV looked up on measure root while harness wrote runs/)"
+    ],
+    "at_utc": "2026-12-31T21:56:18.534Z"
+  },
+  "rows_retained": {
+    "valid_measurement_complete": 25,
+    "rids": "0-24",
+    "authoritative_csv": "diagnostics/tracking/runs/STEP11-CONTROL-BASELINE-2026-12-31T2143.csv",
+    "policy": "STAGE-GATES: failed arm stops; completed valid rows kept"
+  },
+  "source_logs": [
+    "/opt/cursor/artifacts/step11-staged-phase2-live.log",
+    "/opt/cursor/artifacts/step11-staged-phase2-resume.log"
+  ],
+  "remediation": {
+    "orchestration_fix_commits": ["46da53b", "a768614"],
+    "resume": "tmux step11-staged-phase2; NODE_PATH; pipeline from #156 checkout spawning 6eb7b18 harness diagnostics-batch",
+    "no_row_rerun_for_frozen_prefix": "checkpoint covered_rids 0-24"
+  }
+}

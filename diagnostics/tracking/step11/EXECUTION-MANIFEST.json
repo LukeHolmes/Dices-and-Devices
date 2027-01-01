@@ -131,6 +131,39 @@
     "policy": "No npm install in the moving checkout until baseline + arms A–F complete"
   },
   "phase2_kickoff_infra_incident": "diagnostics/tracking/step11/phase2-kickoff-infra-incident.json",
+  "phase2_infra_incidents": [
+    "diagnostics/tracking/step11/phase2-kickoff-infra-incident.json",
+    "diagnostics/tracking/step11/phase2-baseline-t25-spot-replay-infra-incident.json",
+    "diagnostics/tracking/step11/phase2-baseline-row-count-reporting-incident.json"
+  ],
+  "phase2_orchestration_only_patches": {
+    "policy": "Per-rid measurement still executes from phase2 harness worktree at phase2_harness_pin (6eb7b18). #156 checkout may differ only in staging/orchestration scripts listed below; no measurement-path code change versus 6eb7b18.",
+    "commits": [
+      {
+        "sha": "46da53b",
+        "files": [
+          "scripts/diagnostics/step11-spot-replay-check.cjs",
+          "scripts/diagnostics/step11-control-baseline-run.cjs"
+        ],
+        "note": "Spot CSV lookup + rsync harness runs to measure root after batch (no sim/rules change)"
+      },
+      {
+        "sha": "a768614",
+        "files": ["scripts/diagnostics/step11-balance-arm-run.cjs"],
+        "note": "Same rsync for balance arms"
+      }
+    ],
+    "measurement_path_unchanged_vs_6eb7b18": [
+      "scripts/diagnostics/diagnostics-batch.cjs",
+      "scripts/diagnostics/stage-gates.cjs",
+      "scripts/diagnostics/gate-harness-pin.cjs",
+      "tests/sim/run.cjs",
+      "tests/sim/run-paced-bot.cjs",
+      "assets/gutterbones-sim-step11.js",
+      "index.html (rules via measure root 7411228)"
+    ],
+    "git_diff_name_only_6eb7b18_to_HEAD_measurement_relevant": "empty — no files in the list above appear in 6eb7b18..HEAD diff"
+  },
   "phase2_authoritative_baseline_batch_id": "STEP11-CONTROL-BASELINE-2026-12-31T2143",
   "runner_version": {
     "node": "v22.24.0",
@@ -147,7 +180,7 @@
   },
   "analysis_script": "scripts/diagnostics/step11-prereg-analysis.cjs",
   "outputs_policy": "Sealed under diagnostics/tracking/step11/sealed/ until stage validation per prereg §1",
-  "updated_at_utc": "2026-12-30T15:21:00.000Z",
+  "updated_at_utc": "2026-12-31T21:50:00.000Z",
   "gate_prerequisites": {
     "clock_bridge_stress_terminal": "diagnostics/tracking/step10/clock-bridge-stress-parity-20261230T0105-terminal.json",
     "phase1_repro_v3_check": {

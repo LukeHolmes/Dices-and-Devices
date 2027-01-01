@@ -1,0 +1,20 @@
+{
+  "schema": "gb1977-phase2-infra-incident-v1",
+  "classification": "MEASUREMENT_INFRA_REPORTING",
+  "recorded_at_utc": "2027-01-01T05:15:00.000Z",
+  "issue": "baseline_row_count_misreport_50_vs_25",
+  "explanation": "Authoritative batch STEP11-CONTROL-BASELINE-2026-12-31T2143 never had 50 measurement-valid rows. At t25 spot abort (2026-12-31T21:56Z) the merged main CSV held 25 valid terminal rows (rids 0-24). A naive sum of main CSV plus per-rid subprocess __sub-*.csv fragments totals 50 raw data rows (duplicate representations of the same 25 measurements). No valid rows were discarded from batch 2143 after that point.",
+  "related_archive": {
+    "superseded_kickoff_batch": "STEP11-CONTROL-BASELINE-2026-12-31T2142",
+    "archive": "diagnostics/tracking/step11/phase2-baseline-2142-superseded.jsonl",
+    "note": "2142 playwright failures were archived earlier; not counted toward 2143"
+  },
+  "22_28_utc_supervisor_context": {
+    "artifact": "/opt/cursor/artifacts/v4-finalize-pass-2026-12-30T1527.json",
+    "note": "22:28 event was v4 PASS finalize (150 rows per R4 batch; gate label '50 permitted rids x3'), not Phase 2 baseline progress"
+  },
+  "evidence": {
+    "checkpoint_t25": "diagnostics/tracking/step11/step11-checkpoint-control-STEP11-CONTROL-BASELINE-2026-12-31T2143-t25.json",
+    "live_log_completed_checkpoints": "/opt/cursor/artifacts/step11-staged-phase2-live.log (completed 10 and 20; abort before 50 jobs)"
+  }
+}
