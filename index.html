@@ -11084,11 +11084,13 @@ const GutterbonesRules = (() => {
         }
         if (!applied.has('ghost_echo')) {
             let ghostEcho = false;
+            const ghostResolved = state.ghostEchoPreSwap ? state.ghostEchoPreSwap.resolved : resolved;
+            const ghostDestroyed = state.ghostEchoPreSwap ? state.ghostEchoPreSwap.destroyed : destroyed;
             for (let i = 0; i < 5; i++) {
-                if (destroyed.has(i)) continue;
-                const d = resolved[i];
+                if (ghostDestroyed.has(i)) continue;
+                const d = ghostResolved[i];
                 if (d.faceId !== 'GHOST_FACE') continue;
-                const hasEchoNeighbor = neighborIndices(i).some(j => !destroyed.has(j) && (resolved[j].faceId === 'ECHO_FACE' || resolved[j].isEchoed));
+                const hasEchoNeighbor = neighborIndices(i).some(j => !ghostDestroyed.has(j) && (ghostResolved[j].faceId === 'ECHO_FACE' || ghostResolved[j].isEchoed));
                 if (hasEchoNeighbor) { ghostEcho = true; break; }
             }
             if (ghostEcho) {
@@ -11536,6 +11538,10 @@ const GutterbonesRules = (() => {
             chainMultCapHit: false,
             debtCollectorCapped: false
         };
+        // Luke-approved experiment: only ghost_echo uses the order before the MIRROR_RIG swap.
+        if (context.ghostEchoPreSwap === true && scoringDice !== currentDice) {
+            scoreState.ghostEchoPreSwap = resolveDice(currentDice);
+        }
         const faceApi = { pushStep, triggers };
         applyAllFaceModifiers(resolved, destroyed, scoreState, faceApi);
         chips = scoreState.chips;
@@ -15499,6 +15505,23 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         return out;
     };
     /* GB-G3-PURE-END */
+
+    const gbGhostEchoPreSwap = (win) => {
+        try {
+            if (!win) return false;
+            const host = win.location.hostname;
+            const local = host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '';
+            const preview = host.endsWith('.vercel.app') && host.includes('-git-') && host !== 'auditrelease-git-main-holmeslukej-2774s-projects.vercel.app';
+            if (!local && !preview) return false;
+            const param = new URLSearchParams(win.location.search).get('ghostEchoPreSwap');
+            if (param === '0') return false;
+            if (param === '1') return true;
+            return win.localStorage.getItem('ghostEchoPreSwap') === '1';
+        } catch (_) {
+            return false;
+        }
+    };
+    /* GB-GHOST-ECHO-PRESWAP-END */
 
     const gbGoldShopMatchEnabled = gbG2Switch(typeof window !== 'undefined' ? window : null, 'goldShopMatch');
     /* GB-G4-PURE-START */
@@ -23822,6 +23845,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 roundFirstCategories: categoryMarkedThisRound,
                 blueprintIds: GutterbonesRules.activeBlueprintIds(blueprints),
                 blueprintRound: blueprintRoundFlags,
+                ...(typeof gbGhostEchoPreSwap === 'function' && gbGhostEchoPreSwap(typeof window !== 'undefined' ? window : null) ? { ghostEchoPreSwap: true } : {}),
                 runUpperHeat: runStats.upperHeat || 0
             });
             const mods = typeof runModifierIds !== 'undefined' ? runModifierIds : [];
@@ -30961,7 +30985,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                         <span id="gb-omr-desc" style={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)' }}>Starts a new contract with the same operator and settings</span>
                                     </div>
                                 ) : (
-                                <button data-layout-key="rap-play-again" type="button" onClick={() => { setBustActive(false); setPhase('LINEUP'); }} className="pointer-events-auto shrink-0 px-8 py-3 min-h-[44px] bg-white text-black font-bold font-mono border-2 border-black hover:bg-red-600 hover:text-white transition-colors w-full">PLAY AGAIN</button>
+                                <button data-layout-key="rap-play-again" type="button" onClick={() => { setBustActive(false); setPhase('LINEUP'); }} onKeyDown={(e) => { /* Old end buttons: a keyboard activation makes a click with no pointerdown, which the click-through guard left armed by the previous overlay would swallow. Release that guard for this key's own click. */ if ((e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') && !e.repeat && consumeNextClickRef.current) consumeNextClickRef.current = false; }} className="pointer-events-auto shrink-0 px-8 py-3 min-h-[44px] bg-white text-black font-bold font-mono border-2 border-black hover:bg-red-600 hover:text-white transition-colors w-full">PLAY AGAIN</button>
                                 )}
                             </div>
                         )}
@@ -30992,7 +31016,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                     <button type="button" data-layout-key="victory-change-operator" aria-disabled={gbOmrLocked ? 'true' : undefined} onClick={() => { if (gbOmrLocked) return; gbOmrChangeOperator(); }} onPointerDown={gbOmrPointerDown} onKeyDown={gbOmrKeyDown(gbOmrChangeOperator)} onKeyUp={gbOmrKeyUp} className="gb-end-run-secondary shrink-0 mt-3 w-full px-8 py-3 bg-white text-black font-bold font-mono border-2 border-black hover:bg-green-600 hover:text-white transition-colors whitespace-nowrap">CHANGE OPERATOR</button>
                                 </div>
                             ) : (
-                            <button onClick={() => setPhase('LINEUP')} className="shrink-0 mt-3 w-full px-8 py-3 bg-white text-black font-bold font-mono border-2 border-black hover:bg-green-600 hover:text-white transition-colors whitespace-nowrap">START NEW RUN</button>
+                            <button onClick={() => setPhase('LINEUP')} onKeyDown={(e) => { /* Old end buttons: a keyboard activation makes a click with no pointerdown, which the click-through guard left armed by the previous overlay would swallow. Release that guard for this key's own click. */ if ((e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') && !e.repeat && consumeNextClickRef.current) consumeNextClickRef.current = false; }} className="shrink-0 mt-3 w-full px-8 py-3 bg-white text-black font-bold font-mono border-2 border-black hover:bg-green-600 hover:text-white transition-colors whitespace-nowrap">START NEW RUN</button>
                             )}
                         </div>
                     </div>
