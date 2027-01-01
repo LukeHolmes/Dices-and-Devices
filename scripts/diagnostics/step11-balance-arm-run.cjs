@@ -100,6 +100,16 @@ function main() {
 
   spawnSync(process.execPath, [REPORT, `--batch-id=${batchId}`, `--root=${MEASURE_ROOT}`], { cwd: HARNESS_ROOT, stdio: "inherit" });
 
+  const { runArmEndSweep } = require("./step11-incomplete-health.cjs");
+  runArmEndSweep({
+    measureRoot: MEASURE_ROOT,
+    harnessRoot: HARNESS_ROOT,
+    arm,
+    batchId,
+    csvPath,
+    harnessPin: process.env.PHASE2_HARNESS_PIN || process.env.GATE_HARNESS_PIN,
+  });
+
   const meta = {
     arm,
     batch_id: batchId,

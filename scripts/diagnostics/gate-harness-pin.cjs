@@ -28,7 +28,7 @@ function gateWorktreeDisallowedChanges(root) {
     const pathPart = entry.slice(3);
     if (entry.startsWith("?? ")) {
       if (GATE_WORKTREE_UNTRACKED_ALLOW.some((re) => re.test(pathPart))) continue;
-      if (orch && /^diagnostics\/tracking\/step11\/step11-checkpoint-/.test(pathPart)) continue;
+      if (orch && /^diagnostics\/tracking\/step11\//.test(pathPart)) continue;
       bad.push(entry);
       continue;
     }

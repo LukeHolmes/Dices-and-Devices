@@ -6,12 +6,13 @@
  */
 const fs = require("node:fs");
 const path = require("node:path");
-const { spawnSync } = require("node:child_process");
+const { spawn, spawnSync } = require("node:child_process");
 const { parseCsv } = require("../exp-report-common.cjs");
 const {
   latestRowPerRid,
   rowMeasurementOk,
 } = require("./stage-gates.cjs");
+const { parseRidSpec } = require("../../tests/helpers/holdout-guard.cjs");
 
 const RID_SPEC = "0-54,60-154";
 const INCOMPLETE_RATE_PAUSE = 0.05;
@@ -35,6 +36,70 @@ function supersedeArchivePath(measureRoot, batchId) {
 
 function retryLedgerPath(measureRoot) {
   return path.join(step11Dir(measureRoot), "incomplete-health-retry-ledger.jsonl");
+}
+
+/** One health auto-retry per rid per batch (not per checkpoint threshold). */
+function healthAutoRetryKey(batchId, rid) {
+  return `${batchId}:rid${rid}:health_auto_v1`;
+}
+
+function endSweepKey(batchId, rid) {
+  return `${batchId}:rid${rid}:end_sweep_v1`;
+}
+
+function planHealthAutoRetries({ batchId, incompleteRids, ledgerKeys }) {
+  const toRetry = [];
+  const skipped = [];
+  for (const rid of incompleteRids) {
+    const key = healthAutoRetryKey(batchId, rid);
+    if (ledgerKeys.has(key)) skipped.push({ rid, key, reason: "already_queued_or_done" });
+    else toRetry.push(rid);
+  }
+  return { toRetry, skipped, keys: toRetry.map((rid) => healthAutoRetryKey(batchId, rid)) };
+}
+
+function markRetryLedger(ledgerPath, entries) {
+  for (const e of entries) appendJsonl(ledgerPath, e);
+}
+
+function spawnHealthAutoRetryDetached({
+  repoRoot,
+  measureRoot,
+  batchId,
+  arm,
+  rids,
+  pin,
+  mode,
+}) {
+  const root = path.resolve(repoRoot || process.env.PHASE2_REPO_ROOT || path.join(__dirname, "../.."));
+  const csvPath = path.join(measureRoot, "diagnostics/tracking/runs", `${batchId}.csv`);
+  const args = [
+    path.join(root, "scripts/diagnostics/step11-incomplete-health.cjs"),
+    "--retry-only",
+    `--batch-id=${batchId}`,
+    `--csv=${csvPath}`,
+    `--rids=${rids.join(",")}`,
+    `--arm=${arm || "control"}`,
+    `--measure-root=${measureRoot}`,
+    `--pin=${pin}`,
+  ];
+  const child = spawn(process.execPath, args, {
+    cwd: root,
+    detached: true,
+    stdio: "ignore",
+    env: {
+      ...process.env,
+      PHASE2_REPO_ROOT: root,
+      PHASE2_HARNESS_WORKTREE: process.env.PHASE2_HARNESS_WORKTREE,
+      RULES_MEASURE_ROOT: measureRoot,
+      GATE_HARNESS_PIN: pin,
+      GATE_FROM_PIN_WORKTREE: "1",
+      GATE_ORCHESTRATION_STAGE_GATES: process.env.GATE_ORCHESTRATION_STAGE_GATES || "1",
+      SIM_STEP11_HEALTH_AUTO_RETRY: "1",
+    },
+  });
+  child.unref();
+  return { detached_pid: child.pid, mode: mode || "health_auto_retry" };
 }
 
 function inProcessRidLedgerPath(measureRoot) {
@@ -313,45 +378,52 @@ function handleIncompleteCheckpoint({
   const incompleteRids = prefix.incompleteRids;
   const per = latestRowPerRid(rows);
 
-  archiveSupersededRows({
-    csvPath,
-    rids: incompleteRids,
-    archivePath,
-    reason: `checkpoint_t${checkpoint.threshold}_supersede_before_retry`,
+  const { toRetry, skipped } = planHealthAutoRetries({
+    batchId,
+    incompleteRids,
+    ledgerKeys: retried,
   });
-  for (const rid of incompleteRids) {
-    const row = per.get(rid);
-    const err =
-      errorByRid?.[rid]
-      || "Error: missing SIM_SUBPROCESS_RESULTS from child diagnostics-batch";
-    writeMeasurementDefect({
-      measureRoot,
-      batchId,
-      arm,
-      rid,
-      row,
-      errorText: err,
-      supersededArchive: archivePath,
-      harnessPin: pin,
-    });
-  }
 
-  const toRetry = incompleteRids.filter((rid) => {
-    const key = `${batchId}:t${checkpoint.threshold}:rid${rid}:health_auto`;
-    return !retried.has(key);
-  });
+  for (const rid of toRetry) {
+    archiveSupersededRows({
+      csvPath,
+      rids: [rid],
+      archivePath,
+      reason: `checkpoint_t${checkpoint.threshold}_supersede_before_retry`,
+    });
+    const row = per.get(rid);
+    const defectFile = defectPath(measureRoot, batchId, rid);
+    if (!fs.existsSync(defectFile)) {
+      writeMeasurementDefect({
+        measureRoot,
+        batchId,
+        arm,
+        rid,
+        row,
+        errorText:
+          errorByRid?.[rid]
+          || row?.outcome
+          || "incomplete_or_stuck",
+        supersededArchive: archivePath,
+        harnessPin: pin,
+      });
+    }
+  }
 
   let retryResult = null;
   if (toRetry.length) {
-    for (const rid of toRetry) {
-      appendJsonl(ledgerPath, {
-        key: `${batchId}:t${checkpoint.threshold}:rid${rid}:health_auto`,
-        at: new Date().toISOString(),
+    const at = new Date().toISOString();
+    markRetryLedger(
+      ledgerPath,
+      toRetry.map((rid) => ({
+        key: healthAutoRetryKey(batchId, rid),
+        at,
         batch_id: batchId,
         rid,
         threshold: checkpoint.threshold,
-      });
-    }
+        status: "detached_queued",
+      })),
+    );
     recordInProcessRids({
       measureRoot,
       arm,
@@ -359,13 +431,13 @@ function handleIncompleteCheckpoint({
       rids: toRetry,
       reason: `health_auto_retry_t${checkpoint.threshold}`,
     });
-    retryResult = spawnHealthAutoRetry({
-      harnessRoot,
+    retryResult = spawnHealthAutoRetryDetached({
+      repoRoot: process.env.PHASE2_REPO_ROOT || root,
       measureRoot,
       batchId,
       arm,
       rids: toRetry,
-      harnessPin: pin,
+      pin,
     });
   }
 
@@ -400,12 +472,124 @@ function handleIncompleteCheckpoint({
   }
 
   return {
-    action: "remediated",
-    archived: incompleteRids.length,
+    action: toRetry.length ? "remediated" : skipped.length ? "deduped" : "none",
+    archived: toRetry.length,
     retried: toRetry,
-    retry_status: retryResult?.status ?? null,
+    skipped_retry: skipped,
+    retry_spawn: retryResult,
     validity,
   };
+}
+
+function writeArmEndSweepReport({ measureRoot, arm, batchId, nValid, blankRids, retriedRids }) {
+  const armKey = arm === "control" ? "baseline" : String(arm).toLowerCase();
+  const doc = {
+    schema: "gb1977-step11-arm-end-sweep-v1",
+    at: new Date().toISOString(),
+    arm: armKey,
+    batch_id: batchId,
+    denominator: parseRidSpec(RID_SPEC).length,
+    n_valid: nValid,
+    blank_rids: blankRids,
+    end_sweep_retried_rids: retriedRids,
+  };
+  const p = path.join(
+    step11Dir(measureRoot),
+    `arm-end-sweep-${armKey}-${batchId}.json`,
+  );
+  fs.mkdirSync(path.dirname(p), { recursive: true });
+  fs.writeFileSync(p, `${JSON.stringify(doc, null, 2)}\n`);
+  return doc;
+}
+
+function runArmEndSweep({
+  measureRoot,
+  harnessRoot,
+  arm,
+  batchId,
+  csvPath,
+  harnessPin,
+}) {
+  const pin = harnessPin || process.env.PHASE2_HARNESS_PIN || process.env.GATE_HARNESS_PIN;
+  const ledgerPath = retryLedgerPath(measureRoot);
+  const retried = loadRetryLedger(ledgerPath);
+  const archivePath = supersedeArchivePath(measureRoot, batchId);
+  const screenRids = parseRidSpec(RID_SPEC);
+  const rows = parseCsv(fs.readFileSync(csvPath, "utf8"));
+  const per = latestRowPerRid(rows);
+  const incomplete = [];
+  let nValid = 0;
+  for (const rid of screenRids) {
+    const row = per.get(rid);
+    if (row && rowMeasurementOk(row)) nValid += 1;
+    else incomplete.push(rid);
+  }
+  const toRetry = incomplete.filter((rid) => !retried.has(endSweepKey(batchId, rid)));
+  for (const rid of toRetry) {
+    archiveSupersededRows({
+      csvPath,
+      rids: [rid],
+      archivePath,
+      reason: "end_of_arm_sweep_supersede",
+    });
+    const row = per.get(rid);
+    if (!fs.existsSync(defectPath(measureRoot, batchId, rid))) {
+      writeMeasurementDefect({
+        measureRoot,
+        batchId,
+        arm,
+        rid,
+        row,
+        errorText: row?.outcome || "end_sweep_incomplete",
+        supersededArchive: archivePath,
+        harnessPin: pin,
+      });
+    }
+    markRetryLedger(ledgerPath, [{
+      key: endSweepKey(batchId, rid),
+      at: new Date().toISOString(),
+      batch_id: batchId,
+      rid,
+      status: "end_sweep_queued",
+    }]);
+  }
+  if (toRetry.length) {
+    recordInProcessRids({
+      measureRoot,
+      arm,
+      batchId,
+      rids: toRetry,
+      reason: "end_of_arm_sweep",
+    });
+    spawnHealthAutoRetry({
+      harnessRoot: harnessRoot || process.env.PHASE2_HARNESS_WORKTREE,
+      measureRoot,
+      batchId,
+      arm,
+      rids: toRetry,
+      harnessPin: pin,
+    });
+  }
+  const rowsAfter = fs.existsSync(csvPath)
+    ? parseCsv(fs.readFileSync(csvPath, "utf8"))
+    : rows;
+  const perAfter = latestRowPerRid(rowsAfter);
+  nValid = 0;
+  const blankRids = [];
+  for (const rid of screenRids) {
+    const row = perAfter.get(rid);
+    if (row && rowMeasurementOk(row)) nValid += 1;
+    else blankRids.push(row ? { rid, outcome: row.outcome } : { rid, missing: true });
+  }
+  updateArmValidityReport({ measureRoot, arm, batchId, csvPath, threshold: 150 });
+  return writeArmEndSweepReport({
+    measureRoot,
+    arm,
+    batchId,
+    nValid,
+    blankRids,
+    retriedRids: toRetry,
+  });
 }
 
 function cliMain() {
@@ -423,9 +607,29 @@ function cliMain() {
   const pin = get("pin") || process.env.PHASE2_HARNESS_PIN || process.env.GATE_HARNESS_PIN;
   const errorText = get("error") || get("error-text");
   const measureRoot = path.resolve(get("measure-root") || measureRootFromCsv(csvPath));
-  if (!batchId || !csvPath || !rids.length) {
-    console.error("usage: --batch-id= --csv= --rids=26,27,29 [--arm=control] [--error=text]");
+  const retryOnly = process.argv.includes("--retry-only");
+  if (!batchId || !csvPath || (!retryOnly && !rids.length)) {
+    console.error(
+      "usage: --batch-id= --csv= --rids=26,27,29 [--arm=control] [--error=text] | --retry-only",
+    );
     process.exit(2);
+  }
+  if (retryOnly && !rids.length) {
+    console.error("--retry-only requires --rids=");
+    process.exit(2);
+  }
+  if (retryOnly) {
+    const harnessRoot = process.env.PHASE2_HARNESS_WORKTREE || path.dirname(csvPath);
+    const r = spawnHealthAutoRetry({
+      harnessRoot,
+      measureRoot,
+      batchId,
+      arm,
+      rids,
+      harnessPin: pin,
+    });
+    updateArmValidityReport({ measureRoot, arm, batchId, csvPath, threshold: null });
+    process.exit(r.status || 0);
   }
   const archivePath = supersedeArchivePath(measureRoot, batchId);
   const rows = parseCsv(fs.readFileSync(csvPath, "utf8"));
@@ -475,12 +679,18 @@ if (require.main === module) {
 
 module.exports = {
   INCOMPLETE_RATE_PAUSE,
+  healthAutoRetryKey,
+  endSweepKey,
+  planHealthAutoRetries,
   countValidInPrefix,
   archiveSupersededRows,
   writeMeasurementDefect,
   updateArmValidityReport,
   handleIncompleteCheckpoint,
   spawnHealthAutoRetry,
+  spawnHealthAutoRetryDetached,
+  runArmEndSweep,
+  writeArmEndSweepReport,
   recordInProcessRids,
   loadInProcessRidsByArm,
   inProcessRidLedgerPath,

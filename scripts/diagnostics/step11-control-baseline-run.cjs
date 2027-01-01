@@ -109,6 +109,16 @@ function main() {
     );
   }
 
+  const { runArmEndSweep } = require("./step11-incomplete-health.cjs");
+  runArmEndSweep({
+    measureRoot: MEASURE_ROOT,
+    harnessRoot: HARNESS_ROOT,
+    arm: "control",
+    batchId,
+    csvPath,
+    harnessPin: process.env.PHASE2_HARNESS_PIN || process.env.GATE_HARNESS_PIN,
+  });
+
   const meta = {
     role: "prereg_control_baseline",
     batch_id: batchId,
