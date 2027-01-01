@@ -189,17 +189,32 @@
     },
     "orchestration_overlay": {
       "schema": "gb1977-step11-orchestration-overlay-v1",
-      "integrity_note": "Harness worktree HEAD stays 6eb7b18; only stage-gates.cjs and gate-harness-pin.cjs are copied from the repo. diagnostics-batch.cjs, tests/sim/*, run-paced-bot.cjs, gutterbones-sim-step11.js remain byte-identical to the PIN commit.",
-      "orchestration_overlay_id": "40a495fbd1203dba",
-      "source_commit": "5f02e4f0b4256a65fbc27c6ba6008cee6fd6254a",
+      "integrity_note": "Harness worktree HEAD stays 6eb7b18; only stage-gates.cjs and gate-harness-pin.cjs are copied from the repo. diagnostics-batch.cjs, tests/sim/*, run-paced-bot.cjs, gutterbones-sim-step11.js remain byte-identical to the PIN commit (verified sha256 on harness worktree 2027-01-01T07:05Z).",
+      "orchestration_overlay_id": "7e3931786b29bac6",
+      "source_commit": "8a4528534954b3abfcaf43c83d695475f76d7a11",
       "file_sha256": {
         "stage-gates.cjs": "16cb938e26e29a5084bae69c6944098319854c6264387a7e41b08e4ff0eabd89",
-        "gate-harness-pin.cjs": "2dbca78e85912fe78c8c0c8041da446e3d518718c1be5e47a60e356bb4611d9e"
+        "gate-harness-pin.cjs": "005761ff414ea4f13fec27196fa95e4eb81ff888e7ce87f381a10afd71ae2e97"
       },
       "checkpoint_field": "orchestration_overlay_id",
       "in_process_rid_ledger": "diagnostics/tracking/step11/in-process-rid-measurements.jsonl",
       "arm_report_field": "rids_measured_in_process",
-      "end_of_arm_sweep_artifact": "diagnostics/tracking/step11/arm-end-sweep-<arm>-<batch_id>.json"
+      "end_of_arm_sweep_artifact": "diagnostics/tracking/step11/arm-end-sweep-<arm>-<batch_id>.json",
+      "attribution_artifact": "diagnostics/tracking/step11/orchestration-overlay-phase2-attribution.json",
+      "gate_orchestration_pin_allowlist": {
+        "modified_allow": [
+          "scripts/diagnostics/stage-gates.cjs",
+          "scripts/diagnostics/gate-harness-pin.cjs"
+        ],
+        "untracked_allow_when_GATE_ORCHESTRATION_STAGE_GATES_1": [
+          "diagnostics/tracking/runs/** (always)",
+          "diagnostics/tracking/step11/** (widened 8a45285; was step11-checkpoint-*.json only)"
+        ]
+      },
+      "superseded_overlay_ids": [
+        "892b9469146b5919",
+        "40a495fbd1203dba"
+      ]
     }
   },
   "phase2_authoritative_baseline_batch_id": "STEP11-CONTROL-BASELINE-2026-12-31T2143",
