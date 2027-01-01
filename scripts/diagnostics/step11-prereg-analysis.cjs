@@ -323,3 +323,20 @@ function main() {
 }
 
 if (require.main === module) main();
+
+module.exports = {
+  wilsonInterval,
+  survivalCurve,
+  conditionalClearRates,
+  pairedDeltaS,
+  dMetric,
+  dCompare,
+  vetoesScreen,
+  adoptionScreenGates,
+  mcnemarWins,
+  validStart,
+  clearsThrough,
+  V1_TARGETS,
+  S_LO,
+  S_HI,
+};
