@@ -67,8 +67,12 @@ function main() {
       encoding: "utf8",
       maxBuffer: 32 * 1024 * 1024,
     });
-    const spotCsv = path.join(MEASURE_ROOT, "diagnostics/tracking/runs", `${spotBatch}.csv`);
-    if (r.status !== 0 || !fs.existsSync(spotCsv)) {
+    const spotCsvCandidates = [
+      path.join(MEASURE_ROOT, "diagnostics/tracking/runs", `${spotBatch}.csv`),
+      path.join(HARNESS_ROOT, "diagnostics/tracking/runs", `${spotBatch}.csv`),
+    ];
+    const spotCsv = spotCsvCandidates.find((p) => fs.existsSync(p));
+    if (r.status !== 0 || !spotCsv) {
       failures.push({ rid, issue: "spot_run_failed", status: r.status });
       continue;
     }

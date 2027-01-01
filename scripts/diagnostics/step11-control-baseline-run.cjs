@@ -74,8 +74,16 @@ function main() {
   if (r.status !== 0) process.exit(r.status || 1);
 
   const csvPath = path.join(RUNS, `${batchId}.csv`);
+  const harnessCsv = path.join(HARNESS_ROOT, "diagnostics/tracking/runs", `${batchId}.csv`);
+  if (!fs.existsSync(csvPath) && fs.existsSync(harnessCsv)) {
+    fs.mkdirSync(RUNS, { recursive: true });
+    const { spawnSync: cpSync } = require("node:child_process");
+    cpSync("bash", ["-lc", `rsync -a "${HARNESS_ROOT}/diagnostics/tracking/runs/${batchId}"* "${RUNS}/"`], {
+      stdio: "inherit",
+    });
+  }
   if (!fs.existsSync(csvPath)) {
-    console.error("missing csv", csvPath);
+    console.error("missing csv", csvPath, harnessCsv);
     process.exit(1);
   }
 
