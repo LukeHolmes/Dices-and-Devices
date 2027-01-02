@@ -31382,5 +31382,179 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
     /* GOLD-19 end */
 
 </script>
+<style id="gv52-phone-play">
+/* GV-52 phone-play */
+@media (max-width: 767px) and (orientation: portrait) {
+ /* N-02: shrink the empty felt tray, lower the table to reveal more alley, and enlarge the scoring strip */
+ #root-gutterbones#root-gutterbones[data-phase="PLAY"][data-look-and-feel="1"] [data-layout-key="play-alley"] .play-dice-lane { translate: 0 clamp(0px, calc((100dvh - 640px) * .18), 40px); }
+ #root-gutterbones#root-gutterbones[data-phase="PLAY"][data-look-and-feel="1"] [data-layout-key="play-alley"] .play-dice-lane::before { top: calc(50% + 42px); bottom: auto; height: 88px; }
+ #root-gutterbones#root-gutterbones[data-phase="PLAY"][data-look-and-feel="1"] [data-layout-key="play-alley"]:has([data-layout-key="play-pill-tray-row"]) .play-dice-lane::before { height: 76px; }
+ #root-gutterbones#root-gutterbones[data-phase="PLAY"] .mobile-score-sheet--collapsed:has(.mobile-payout-chip) { min-height: clamp(128px, 21dvh, 180px); box-sizing: border-box; display: flex; flex-direction: column; justify-content: center; }
+ #root-gutterbones#root-gutterbones[data-phase="PLAY"] .mobile-score-sheet--collapsed:has(.mobile-payout-chip) .mobile-score-sheet-collapsed-inner { width: calc(100% - 32px) !important; max-width: none !important; align-self: center; box-sizing: border-box; }
+ #root-gutterbones#root-gutterbones[data-phase="PLAY"] .mobile-score-sheet--collapsed .mobile-score-chip-row { display: flex; gap: 8px; padding: 8px 4px; }
+ #root-gutterbones#root-gutterbones[data-phase="PLAY"] .mobile-score-sheet--collapsed .mobile-payout-chip { flex: 1 1 0; min-width: 0; max-width: none; min-height: clamp(48px, 9dvh, 78px) !important; box-sizing: border-box; }
+ #root-gutterbones#root-gutterbones[data-phase="PLAY"] .mobile-score-sheet--collapsed .mobile-payout-chip span { font-size: 15px !important; }
+ #root-gutterbones#root-gutterbones[data-phase="PLAY"] .mobile-score-sheet--collapsed .mobile-score-best-line { font-size: 14px !important; }
+
+ /* N-04: let the score explanation grow and scroll */
+ #root-gutterbones#root-gutterbones[data-phase="PLAY"]:has([data-layout-key="score-breakdown-overlay"] .score-explanation-panel) [data-layout-key="score-breakdown-overlay"] { top: max(4.25rem, env(safe-area-inset-top, 0px)) !important; bottom: auto !important; height: auto !important; max-height: calc(100dvh - 4.25rem - 5.5rem) !important; overflow: visible !important; }
+ #root-gutterbones#root-gutterbones[data-phase="PLAY"] [data-layout-key="score-breakdown-overlay"] .score-explanation-panel { height: auto !important; max-height: calc(100dvh - 4.25rem - 5.5rem) !important; overflow-x: hidden !important; overflow-y: auto !important; scrollbar-width: thin; padding: 10px 14px !important; box-sizing: border-box; overscroll-behavior: contain; }
+ #root-gutterbones#root-gutterbones[data-phase="PLAY"] [data-layout-key="score-breakdown-overlay"] .score-explanation-panel > div.grid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 4px !important; margin-bottom: 6px !important; }
+ #root-gutterbones#root-gutterbones[data-phase="PLAY"] [data-layout-key="score-breakdown-overlay"] .score-explanation-panel > div.grid > div { padding: 4px 2px !important; text-align: center; }
+ #root-gutterbones#root-gutterbones[data-phase="PLAY"] [data-layout-key="score-breakdown-overlay"] .score-explanation-panel > div.space-y-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 0; }
+ #root-gutterbones#root-gutterbones[data-phase="PLAY"] [data-layout-key="score-breakdown-overlay"] .score-explanation-panel > div.space-y-2 > div { margin: 0 !important; padding: 4px 6px !important; font-size: 12px !important; line-height: 1.2; }
+ #root-gutterbones#root-gutterbones[data-phase="PLAY"] [data-layout-key="score-breakdown-overlay"] .score-explanation-panel > div.flex.items-start { margin-bottom: 6px !important; }
+ #root-gutterbones#root-gutterbones[data-phase="PLAY"] [data-layout-key="score-breakdown-overlay"] .score-explanation-panel > div.flex.items-start > div.min-w-0 > div:first-child { letter-spacing: .12em !important; }
+
+ #root-gutterbones#root-gutterbones[data-phase="PLAY"][data-score-overlay-open="1"] [data-layout-key="play-alley"] > div.inset-x-4.pointer-events-none,
+ #root-gutterbones#root-gutterbones[data-phase="PLAY"]:has(.stamp-overlay, .synergy-chain-banner, .fly-score, [data-layout-key="score-breakdown-overlay"], [data-layout-key="score-resolution-overlay"], [data-layout-key="gold-g2-receipt"]) [data-layout-key="play-alley"] > div.inset-x-4.pointer-events-none { visibility: hidden !important; }
+
+ /* N-05: keep chain effects above the dice; floating score and coin sit below the table */
+ #root-gutterbones#root-gutterbones[data-phase="PLAY"] .stamp-overlay { top: 38% !important; font-size: 1.65rem !important; padding: .2rem .65rem !important; white-space: nowrap; }
+ #root-gutterbones#root-gutterbones[data-phase="PLAY"] .synergy-chain-banner { top: 28% !important; left: 12px !important; right: 12px !important; margin-inline: auto !important; width: fit-content; max-width: calc(100% - 24px); box-sizing: border-box; text-align: center; font-size: 12px !important; letter-spacing: .1em !important; padding: .3rem .8rem !important; transform: none; }
+ #root-gutterbones#root-gutterbones[data-phase="PLAY"] .fly-score { left: calc(50% - 36px) !important; top: 84% !important; }
+ #root-gutterbones#root-gutterbones[data-phase="PLAY"] .fly-score:not(.text-\[\#ff007f\])::before { margin-left: .65rem; }
+}
+
+/* N-02: keep the whole Gold score strip, including its best-hand line, visible within its existing bounds */
+@media (max-width: 767px) and (min-height: 451px) and (orientation: portrait) {
+ #root-gutterbones#root-gutterbones#root-gutterbones#root-gutterbones[data-phase="PLAY"][data-gb-layout-fixes="1"] [data-layout-key="play-mobile-score-sheet"].mobile-score-sheet--collapsed:has(.mobile-payout-chip) { left: 6px !important; right: auto !important; width: calc(100vw - 12px) !important; max-width: calc(100vw - 12px) !important; padding-top: 5px !important; padding-bottom: 2px !important; justify-content: safe center !important; }
+ #root-gutterbones#root-gutterbones#root-gutterbones#root-gutterbones[data-phase="PLAY"][data-gb-layout-fixes="1"] [data-layout-key="play-mobile-score-sheet"].mobile-score-sheet--collapsed:has(.mobile-payout-chip) .mobile-score-sheet-collapsed-inner { width: calc(100% - 28px) !important; flex: 0 0 auto !important; margin: 0 !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+ #root-gutterbones#root-gutterbones#root-gutterbones#root-gutterbones[data-phase="PLAY"][data-gb-layout-fixes="1"] [data-layout-key="play-mobile-score-sheet"].mobile-score-sheet--collapsed:has(.mobile-payout-chip) .mobile-score-best-line { font-size: 12px !important; line-height: 16px !important; margin: 0 !important; }
+ #root-gutterbones#root-gutterbones#root-gutterbones#root-gutterbones[data-phase="PLAY"][data-gb-layout-fixes="1"] [data-layout-key="play-mobile-score-sheet"].mobile-score-sheet--collapsed:has(.mobile-payout-chip) .mobile-score-chip-row { padding: 3px 4px !important; margin: 0 !important; }
+ #root-gutterbones#root-gutterbones#root-gutterbones#root-gutterbones[data-phase="PLAY"][data-gb-layout-fixes="1"] [data-layout-key="play-mobile-score-sheet"].mobile-score-sheet--collapsed:has(.mobile-payout-chip) .mobile-payout-chip { min-height: 58px !important; height: 58px !important; padding: 1px 2px !important; justify-content: center !important; }
+ #root-gutterbones#root-gutterbones#root-gutterbones#root-gutterbones[data-phase="PLAY"][data-gb-layout-fixes="1"] [data-layout-key="play-mobile-score-sheet"].mobile-score-sheet--collapsed:has(.mobile-payout-chip) .mobile-payout-chip span { line-height: 1.1 !important; }
+ #root-gutterbones#root-gutterbones#root-gutterbones#root-gutterbones[data-phase="PLAY"][data-gb-layout-fixes="1"] [data-layout-key="play-mobile-score-sheet"].mobile-score-sheet--collapsed:has(.mobile-payout-chip) .mobile-score-sheet-open { min-height: 36px !important; padding-top: 2px !important; padding-bottom: 2px !important; margin: 0 !important; }
+}
+
+/* N-05: Gold discovery banner keeps its own centering transform on main; override it on phones */
+@media (max-width: 767px) and (orientation: portrait) {
+ #root-gutterbones#root-gutterbones#root-gutterbones#root-gutterbones[data-phase="PLAY"] .synergy-chain-banner.gb-g4-discovery {
+   top: 28% !important; left: 12px !important; right: 12px !important;
+   width: fit-content !important; max-width: calc(100% - 24px) !important;
+   margin-inline: auto !important; transform: none !important;
+   font-size: 12px !important; white-space: normal !important; overflow: visible !important;
+   padding: 5px 10px !important; box-sizing: border-box !important;
+ }
+}
+
+/* N-08: fit the Job label and all HUD segments on one line at 360 px; drop the round icon first */
+@media (max-width: 375px) and (orientation: portrait) {
+ #root-gutterbones#root-gutterbones#root-gutterbones#root-gutterbones[data-phase="PLAY"] .play-status-bar.gb-g5-progress { gap: 4px !important; column-gap: 4px !important; padding-left: 8px !important; padding-right: 8px !important; justify-content: space-between !important; }
+ #root-gutterbones#root-gutterbones#root-gutterbones#root-gutterbones[data-phase="PLAY"] .play-status-bar.gb-g5-progress > .play-status-segment { padding-left: 0 !important; padding-right: 0 !important; gap: 3px !important; flex: 0 0 auto !important; }
+ #root-gutterbones#root-gutterbones#root-gutterbones#root-gutterbones[data-phase="PLAY"] .play-status-bar.gb-g5-progress .play-status-segment--round { font-size: 11px !important; line-height: 1.25 !important; letter-spacing: 0 !important; white-space: nowrap !important; }
+ #root-gutterbones#root-gutterbones#root-gutterbones#root-gutterbones[data-phase="PLAY"] .play-status-bar.gb-g5-progress .play-status-segment--round > img { display: none !important; }
+ #root-gutterbones#root-gutterbones#root-gutterbones#root-gutterbones[data-phase="PLAY"] .play-status-bar.gb-g5-progress > .play-status-segment--quota { flex: 1 1 0 !important; min-width: 0 !important; }
+ #root-gutterbones#root-gutterbones#root-gutterbones#root-gutterbones[data-phase="PLAY"] .play-status-bar.gb-g5-progress .play-status-quota-track { width: 12px !important; min-width: 10px !important; max-width: 40px !important; flex: 1 1 12px !important; }
+ #root-gutterbones#root-gutterbones#root-gutterbones#root-gutterbones[data-phase="PLAY"] .play-status-bar.gb-g5-progress .play-status-quota-nums { flex: 0 0 auto !important; white-space: nowrap !important; font-size: 10px !important; letter-spacing: 0 !important; }
+ #root-gutterbones#root-gutterbones#root-gutterbones#root-gutterbones[data-phase="PLAY"] .play-status-bar.gb-g5-progress > .play-status-segment--cash { font-size: 14px !important; white-space: nowrap !important; width: auto !important; min-width: max-content !important; max-width: none !important; flex: 0 0 auto !important; padding: 1px 4px !important; box-sizing: border-box !important; }
+ #root-gutterbones#root-gutterbones#root-gutterbones#root-gutterbones[data-phase="PLAY"] .play-status-bar.gb-g5-progress > .play-status-segment--cash * { font-size: 14px !important; }
+ #root-gutterbones#root-gutterbones#root-gutterbones#root-gutterbones[data-phase="PLAY"] .play-status-bar.gb-g5-progress .play-status-quota-track { max-width: 30px !important; }
+ #root-gutterbones#root-gutterbones#root-gutterbones#root-gutterbones[data-phase="PLAY"] .play-status-bar.gb-g5-progress > .play-status-segment--debt { min-width: max-content !important; width: auto !important; box-sizing: border-box !important; }
+ #root-gutterbones#root-gutterbones#root-gutterbones#root-gutterbones[data-phase="PLAY"] .play-status-bar.gb-g5-progress .play-status-quota-track { max-width: 22px !important; height: 26px !important; align-self: center !important; }
+ #root-gutterbones#root-gutterbones#root-gutterbones#root-gutterbones[data-phase="PLAY"] .play-status-bar.gb-g5-progress > .play-status-segment--pill { min-width: max-content !important; width: auto !important; }
+ #root-gutterbones#root-gutterbones#root-gutterbones#root-gutterbones[data-phase="PLAY"] .play-status-bar.gb-g5-progress .play-status-segment--debt { font-size: 10px !important; white-space: nowrap !important; }
+}
+
+/* N-03: landscape controls ported from goldLayoutFixes into the default layout */
+/* #9 short landscape: separate dice and control rows */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 768px) and (max-width: 1023.98px) {
+  #root-gutterbones#root-gutterbones [data-layout-key="play-alley"] {
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) 120px !important;
+    grid-template-rows: 44px minmax(0, 1fr) 60px !important;
+    align-content: stretch !important;
+    align-items: center !important;
+    gap: 2px 8px !important;
+    padding: 4px 14px 6px !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
+  #root-gutterbones#root-gutterbones [data-layout-key="play-rolls-pips"] {
+    position: relative !important; inset: auto !important;
+    grid-column: 1 / -1 !important; grid-row: 1 !important;
+    transform: scale(.72) !important; transform-origin: center !important;
+    margin: 0 auto !important;
+    width: min(100%, 320px) !important; height: 56px !important;
+  }
+  #root-gutterbones#root-gutterbones [data-layout-key="play-dice-lane"] {
+    position: relative !important; inset: auto !important;
+    grid-column: 1 / -1 !important; grid-row: 2 !important;
+    transform: none !important; margin: 0 !important;
+    width: 100% !important; height: auto !important; min-height: 0 !important;
+    align-self: center !important; justify-content: center !important;
+    padding: 0 !important;
+  }
+  #root-gutterbones#root-gutterbones [data-layout-key="play-alley-controls"] {
+    display: flex !important; flex-direction: row !important;
+    justify-content: center !important; align-items: center !important;
+    position: relative !important; inset: auto !important;
+    grid-column: 1 !important; grid-row: 3 !important;
+    transform: none !important;
+    width: 100% !important; height: 56px !important; min-height: 0 !important;
+    padding: 0 !important; margin: 0 !important; gap: 8px !important;
+    z-index: 40 !important;
+  }
+  #root-gutterbones#root-gutterbones [data-layout-key="play-roll-btn"] {
+    position: relative !important; inset: auto !important;
+    transform: none !important;
+    flex: 1 1 auto !important;
+    width: 100% !important; min-width: 0 !important; max-width: 100% !important;
+    height: 54px !important; min-height: 0 !important;
+    margin: 0 !important; padding: 2px 8px !important;
+  }
+  #root-gutterbones#root-gutterbones [data-layout-key="play-pill-tray-row"] {
+    position: relative !important; inset: auto !important;
+    grid-column: 2 !important; grid-row: 3 !important;
+    transform: none !important; width: 120px !important; height: 48px !important;
+    min-height: 0 !important;
+    margin: 0 !important; padding: 0 !important;
+    z-index: 40 !important;
+  }
+  #root-gutterbones#root-gutterbones [data-layout-key="play-pill-tray-row"] .pill-attach-tray {
+    width: 116px !important; min-width: 0 !important; max-width: 100% !important;
+  }
+  #root-gutterbones#root-gutterbones [data-layout-key="hardware-rail"] {
+    position: absolute !important; top: 0 !important; left: 0 !important;
+    height: 4px !important;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 768px) and (max-width: 1023.98px) {
+  #root-gutterbones#root-gutterbones [data-layout-key="play-phase-grid"] {
+    grid-template-columns: minmax(0, 1fr) 280px !important;
+  }
+}
+
+/* #9 landscape artwork and pill tray separation */
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 768px) and (max-width: 1023.98px) {
+  #root-gutterbones#root-gutterbones [data-layout-key="play-alley"]:has([data-layout-key="play-rolls-pips"]) > div.top-5.font-marker {
+    position: absolute !important;
+    left: 24px !important; right: auto !important; top: 4px !important;
+    width: 44% !important; height: 44px !important;
+    font-size: 23px !important; line-height: 44px !important;
+    letter-spacing: .06em !important; white-space: nowrap !important;
+    text-align: center !important; z-index: 11 !important;
+    pointer-events: none !important;
+  }
+  #root-gutterbones#root-gutterbones [data-layout-key="play-alley"] [data-layout-key="play-rolls-pips"] {
+    margin: 0 0 0 auto !important;
+    width: min(68%, 320px) !important;
+    transform-origin: right center !important;
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 768px) and (max-width: 1023.98px) {
+  #root-gutterbones#root-gutterbones [data-layout-key="play-alley"] [data-layout-key="play-pill-tray-row"] {
+    background: #07141b !important;
+    background-clip: content-box !important;
+    border-radius: 999px !important;
+    padding: 2px !important;
+    box-sizing: border-box !important;
+  }
+  #root-gutterbones#root-gutterbones [data-layout-key="play-alley"] [data-layout-key="play-pill-tray-row"] .pill-attach-tray {
+    background-color: #07141b !important;
+    background-image: none !important;
+  }
+}
+</style>
 </body>
 </html>
