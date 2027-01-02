@@ -39,12 +39,13 @@ Each arm runs **150** complete matched observations on the **same** Phase 2B scr
 - Latest row per rid + `rowMeasurementOk` (unchanged).  
 - Phase 2A Arm B paired comparisons: **rid 29 excluded both sides** (protocol deviation preserved in source CSV).
 
-## Incomplete runs
+## Incomplete runs (Luke 2027-01-01 22:54 BRT — D-2B-009)
 
-- **Denominator:** fixed **150** screen run ids.  
-- **Efficacy n:** `n_valid` measurement-complete terminals only.  
-- Blank / duplicate / invalid rows: listed in `blank_rids`, **not** imputed into survival or W.  
-- Rationale: consistent with GB1977-AF-Prereg-v1 and Phase 2A sealed analysis; preserves original evidence.
+- **Denominator:** fixed **150** screen run ids per arm; require **150 valid matched observations** per configuration.  
+- **Retry:** exactly **one** documented identical-configuration retry is permitted when an infrastructure failure caused the incomplete run.  
+- **Still incomplete:** blocks unsealing; requires investigation, repair, re-lock, and a **full rerun of the affected stage**.  
+- **Forbidden:** substitutions, imputation, or swapping run ids/seeds.  
+- Efficacy metrics use measurement-complete terminals only; original CSV rows remain intact.
 
 ## Survival bands, vetoes, D, paired metrics
 
