@@ -1,4 +1,14 @@
 "use strict";
+// GOLD-22: Gold switches are ON by default now. These tests were written against the old Gold-off default,
+// so any default-on switch the test does not name is set explicitly to 0 (Gold off, as before).
+const GB22_DEFAULT_ON = ["oneMoreRun", "goldDebrief", "goldGuidance", "goldReceipt", "goldShopMatch", "goldDiscovery", "goldProgress", "goldFlavour", "goldLayoutFixes", "goldAmbient", "night"];
+function gb22GoldOff(q) {
+  q = q || "";
+  const have = new URLSearchParams(q.startsWith("?") ? q.slice(1) : q);
+  const add = GB22_DEFAULT_ON.filter(n => !have.has(n)).map(n => n + "=0");
+  if (!add.length) return q;
+  return q + (q === "" ? "?" : (q === "?" ? "" : "&")) + add.join("&");
+}
 /** GB1977 G2 — guidance and payout receipts. Synthetic fixtures only; no seeds or run IDs. */
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
@@ -47,19 +57,24 @@ const sleep = (p, ms) => p.waitForTimeout(ms);
 const isMobile = (v) => v.width < 768 || v.height < 500;
 const clean = (s) => (s || "").replace(/\s+/g, " ").trim();
 
-test("switches: independent, off by default, local and Vercel branch previews only", () => {
+test("switches: independent, on by default on every host, each with its own =0 override (GOLD-22)", () => {
+  // GOLD-22 (Luke, 2 Jan 2027, "All Gold features"): goldGuidance and goldReceipt are ON by default on every
+  // host, production included. Updated from the old "off by default, review hosts only" expectation.
   const g = pure();
   const on = (hostname, search, name) => g.gbG2Switch({ location: { hostname, search } }, name);
-  for (const h of ["localhost", "127.0.0.1", "::1", "", "auditrelease-git-gb1-g2-guidance-team.vercel.app"]) {
+  for (const h of ["localhost", "127.0.0.1", "::1", "", "auditrelease-git-gb1-g2-guidance-team.vercel.app", "coldforge.tech", "auditrelease.vercel.app", "auditrelease-abc123.vercel.app", "x-git-y.vercel.app.example.com", "example.com"]) {
     assert.equal(on(h, "?goldGuidance=1", "goldGuidance"), true, h);
     assert.equal(on(h, "?goldReceipt=1", "goldReceipt"), true, h);
-    assert.equal(on(h, "?goldGuidance=1", "goldReceipt"), false, h);
-    assert.equal(on(h, "", "goldGuidance"), false, h);
-    assert.equal(on(h, "?goldGuidance=true", "goldGuidance"), false, h);
-  }
-  for (const h of ["coldforge.tech", "auditrelease.vercel.app", "auditrelease-abc123.vercel.app", "x-git-y.vercel.app.example.com", "example.com"]) {
-    assert.equal(on(h, "?goldGuidance=1&goldReceipt=1", "goldGuidance"), false, h);
-    assert.equal(on(h, "?goldGuidance=1&goldReceipt=1", "goldReceipt"), false, h);
+    assert.equal(on(h, "?goldGuidance=1", "goldReceipt"), true, h);
+    assert.equal(on(h, "", "goldGuidance"), true, h);
+    assert.equal(on(h, "", "goldReceipt"), true, h);
+    assert.equal(on(h, "?goldGuidance=true", "goldGuidance"), true, h);
+    assert.equal(on(h, "?goldGuidance=0", "goldGuidance"), false, h);
+    assert.equal(on(h, "?goldGuidance=0", "goldReceipt"), true, h);
+    assert.equal(on(h, "?goldReceipt=0", "goldReceipt"), false, h);
+    assert.equal(on(h, "?goldReceipt=0", "goldGuidance"), true, h);
+    assert.equal(on(h, "?goldGuidance=1&goldReceipt=1", "goldGuidance"), true, h);
+    assert.equal(on(h, "?goldGuidance=1&goldReceipt=1", "goldReceipt"), true, h);
   }
   assert.equal(g.gbG2Switch(null, "goldGuidance"), false);
 });
@@ -126,7 +141,7 @@ async function open(id, opts = {}) {
       await route.fulfill({ response });
     });
   }
-  await page.goto(origin + "/index.html?layoutAudit=1" + (opts.query ? "&" + opts.query : ""), { waitUntil: "domcontentloaded", timeout: 90000 });
+  await page.goto(origin + (opts.gb22Defaults ? "/index.html?layoutAudit=1" + (opts.query ? "&" + opts.query : "") : gb22GoldOff("/index.html?layoutAudit=1" + (opts.query ? "&" + opts.query : ""))), { waitUntil: "domcontentloaded", timeout: 90000 });
   await page.waitForFunction(() => window.__GB_LAYOUT_AUDIT__, null, { timeout: 90000 });
   await page.evaluate(() => window.__GB_LAYOUT_AUDIT__.resumeSavedRun());
   await sleep(page, 1500);
@@ -250,11 +265,19 @@ test("last play and independent switches", async () => {
   });
 });
 
-test("hosted preview honours switches; production host ignores them", async () => {
+test("hosted preview and production host both honour switches; =0 turns them off on production (GOLD-22)", async () => {
+  // GOLD-22: production now honours the Gold switches (default on, =0 off). Updated from "production host ignores them".
   await using("gb1-saved-mid-run", { host: "auditrelease-git-gb1-g2-team.vercel.app", query: ALL }, async (p) => {
     assert.equal(await p.locator('[data-layout-key="gold-guidance"]').count(), 1);
   });
   await using("gb1-saved-mid-run", { host: "auditrelease.vercel.app", query: ALL }, async (p) => {
+    assert.equal(await p.locator('[data-layout-key="gold-guidance"]').count(), 1);
+    assert.match(await p.locator(".matchbook-compact-head").innerText(), /HAND VALUE/i);
+  });
+  await using("gb1-saved-mid-run", { host: "auditrelease.vercel.app", gb22Defaults: true }, async (p) => {
+    assert.equal(await p.locator('[data-layout-key="gold-guidance"]').count(), 1, "production default on");
+  });
+  await using("gb1-saved-mid-run", { host: "auditrelease.vercel.app", query: "goldGuidance=0&goldReceipt=0" }, async (p) => {
     assert.equal(await p.locator('[data-layout-key="gold-guidance"]').count(), 0);
     assert.doesNotMatch(await p.locator(".matchbook-compact-head").innerText(), /HAND VALUE/i);
   });

@@ -1,4 +1,14 @@
 "use strict";
+// GOLD-22: Gold switches are ON by default now. These tests were written against the old Gold-off default,
+// so any default-on switch the test does not name is set explicitly to 0 (Gold off, as before).
+const GB22_DEFAULT_ON = ["oneMoreRun", "goldDebrief", "goldGuidance", "goldReceipt", "goldShopMatch", "goldDiscovery", "goldProgress", "goldFlavour", "goldLayoutFixes", "goldAmbient", "night"];
+function gb22GoldOff(q) {
+  q = q || "";
+  const have = new URLSearchParams(q.startsWith("?") ? q.slice(1) : q);
+  const add = GB22_DEFAULT_ON.filter(n => !have.has(n)).map(n => n + "=0");
+  if (!add.length) return q;
+  return q + (q === "" ? "?" : (q === "?" ? "" : "&")) + add.join("&");
+}
 // G5 test helpers. Disposable profiles; no seeds or run IDs.
 
 const { chromium } = require("playwright");
@@ -36,7 +46,7 @@ async function env(){
     for(const [k,v] of Object.entries(st))localStorage.setItem(k,JSON.stringify(v));
    }
   },{st});
-  await p.goto(base+"/index.html"+(o.rawQuery!==undefined?o.rawQuery:("?layoutAudit=1"+(o.query?"&"+o.query:""))),{waitUntil:"domcontentloaded",timeout:90000});
+  await p.goto(base+"/index.html"+(o.rawQuery!==undefined?gb22GoldOff(o.rawQuery):gb22GoldOff("?layoutAudit=1"+(o.query?"&"+o.query:""))),{waitUntil:"domcontentloaded",timeout:90000});
   await p.waitForFunction(()=>window.__GB_LAYOUT_AUDIT__,null,{timeout:90000});
   if(o.start){await p.evaluate(()=>window.__GB_E2E__.startNewRun());}
   else if(o.resume!==false){await p.evaluate(()=>window.__GB_LAYOUT_AUDIT__.resumeSavedRun());}

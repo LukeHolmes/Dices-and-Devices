@@ -1,4 +1,14 @@
 "use strict";
+// GOLD-22: Gold switches are ON by default now. These tests were written against the old Gold-off default,
+// so any default-on switch the test does not name is set explicitly to 0 (Gold off, as before).
+const GB22_DEFAULT_ON = ["oneMoreRun", "goldDebrief", "goldGuidance", "goldReceipt", "goldShopMatch", "goldDiscovery", "goldProgress", "goldFlavour", "goldLayoutFixes", "goldAmbient", "night"];
+function gb22GoldOff(q) {
+  q = q || "";
+  const have = new URLSearchParams(q.startsWith("?") ? q.slice(1) : q);
+  const add = GB22_DEFAULT_ON.filter(n => !have.has(n)).map(n => n + "=0");
+  if (!add.length) return q;
+  return q + (q === "" ? "?" : (q === "?" ? "" : "&")) + add.join("&");
+}
 /**
  * GB1977 Gold reward extras: goldIdentity and goldCleanGetaway.
  * Uses P0 gb1 synthetic fixtures and disposable browser contexts. No seeds or run IDs.
@@ -119,7 +129,7 @@ async function withPage(opts, fn) {
       });
     }
     const query = opts.query ?? "goldDiscovery=1";
-    await p.goto(origin + (opts.base ? "/base.html" : "/index.html") + "?layoutAudit=1" + (query ? "&" + query : ""), { waitUntil: "domcontentloaded", timeout: 90000 });
+    await p.goto(origin + (opts.base ? "/base.html" : "/index.html") + gb22GoldOff("?layoutAudit=1" + (query ? "&" + query : "")), { waitUntil: "domcontentloaded", timeout: 90000 });
     await p.waitForFunction(() => window.__GB_LAYOUT_AUDIT__, null, { timeout: 90000 });
     if (opts.resume !== false) await resume(p);
     await fn(p);
@@ -214,10 +224,15 @@ test("switches default off, are independent and never enable on production", () 
   const none = { identity: false, clean: false };
   for (const host of ["localhost", "127.0.0.1", "::1", "", preview]) {
     assert.deepEqual(switchValues(winAt(host)), none);
-    assert.deepEqual(switchValues(winAt(host, "?goldIdentity=1&goldCleanGetaway=1")), none);
-    const disabled = winAt(host, "", { gbGoldIdentityEnabled: "1", gbGoldCleanGetawayEnabled: "1" });
+    // GOLD-22: goldDiscovery is ON by default now, so the extras no longer need goldDiscovery=1 as well.
+    // They still stay off until opted in themselves, and goldDiscovery=0 still disables both.
+    assert.deepEqual(switchValues(winAt(host, "?goldIdentity=1&goldCleanGetaway=1")), { identity: true, clean: true });
+    const stored = winAt(host, "", { gbGoldIdentityEnabled: "1", gbGoldCleanGetawayEnabled: "1" });
+    assert.deepEqual(switchValues(stored), { identity: true, clean: true });
+    const disabled = winAt(host, "?goldDiscovery=0", { gbGoldIdentityEnabled: "1", gbGoldCleanGetawayEnabled: "1" });
     assert.deepEqual(switchValues(disabled), none);
     assert.deepEqual(disabled.access, []);
+    assert.deepEqual(switchValues(winAt(host, "?goldDiscovery=0&goldIdentity=1&goldCleanGetaway=1")), none);
     assert.deepEqual(switchValues(winAt(host, "?goldDiscovery=1")), none);
     assert.deepEqual(switchValues(winAt(host, "?goldDiscovery=1&goldIdentity=1")), { identity: true, clean: false });
     assert.deepEqual(switchValues(winAt(host, "?goldDiscovery=1&goldCleanGetaway=1")), { identity: false, clean: true });
@@ -383,11 +398,10 @@ for (const c of cleanCases) {
     await withPage({ ...c, id: "gb1-win", keepRound: true, chain: false }, async (p) => {
       await score(p); await advanceTo(p, "VICTORY");
       if (c.production) {
-        assert.equal(await p.locator("[data-gb-gold-identity], [data-gb-clean-getaway], " + S("gold-cabinet-open")).count(), 0);
-        assert.deepEqual(await p.evaluate(() => window.__gbCosmeticAccess), []);
-        const d = await dump(p);
-        assert.equal(d[TEST_KEY], undefined);
-        assert.equal(d[COS_KEY], undefined);
+        // GOLD-22: goldDiscovery is ON by default on production now, so the FILE CABINET button and the discovery
+        // cosmetic store are expected there. The extras themselves stay review-host gated: no identity or badge.
+        assert.equal(await p.locator("[data-gb-gold-identity], [data-gb-clean-getaway]").count(), 0);
+        assert.ok(await p.locator(S("gold-cabinet-open")).count() >= 1, "goldDiscovery default on shows the cabinet on production");
         return;
       }
       const v = await view(p);

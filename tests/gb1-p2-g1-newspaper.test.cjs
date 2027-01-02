@@ -1,4 +1,14 @@
 "use strict";
+// GOLD-22: Gold switches are ON by default now. These tests were written against the old Gold-off default,
+// so any default-on switch the test does not name is set explicitly to 0 (Gold off, as before).
+const GB22_DEFAULT_ON = ["oneMoreRun", "goldDebrief", "goldGuidance", "goldReceipt", "goldShopMatch", "goldDiscovery", "goldProgress", "goldFlavour", "goldLayoutFixes", "goldAmbient", "night"];
+function gb22GoldOff(q) {
+  q = q || "";
+  const have = new URLSearchParams(q.startsWith("?") ? q.slice(1) : q);
+  const add = GB22_DEFAULT_ON.filter(n => !have.has(n)).map(n => n + "=0");
+  if (!add.length) return q;
+  return q + (q === "" ? "?" : (q === "?" ? "" : "&")) + add.join("&");
+}
 /**
  * GB1977 Phase 1 P1 — ONE MORE RUN (T-20261230-GB1-03).
  * New test file. Uses the P0 gb1 synthetic fixtures (copied from gb1/p0-baseline). No seeds or run IDs.
@@ -52,7 +62,7 @@ async function openFixture(page, id, { on = true, extraQuery = "" } = {}) {
     for (const [k, v] of Object.entries(st)) localStorage.setItem(k, JSON.stringify(v));
   }, fx.storage || {});
   const q = "?layoutAudit=1" + (on ? "&oneMoreRun=1" : "") + extraQuery;
-  await page.goto(baseUrl + "/index.html" + q, { waitUntil: "domcontentloaded", timeout: 90000 });
+  await page.goto(baseUrl + "/index.html" + gb22GoldOff(q), { waitUntil: "domcontentloaded", timeout: 90000 });
   await page.waitForFunction(() => window.__GB_LAYOUT_AUDIT__, { timeout: 90000 });
   return fx;
 }
@@ -266,14 +276,15 @@ test("records: first, new, tied, lower, suppressed and daily", () => {
   assert.deepEqual(lines({ daily: true, previousRuns: 2, previousHeat: 100, previousRound: 10, heat: 438, round: 8 }), ["New overall total-heat record · 438 heat (previous 100)"]);
 });
 
-test("switch: only local hosts with goldDebrief=1", () => {
+test("switch: goldDebrief on by default on every host, goldDebrief=0 turns it off (GOLD-22)", () => {
+  // GOLD-22: goldDebrief is ON by default on every host. Updated from "only local hosts with goldDebrief=1".
   const g = pure();
-  for (const hostname of ["localhost", "127.0.0.1", "::1", ""]) {
+  for (const hostname of ["localhost", "127.0.0.1", "::1", "", "example.com", "auditrelease.vercel.app"]) {
     assert.equal(g.gbGoldSwitch({ location: { hostname, search: "?goldDebrief=1" } }), true);
     assert.equal(g.gbGoldSwitch({ location: { hostname, search: "?goldDebrief=0" } }), false);
-    assert.equal(g.gbGoldSwitch({ location: { hostname, search: "" } }), false);
+    assert.equal(g.gbGoldSwitch({ location: { hostname, search: "" } }), true);
   }
-  assert.equal(g.gbGoldSwitch({ location: { hostname: "example.com", search: "?goldDebrief=1" } }), false);
+  assert.equal(g.gbGoldSwitch({ location: { hostname: "example.com", search: "?goldDebrief=1" } }), true);
   assert.equal(g.gbGoldSwitch(null), false);
 });
 
@@ -306,7 +317,7 @@ async function scenario(id, opts = {}) {
   let q = "?layoutAudit=1";
   if (opts.gold !== false) q += "&goldDebrief=1";
   if (opts.omr !== false) q += "&oneMoreRun=1";
-  await page.goto(baseUrl + "/index.html" + q, { waitUntil: "domcontentloaded", timeout: 90000 });
+  await page.goto(baseUrl + "/index.html" + gb22GoldOff(q), { waitUntil: "domcontentloaded", timeout: 90000 });
   await page.waitForFunction(() => window.__GB_LAYOUT_AUDIT__, { timeout: 90000 });
   await resume(page);
   if (opts.corruptMeta !== undefined) {
@@ -512,7 +523,7 @@ test("capped round-1 hand separates hand value and credited heat after forfeit",
   const p = await ctx.newPage();
   try {
     await p.addInitScript((st) => { for (const [k, v] of Object.entries(st)) localStorage.setItem(k, JSON.stringify(v)); }, fx.storage);
-    await p.goto(baseUrl + "/index.html?layoutAudit=1&goldDebrief=1&oneMoreRun=1", { waitUntil: "domcontentloaded", timeout: 90000 });
+    await p.goto(baseUrl + "/index.html" + gb22GoldOff("?layoutAudit=1&goldDebrief=1&oneMoreRun=1"), { waitUntil: "domcontentloaded", timeout: 90000 });
     await p.waitForFunction(() => window.__GB_LAYOUT_AUDIT__, { timeout: 90000 });
     await resume(p);
     assert.ok(await scoreHand(p, false));
@@ -548,7 +559,7 @@ test("unsettled demo end screens keep the existing screen; Safehouse has no news
   const p = await ctx.newPage();
   try {
     await openFixture(p, "gb1-returning-player");
-    await p.goto(baseUrl + "/index.html?layoutAudit=1&goldDebrief=1&oneMoreRun=1", { waitUntil: "domcontentloaded" });
+    await p.goto(baseUrl + "/index.html" + gb22GoldOff("?layoutAudit=1&goldDebrief=1&oneMoreRun=1"), { waitUntil: "domcontentloaded" });
     await p.waitForFunction(() => window.__GB_LAYOUT_AUDIT__);
     await p.evaluate(() => window.__GB_LAYOUT_AUDIT__.openRapSheetDemo());
     await sleep(p, 1500);

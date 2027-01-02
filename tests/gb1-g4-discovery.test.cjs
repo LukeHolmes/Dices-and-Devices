@@ -1,4 +1,14 @@
 "use strict";
+// GOLD-22: Gold switches are ON by default now. These tests were written against the old Gold-off default,
+// so any default-on switch the test does not name is set explicitly to 0 (Gold off, as before).
+const GB22_DEFAULT_ON = ["oneMoreRun", "goldDebrief", "goldGuidance", "goldReceipt", "goldShopMatch", "goldDiscovery", "goldProgress", "goldFlavour", "goldLayoutFixes", "goldAmbient", "night"];
+function gb22GoldOff(q) {
+  q = q || "";
+  const have = new URLSearchParams(q.startsWith("?") ? q.slice(1) : q);
+  const add = GB22_DEFAULT_ON.filter(n => !have.has(n)).map(n => n + "=0");
+  if (!add.length) return q;
+  return q + (q === "" ? "?" : (q === "?" ? "" : "&")) + add.join("&");
+}
 /**
  * DRAFT — GB1977 Phase 1 G4 / P4 + P5 (T-20261231-GOLD-10).
  * Copy to tests/gb1-g4-discovery.test.cjs when implementation starts.
@@ -90,9 +100,21 @@ function commit(st, ...events) {
 const stored = (mem, key = COS_KEY) => mem.m.has(key) ? JSON.parse(mem.m.get(key)) : null;
 const end = (id, outcome, extra = {}) => ({ kind: "end", settlementId: id, committed: true, outcome, round: 10, standard: true, ...extra });
 
-test("switches: four Gold switches are off by default and use the review host gate", () => {
+test("switches: goldDiscovery, goldProgress and goldFlavour are on by default on every host; goldIdentity stays off by default (GOLD-22)", () => {
+  // GOLD-22: discovery, progress and flavour are ON by default on every host. goldIdentity stays opt-in
+  // (read through gbGoldExtraSwitch), and gbG2Switch keeps the old review-host rule for any other name.
   const g = pure();
-  for (const name of ["goldDiscovery", "goldIdentity", "goldProgress", "goldFlavour"]) {
+  for (const name of ["goldDiscovery", "goldProgress", "goldFlavour"]) {
+    const on = (hostname, search) => g.gbG2Switch({ location: { hostname, search } }, name);
+    for (const h of ["localhost", "auditrelease-git-gb1-p4-team.vercel.app", "coldforge.tech", "auditrelease.vercel.app"]) {
+      assert.equal(on(h, ""), true, h);
+      assert.equal(on(h, "?" + name + "=true"), true, h);
+      assert.equal(on(h, "?" + name + "=0"), false, h);
+      assert.equal(on(h, "?" + name + "=1"), true, h);
+    }
+  }
+  {
+    const name = "goldIdentity";
     const on = (hostname, search) => g.gbG2Switch({ location: { hostname, search } }, name);
     for (const search of ["", "?" + name + "=0", "?" + name + "=true"]) assert.equal(on("localhost", search), false);
     assert.equal(on("localhost", "?" + name + "=1"), true);
@@ -451,7 +473,7 @@ async function withPage(opts, fn) {
       });
     }
     const query = opts.query ?? "goldDiscovery=1";
-    await p.goto(origin + "/index.html?layoutAudit=1" + (query ? "&" + query : ""), { waitUntil: "domcontentloaded", timeout: 90000 });
+    await p.goto(origin + gb22GoldOff(gb22GoldOff("/index.html?layoutAudit=1" + (query ? "&" + query : ""))), { waitUntil: "domcontentloaded", timeout: 90000 });
     await p.waitForFunction(() => window.__GB_LAYOUT_AUDIT__, null, { timeout: 90000 });
     if (opts.resume !== false) await resume(p);
     await fn(p);
@@ -511,7 +533,8 @@ test("browser case 18: off, other switches and production host write no cosmetic
       { query: "" },
       { query: "goldDiscovery=0" },
       { query: "goldIdentity=1&goldProgress=1&goldFlavour=1" },
-      { query: ALL, host: "coldforge.tech" },
+      // GOLD-22: coldforge.tech now honours goldDiscovery, so this "off" case turns discovery off explicitly.
+      { query: ALL.replace("goldDiscovery=1", "goldDiscovery=0"), host: "coldforge.tech" },
     ]) {
       await withPage({ ...opts, qa, realCosmetic: '{"version":99}' }, async (p) => {
         await score(p);

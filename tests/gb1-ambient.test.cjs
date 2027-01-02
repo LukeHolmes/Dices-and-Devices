@@ -1,4 +1,14 @@
 "use strict";
+// GOLD-22: Gold switches are ON by default now. These tests were written against the old Gold-off default,
+// so any default-on switch the test does not name is set explicitly to 0 (Gold off, as before).
+const GB22_DEFAULT_ON = ["oneMoreRun", "goldDebrief", "goldGuidance", "goldReceipt", "goldShopMatch", "goldDiscovery", "goldProgress", "goldFlavour", "goldLayoutFixes", "goldAmbient", "night"];
+function gb22GoldOff(q) {
+  q = q || "";
+  const have = new URLSearchParams(q.startsWith("?") ? q.slice(1) : q);
+  const add = GB22_DEFAULT_ON.filter(n => !have.has(n)).map(n => n + "=0");
+  if (!add.length) return q;
+  return q + (q === "" ? "?" : (q === "?" ? "" : "&")) + add.join("&");
+}
 // GOLD-19: goldAmbient default-off parity and the five decorative alley layers.
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
@@ -12,7 +22,8 @@ const a = html.indexOf(START), b = html.indexOf(END_MARK, a);
 assert.ok(a >= 0 && b > a, "GOLD-19 block exists");
 const block = html.slice(a, b + END_MARK.length);
 const stripped = html.slice(0, a) + html.slice(b + END_MARK.length);
-const MAIN = "184be6f8734631162642d4a608576635d899aa04";
+// GOLD-22: compare against current main 23af101, which includes the Visuals CSS fixes from #189-#195.
+const MAIN = "23af1018adad1029c2d744a93892215401037d5c";
 const PREVIEW = "auditrelease-git-gb1-ambient-holmeslukej-2774s-projects.vercel.app";
 const ALL = "oneMoreRun=1&goldDebrief=1&goldGuidance=1&goldReceipt=1&goldShopMatch=1&goldLayoutFixes=1";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -68,7 +79,7 @@ async function use(query, fn, opts = {}) {
         await route.fulfill({ response, ...(opts.stripped ? { body: stripped } : {}) });
       });
     }
-    await p.goto(origin + "/index.html?layoutAudit=1" + (query ? "&" + query : ""), { waitUntil: "domcontentloaded", timeout: 90000 });
+    await p.goto(origin + (opts.gb22Defaults ? "/index.html?layoutAudit=1" + (query ? "&" + query : "") : gb22GoldOff("/index.html?layoutAudit=1" + (query ? "&" + query : ""))), { waitUntil: "domcontentloaded", timeout: 90000 });
     await p.waitForFunction(() => window.__GB_LAYOUT_AUDIT__, null, { timeout: 90000 });
     await sleep(300);
     await p.evaluate(() => window.__GB_LAYOUT_AUDIT__.resumeSavedRun());
@@ -226,7 +237,8 @@ test("off by default and switch off matches main", async t => {
       await use("", async p => { expected = await signature(p); }, { ...stable, stripped: true });
     }
     assert.ok(expected.layout.length > 0);
-    for (const q of ["", "goldAmbient=0", "goldAmbient=true"]) {
+    // GOLD-22: goldAmbient=true is not an off override, so it now leaves the default (on). Only =0 turns it off.
+    for (const q of ["", "goldAmbient=0"]) {
       await use(q, async p => {
         await noneInjected(p, q || "default");
         assert.deepEqual(await signature(p), expected, (q || "default") + " " + width);
@@ -236,9 +248,15 @@ test("off by default and switch off matches main", async t => {
   await use("", async p => noneInjected(p, "normal motion, off by default"));
 });
 
-test("production hosts ignore goldAmbient and branch previews honour it", async () => {
+test("production hosts honour goldAmbient by default and goldAmbient=0 turns it off; branch previews honour it (GOLD-22)", async () => {
+  // GOLD-22: goldAmbient is ON by default on production too. Updated from "production hosts ignore goldAmbient".
   for (const host of ["auditrelease.vercel.app", "coldforge.tech", "auditrelease-git-main-holmeslukej-2774s-projects.vercel.app"]) {
-    await use("goldAmbient=1", async p => noneInjected(p, host), { host });
+    await use("goldAmbient=0", async p => noneInjected(p, host), { host });
+    // gb22Defaults: load the real default (no =0 added), which is what this check is about.
+    await use("", async p => {
+      const s = await state(p);
+      assert.equal(s.layers, 1, host);
+    }, { host, gb22Defaults: true });
   }
   await use("goldAmbient=1", async p => {
     const s = await state(p);

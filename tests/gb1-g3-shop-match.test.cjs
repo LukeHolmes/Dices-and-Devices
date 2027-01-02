@@ -1,4 +1,14 @@
 "use strict";
+// GOLD-22: Gold switches are ON by default now. These tests were written against the old Gold-off default,
+// so any default-on switch the test does not name is set explicitly to 0 (Gold off, as before).
+const GB22_DEFAULT_ON = ["oneMoreRun", "goldDebrief", "goldGuidance", "goldReceipt", "goldShopMatch", "goldDiscovery", "goldProgress", "goldFlavour", "goldLayoutFixes", "goldAmbient", "night"];
+function gb22GoldOff(q) {
+  q = q || "";
+  const have = new URLSearchParams(q.startsWith("?") ? q.slice(1) : q);
+  const add = GB22_DEFAULT_ON.filter(n => !have.has(n)).map(n => n + "=0");
+  if (!add.length) return q;
+  return q + (q === "" ? "?" : (q === "?" ? "" : "&")) + add.join("&");
+}
 /** GB1977 G3 — shop compatibility hints. Synthetic fixtures; fixed test seed 12345 only. */
 const { createGame, plain } = require("./helpers/game.cjs");
 const fx = require("./fixtures/runs.cjs");
@@ -78,17 +88,17 @@ function assertWording(texts) {
   }
 }
 
-test("switch is off by default and uses the G2 host gate", () => {
+test("switch is on by default on every host and goldShopMatch=0 turns it off (GOLD-22)", () => {
+  // GOLD-22: goldShopMatch is ON by default on every host, production included. Updated from "off by default".
   const g = pure();
   const on = (hostname, search) => g.gbG2Switch({ location: { hostname, search } }, "goldShopMatch");
-  for (const h of ["localhost", "127.0.0.1", "::1", "", "auditrelease-git-gb1-g3-shop-match-team.vercel.app"]) {
+  for (const h of ["localhost", "127.0.0.1", "::1", "", "auditrelease-git-gb1-g3-shop-match-team.vercel.app", "coldforge.tech", "auditrelease.vercel.app", "auditrelease-abc123.vercel.app", "x-git-y.vercel.app.example.com", "example.com"]) {
     assert.equal(on(h, "?goldShopMatch=1"), true, h);
-    assert.equal(on(h, ""), false, h);
+    assert.equal(on(h, ""), true, h);
     assert.equal(on(h, "?goldShopMatch=0"), false, h);
-    assert.equal(on(h, "?goldReceipt=1&goldGuidance=1"), false, h);
+    assert.equal(on(h, "?goldReceipt=1&goldGuidance=1"), true, h);
+    assert.equal(on(h, "?goldReceipt=0&goldGuidance=0"), true, h);
   }
-  for (const h of ["coldforge.tech", "auditrelease.vercel.app", "auditrelease-abc123.vercel.app", "x-git-y.vercel.app.example.com", "example.com"])
-    assert.equal(on(h, "?goldShopMatch=1"), false, h);
 });
 
 test("matches use carved faces and carried hardware in both directions", () => {
@@ -184,7 +194,7 @@ async function open(cfg = {}, opts = {}) {
       await route.fulfill({ response });
     });
   }
-  await page.goto(origin + "/index.html?layoutAudit=1" + (opts.query ? "&" + opts.query : ""), { waitUntil: "domcontentloaded", timeout: 90000 });
+  await page.goto(origin + gb22GoldOff(gb22GoldOff("/index.html?layoutAudit=1" + (opts.query ? "&" + opts.query : ""))), { waitUntil: "domcontentloaded", timeout: 90000 });
   await page.waitForFunction(() => window.__GB_LAYOUT_AUDIT__, null, { timeout: 90000 });
   await page.evaluate(() => window.__GB_LAYOUT_AUDIT__.resumeSavedRun());
   await page.waitForTimeout(1200);
@@ -228,8 +238,10 @@ const hints = async (p) => (await p.locator("[data-gb-shop-match]").allTextConte
 const saved = (p) => p.evaluate((k) => JSON.parse(localStorage.getItem(k)), RUN_KEY);
 const MIXED = { carved: ["GHOST_FACE", "WIREBAG_FACE"], inventory: ["ENGINE"], offers: ["ECHO_FACE", "GOLD_FACE", "MULT_FACE", "BOOKENDS"] };
 
-test("default, explicit off and production host keep the ordinary shop", async () => {
-  for (const opts of [{}, { query: "goldShopMatch=0" }, { query: "goldReceipt=1" }, { query: "goldShopMatch=1", host: "coldforge.tech" }, { query: "goldShopMatch=1", host: "auditrelease.vercel.app" }]) {
+// GOLD-22: the loader sets goldShopMatch=0 unless the test names it, so {} and goldReceipt=1 here mean explicit off.
+// Production hosts now honour goldShopMatch, so the old production cases moved to the GOLD-22 production check below.
+test("explicit off keeps the ordinary shop", async () => {
+  for (const opts of [{}, { query: "goldShopMatch=0" }, { query: "goldReceipt=1" }, { query: "goldShopMatch=0", host: "coldforge.tech" }, { query: "goldShopMatch=0", host: "auditrelease.vercel.app" }]) {
     await using(MIXED, opts, async (p) => {
       assert.deepEqual(await hints(p), []);
       const c = await card(p, "ECHO_FACE");

@@ -1,4 +1,14 @@
 "use strict";
+// GOLD-22: Gold switches are ON by default now. These tests were written against the old Gold-off default,
+// so any default-on switch the test does not name is set explicitly to 0 (Gold off, as before).
+const GB22_DEFAULT_ON = ["oneMoreRun", "goldDebrief", "goldGuidance", "goldReceipt", "goldShopMatch", "goldDiscovery", "goldProgress", "goldFlavour", "goldLayoutFixes", "goldAmbient", "night"];
+function gb22GoldOff(q) {
+  q = q || "";
+  const have = new URLSearchParams(q.startsWith("?") ? q.slice(1) : q);
+  const add = GB22_DEFAULT_ON.filter(n => !have.has(n)).map(n => n + "=0");
+  if (!add.length) return q;
+  return q + (q === "" ? "?" : (q === "?" ? "" : "&")) + add.join("&");
+}
 /**
  * GB1977 Phase 1 P1 — ONE MORE RUN (T-20261230-GB1-03).
  * New test file. Uses the P0 gb1 synthetic fixtures (copied from gb1/p0-baseline). No seeds or run IDs.
@@ -52,7 +62,7 @@ async function openFixture(page, id, { on = true, extraQuery = "" } = {}) {
     for (const [k, v] of Object.entries(st)) localStorage.setItem(k, JSON.stringify(v));
   }, fx.storage || {});
   const q = "?layoutAudit=1" + (on ? "&oneMoreRun=1" : "") + extraQuery;
-  await page.goto(baseUrl + "/index.html" + q, { waitUntil: "domcontentloaded", timeout: 90000 });
+  await page.goto(baseUrl + "/index.html" + gb22GoldOff(q), { waitUntil: "domcontentloaded", timeout: 90000 });
   await page.waitForFunction(() => window.__GB_LAYOUT_AUDIT__, { timeout: 90000 });
   return fx;
 }
@@ -302,7 +312,7 @@ test("permanent bonuses survive ONE MORE RUN (advanced unlocks)", async () => {
   const loss = fixture("gb1-ordinary-loss");
   const storage = { ...loss.storage, [META_KEY]: adv.storage[META_KEY] };
   await page.addInitScript((st) => { for (const [k, v] of Object.entries(st)) localStorage.setItem(k, JSON.stringify(v)); }, storage);
-  await page.goto(baseUrl + "/index.html?layoutAudit=1&oneMoreRun=1", { waitUntil: "domcontentloaded" });
+  await page.goto(baseUrl + "/index.html" + gb22GoldOff("?layoutAudit=1&oneMoreRun=1"), { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => window.__GB_LAYOUT_AUDIT__);
   await resume(page);
   assert.ok(await scoreHand(page, false));
