@@ -31382,5 +31382,49 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
     /* GOLD-19 end */
 
 </script>
+<style id="gv52-boss-presence">
+/* GV-52 boss-presence: VD-06, existing boss portrait and static framing only */
+#root-gutterbones#root-gutterbones[data-ui-redesign="1"][data-phase="PLAY"] .street-ledger-hud > .boss-banner-scan > img {
+ filter: none !important; opacity: 1 !important;
+ background: #f0dfb8 !important;
+ border: 3px solid #a3262c !important;
+ outline: 1px solid #e0b45e;
+ outline-offset: 2px;
+ box-shadow: 0 10px 24px rgba(0,0,0,.85), 0 0 0 6px rgba(20,5,7,.35), 0 0 38px 8px rgba(210,30,45,.48) !important;
+ transform: rotate(-2deg) !important;
+}
+#root-gutterbones#root-gutterbones[data-ui-redesign="1"][data-phase="PLAY"] .street-ledger-hud:has(> .boss-banner-scan) {
+ box-shadow: inset 0 -3px 0 rgba(190,40,48,.8);
+}
+#root-gutterbones#root-gutterbones[data-ui-redesign="1"][data-phase="PLAY"]:has(.boss-banner-scan) .felt-surface.gb-alley-stage {
+ border-color: #9f302e !important;
+ background-image: radial-gradient(ellipse at 12% 25%, rgba(190,24,40,.34) 0%, rgba(120,10,25,.12) 38%, transparent 70%), linear-gradient(180deg, rgba(65,8,16,.30) 0%, rgba(9,9,11,.62) 100%), url('assets/art/scenes/alley-playfield.webp') !important;
+ box-shadow: inset 0 0 0 2px rgba(190,55,48,.45), inset 0 0 65px rgba(155,12,28,.55) !important;
+}
+@media (min-width: 1024px) and (min-height: 600px) {
+ #root-gutterbones#root-gutterbones[data-ui-redesign="1"][data-phase="PLAY"] .street-ledger-hud > .boss-banner-scan > img {
+   top: clamp(16px, 4vh, 44px) !important;
+   left: clamp(24px, 2.4vw, 48px) !important;
+   width: min(15vw, 36vh, 290px) !important;
+   padding: 7px 7px 20px !important;
+   object-position: center top !important;
+ }
+}
+@media (min-width: 768px) and (max-width: 1023.98px) and (orientation: portrait) {
+ #root-gutterbones#root-gutterbones[data-ui-redesign="1"][data-phase="PLAY"] .street-ledger-hud > .boss-banner-scan > img {
+   top: 30px !important; left: 24px !important; width: 150px !important; padding: 5px 5px 14px !important;
+ }
+}
+@media (max-width: 767px) and (orientation: portrait) {
+ #root-gutterbones#root-gutterbones[data-ui-redesign="1"][data-phase="PLAY"] .street-ledger-hud > .boss-banner-scan > img {
+   left: 16px !important; top: 80px !important; width: 104px !important; padding: 4px 4px 10px !important;
+ }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+ #root-gutterbones#root-gutterbones[data-ui-redesign="1"][data-phase="PLAY"] .street-ledger-hud > .boss-banner-scan > img {
+   left: 16px !important; top: 18px !important; width: 100px !important; padding: 4px 4px 8px !important;
+ }
+}
+</style>
 </body>
 </html>
