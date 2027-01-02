@@ -1,0 +1,64 @@
+{
+  "generated_at": "2026-12-30T14:58:00.000Z",
+  "run_ts": "2026-12-30T0256",
+  "batch0": "STEP10-PHASE1-REPRO-R3-0-2026-12-30T0256",
+  "batch1": "STEP10-PHASE1-REPRO-R3-1-2026-12-30T0256",
+  "batch0_rows": 150,
+  "batch1_rows": 135,
+  "overlap_rid_replicates": 135,
+  "identical_outcome_and_digest": 128,
+  "differing": 7,
+  "differing_rids": [24, 25, 26, 27, 28, 29, 30],
+  "harness_commit_in_csv": {
+    "batch0": "26294bb (all sampled rows)",
+    "batch1": "37a4e6a (all sampled rows)"
+  },
+  "interpretation": "Cross-batch compare is confounded: batch 0 finished under old harness SHA; batch 1 under newer tree after push. Not a clean 50x3 gate signal until batches share pinned harness_executable_digest.",
+  "v3_action": "stopped_early_due_to_batch01_drift",
+  "diffs": [
+    {
+      "rid": 24,
+      "outcome_match": true,
+      "digest_a": "870b35bc87ec796b752db836de444804fc520254a049dcf9877b87b207a92399",
+      "digest_b": "eda98dbd581021e0a675a950ecbbc71f8392e1bdc0ff995db52af2b38ea2520e"
+    },
+    {
+      "rid": 25,
+      "outcome_match": true,
+      "digest_a": "d28533a057239f96ded02571e20408015f5c09a5ed7f27d1e08f766e6c0a7a82",
+      "digest_b": "b9084f178bfab29c6b51f938c8aedbc8ed2c678d485c6276ec2e51160d4b98233"
+    },
+    {
+      "rid": 26,
+      "outcome_match": false,
+      "digest_a": "49809d60faea443fdc087703e744554fbd82bbfface54a6cbc16146370c1098a",
+      "digest_b": "ff8f476e8c891c78b5978236ab442c32f1108217d4a6034471bfdc5666292acf",
+      "outcomes": { "batch0": "WIN", "batch1": "BUST" }
+    },
+    {
+      "rid": 27,
+      "outcome_match": false,
+      "digest_a": "a3bc2c20c725206922c80e99fd4aa610da001d326e0ddb39e4669755dc9cd423",
+      "digest_b": "db5b7a3a32b2dfa4aaa7a262870ad192e1219881f413a0cf38a14c6a69b35622",
+      "outcomes": { "batch0": "BUST", "batch1": "WIN" }
+    },
+    {
+      "rid": 28,
+      "outcome_match": true,
+      "digest_a": "9c774ec208499a0029d9b5c27debd35c26d0bfef15e244addad6196da0f29d10",
+      "digest_b": "1df24b9f4608beb677bbf6e877eeba15a73a8b512b7654148693161e3f7670be"
+    },
+    {
+      "rid": 29,
+      "outcome_match": true,
+      "digest_a": "65c448657f06df0f0a5ea35c31e83d68cfd537d20473907877e8a63eddf68a6a",
+      "digest_b": "cf76ce7f638087167714cd1572fc45cb58c635c9070cff4601b01a0c9b343549"
+    },
+    {
+      "rid": 30,
+      "outcome_match": true,
+      "digest_a": "a689a10b8da8de0e49442d0f231dd21188c26e6c0fa38140e65f3c11f6597e59",
+      "digest_b": "e5815592e868b080d68074adce605af5ec45fd7605a9ddec2dcdd529e42fea24"
+    }
+  ]
+}

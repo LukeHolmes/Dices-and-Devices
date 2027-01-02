@@ -4,6 +4,10 @@ const { normaliseSeed } = require("./measurement-provenance.cjs");
 
 const SIM_VIRTUAL_STEP_MS = Number(process.env.SIM_VIRTUAL_STEP_MS || 16);
 
+function eventDrivenClock() {
+  return process.env.SIM_EVENT_DRIVEN === "1" || process.env.SIM_EVENT_DRIVEN === "true";
+}
+
 function clockModeActive() {
   return process.env.SIM_SEED_GAME === "1" && process.env.SIM_NODE_PACED !== "0";
 }
@@ -16,6 +20,14 @@ async function ensurePlaywrightClock(context) {
   return true;
 }
 
+async function syncVirtualNowFromClock(page) {
+  const ctx = page.context();
+  if (!ctx.__gbClockInstalled) return;
+  await page.evaluate(() => {
+    window.__GB_SIM_VIRTUAL_NOW_MS__ = Date.now();
+  });
+}
+
 async function drainClockCallbacks(page) {
   await page.evaluate(() => {
     const prof = window.__GB_SIM_PROFILE__;
@@ -26,6 +38,7 @@ async function drainClockCallbacks(page) {
       done();
     }
   });
+  await syncVirtualNowFromClock(page);
 }
 
 async function advanceVirtualTime(page, ms) {
@@ -48,19 +61,29 @@ async function settleBootTimers(page, { totalMs = 4000 } = {}) {
 async function waitForPredicateWithClock(page, expression, { timeoutMs = 120_000, stepMs = 32 } = {}) {
   const ctx = page.context();
   const useClock = Boolean(ctx.__gbClockInstalled);
+  const virtualOnly = useClock && eventDrivenClock();
+  const tick = Math.max(1, eventDrivenClock() ? SIM_VIRTUAL_STEP_MS : stepMs);
   const wallDeadline = Date.now() + timeoutMs;
+  let virtualBudget = timeoutMs;
   const body = typeof expression === "string" ? expression : "!!window.__GB_E2E__";
-  while (Date.now() < wallDeadline) {
+  for (;;) {
     const ok = await page.evaluate(`(() => Boolean(${body}))()`);
     if (ok) return;
+    if (virtualOnly) {
+      virtualBudget -= tick;
+      if (virtualBudget <= 0) throw new Error("waitForPredicateWithClock: virtual timeout");
+      await ctx.clock.runFor(tick);
+      await drainClockCallbacks(page);
+      continue;
+    }
+    if (Date.now() >= wallDeadline) throw new Error("waitForPredicateWithClock: timeout");
     if (useClock) {
-      await ctx.clock.runFor(stepMs);
+      await ctx.clock.runFor(tick);
       await drainClockCallbacks(page);
     } else {
-      await new Promise((r) => setTimeout(r, stepMs));
+      await new Promise((r) => setTimeout(r, tick));
     }
   }
-  throw new Error("waitForPredicateWithClock: timeout");
 }
 
 async function gotoWithClock(page, url, options = {}) {
@@ -107,7 +130,14 @@ async function pumpVirtualClock(page, botPromise, { maxSteps }) {
         armed: Boolean(window.__GB_SIM_CLOCK_RESOLVE__),
       }));
     if (!snap.armed) {
-      // Yield to the page without wall-clock backoff (DEF-M-SERIAL-REPLICATE-VARIANCE).
+      if (eventDrivenClock()) {
+        const raced = await Promise.race([
+          botPromise.then((r) => ({ done: true, r })),
+          new Promise((resolve) => setImmediate(() => resolve({ done: false }))),
+        ]);
+        if (raced.done) return raced.r;
+        continue;
+      }
       await page.evaluate(() => new Promise((resolve) => {
         queueMicrotask(resolve);
       }));
@@ -132,9 +162,75 @@ async function pumpVirtualClock(page, botPromise, { maxSteps }) {
   return await botPromise;
 }
 
+function legacyPumpMode() {
+  return process.env.SIM_LEGACY_PUMP === "1" || process.env.SIM_LEGACY_PUMP === "true";
+}
+
+/** Deterministic clock: bot awaits Node-driven Playwright clock (no parallel pump evaluate). */
+async function installNodeClockBridge(page) {
+  if (!clockModeActive() || legacyPumpMode()) return false;
+  const ctx = page.context();
+  await ensurePlaywrightClock(ctx);
+  if (page.__gbNodeClockBridge) return true;
+  await page.exposeFunction("__GB_SIM_NODE_CLOCK_TICK__", async (ms) => {
+    const raw = Number(ms);
+    const step = Math.max(1, SIM_VIRTUAL_STEP_MS);
+    if (eventDrivenClock()) {
+      const ticks = raw > 0 ? Math.ceil(raw / step) : 1;
+      for (let i = 0; i < ticks; i += 1) {
+        await ctx.clock.runFor(step);
+        page.__gbClockAdvances = (page.__gbClockAdvances || 0) + 1;
+        await drainClockCallbacks(page);
+      }
+      return;
+    }
+    const advance = raw > 0 ? Math.max(step, raw) : step;
+    await ctx.clock.runFor(advance);
+    page.__gbClockAdvances = (page.__gbClockAdvances || 0) + 1;
+    await drainClockCallbacks(page);
+  });
+  page.__gbNodeClockBridge = true;
+  return true;
+}
+
+function startRidProgressHeartbeat(page) {
+  const {
+    ridProgressHeartbeatEnabled,
+    emitRidProgressLine,
+  } = require("../../scripts/diagnostics/sim-rid-progress.cjs");
+  if (!ridProgressHeartbeatEnabled()) return null;
+  const hbMs = Math.max(5000, Number(process.env.SIM_RID_HEARTBEAT_MS || 15000));
+  return setInterval(() => {
+    page.evaluate(() => {
+      const prof = window.__GB_SIM_PROFILE__ || {};
+      const trace = window.__GB_SIM_STEP_TRACE__ || [];
+      const st = window.__GB_E2E__?.getState?.();
+      const last = trace.length ? trace[trace.length - 1] : null;
+      return {
+        botSteps: prof.steps ?? trace.length,
+        settleIters: prof.settleIters ?? 0,
+        settleCalls: prof.settleCalls ?? 0,
+        clockDrains: prof.clockDrains ?? 0,
+        clockAdvances: prof.clockAdvances ?? 0,
+        phase: st?.phase,
+        round: st?.round,
+        score: st?.score,
+        lastAction: last?.action,
+        lastPhase: last?.phase,
+        pendingClock: last?.pendingClock,
+        pendingFinalize: last?.pendingFinalize,
+      };
+    }).then((snap) => emitRidProgressLine(snap)).catch((e) => {
+      emitRidProgressLine({ snapError: String(e.message || e).slice(0, 120) });
+    });
+  }, hbMs);
+}
+
 async function runBotEvaluateWithClock(page, evaluatePayload) {
   const ctx = page.context();
   await ensurePlaywrightClock(ctx);
+  const useNodeBridge = await installNodeClockBridge(page);
+  const hb = startRidProgressHeartbeat(page);
   const botPromise = page.evaluate(
     async ({
       botSource,
@@ -143,13 +239,23 @@ async function runBotEvaluateWithClock(page, evaluatePayload) {
       policyRev,
       seedGame: seedGameFlag,
       traceReplay: traceReplayFlag,
+      eventDriven: eventDrivenFlag,
+      virtualStepMs,
     }) => {
       window.__GB_SIM_AWAIT_CLOCK__ = true;
+      window.__GB_SIM_MEASUREMENT_STRICT__ = Boolean(opts.measurementStrict);
+      window.__GB_SIM_EVENT_DRIVEN__ = Boolean(eventDrivenFlag);
+      window.__GB_SIM_VIRTUAL_STEP_MS__ = virtualStepMs;
       window.__GB_SIM_PENDING_CLOCK_MS__ = 0;
       window.__GB_SIM_CLOCK_RESOLVE__ = null;
       window.__GB_SIM_STEP_TRACE__ = [];
       if (typeof window.__GB_SIM_INSTALL_VISUAL_DETERMINISM__ === "function") {
         window.__GB_SIM_INSTALL_VISUAL_DETERMINISM__();
+      }
+      if (window.__GB_SIM_DECISION_PROBE_FLAG__ === true) {
+        if (typeof window.__GB_SIM_INSTALL_DECISION_PROBE__ === "function") {
+          window.__GB_SIM_INSTALL_DECISION_PROBE__();
+        }
       }
       if (linkObsFlag && typeof GutterbonesSimLinkObserver !== "undefined") {
         const telem = window.__GB_SIM_TELEM__;
@@ -211,9 +317,26 @@ async function runBotEvaluateWithClock(page, evaluatePayload) {
         }
       }
     },
-    evaluatePayload,
+    {
+      ...evaluatePayload,
+      eventDriven: eventDrivenClock(),
+      virtualStepMs: SIM_VIRTUAL_STEP_MS,
+      opts: {
+        ...evaluatePayload.opts,
+        measurementStrict:
+          process.env.SIM_MEASUREMENT_STRICT === "1"
+          || process.env.SIM_MEASUREMENT_STRICT === "true"
+          || process.env.SIM_MEASUREMENT_GATE === "1"
+          || process.env.SIM_MEASUREMENT_GATE === "true",
+      },
+    },
   );
-  return pumpVirtualClock(page, botPromise, { maxSteps: evaluatePayload.opts.maxSteps });
+  try {
+    if (useNodeBridge) return await botPromise;
+    return await pumpVirtualClock(page, botPromise, { maxSteps: evaluatePayload.opts.maxSteps });
+  } finally {
+    if (hb) clearInterval(hb);
+  }
 }
 
 async function prepareSimRunStart(page, gameSeed) {
@@ -260,6 +383,7 @@ async function installDeterministicNetwork(context) {
 
 module.exports = {
   clockModeActive,
+  eventDrivenClock,
   ensurePlaywrightClock,
   installDeterministicNetwork,
   runBotEvaluateWithClock,

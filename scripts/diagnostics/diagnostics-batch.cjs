@@ -8,7 +8,7 @@
  *   node scripts/diagnostics-batch.cjs --baseline=R78 --rids=60-69 --root=.worktrees/r78
  */
 
-const { spawnSync } = require("node:child_process");
+const { spawn, spawnSync } = require("node:child_process");
 const { createHash } = require("node:crypto");
 const fs = require("node:fs");
 const os = require("node:os");
@@ -64,6 +64,10 @@ const {
   readBatchSidecar,
   filterPendingRids,
 } = require(path.join(ROOT, "scripts/diagnostics/batch-resume.cjs"));
+const {
+  applyV4PendingFilters,
+  hookIncrementalStageGates,
+} = require(path.join(ROOT, "scripts/diagnostics/stage-gates.cjs"));
 
 const BASELINES = {
   "c36f3b4-pre": {
@@ -162,6 +166,11 @@ function git(cmd) {
 }
 
 const { harnessCommit, harnessStamp } = require(path.join(ROOT, "scripts/harness-commit.cjs"));
+const {
+  requireGateHarnessPin,
+  assertRowHarnessCommit,
+  resolvedGateHarnessCommit,
+} = require(path.join(ROOT, "scripts/diagnostics/gate-harness-pin.cjs"));
 
 function policyCommit() {
   const p = path.join(ROOT, "assets/sim-bot-policy.js");
@@ -181,6 +190,7 @@ function parseArgs(argv) {
     root: "",
     scenario: "pilot-street-rat-safe-cut",
     ruleExperimentArm: "",
+    step11Arm: "",
     batchId: "",
     experimentId: "EXP-20261118-01-pilot",
     jobId: "",
@@ -190,9 +200,11 @@ function parseArgs(argv) {
     strategy: "builder",
     simPolicyRevision: FIXED_POLICY_REVISION,
     simNodePaced: "1",
+    measurementGate: false,
   };
   for (const arg of argv) {
-    if (arg.startsWith("--baseline=")) out.baseline = arg.slice(11);
+    if (arg === "--measurement-gate" || arg === "--gate-strict") out.measurementGate = true;
+    else if (arg.startsWith("--baseline=")) out.baseline = arg.slice(11);
     else if (arg.startsWith("--rids=")) out.rids = arg.slice(7);
     else if (arg.startsWith("--max-steps=")) out.maxSteps = Number(arg.slice(12)) || out.maxSteps;
     else if (arg.startsWith("--parallel=")) out.parallel = Math.max(1, Number(arg.slice(11)) || 1);
@@ -201,11 +213,13 @@ function parseArgs(argv) {
     else if (arg.startsWith("--root=")) out.root = path.resolve(arg.slice(7));
     else if (arg.startsWith("--scenario=")) out.scenario = arg.slice(11);
     else if (arg.startsWith("--rule-exp=")) out.ruleExperimentArm = arg.slice(11);
+    else if (arg.startsWith("--step11-arm=")) out.step11Arm = arg.slice(13).toUpperCase();
     else if (arg.startsWith("--batch-id=")) out.batchId = arg.slice(11);
     else if (arg.startsWith("--experiment-id=")) out.experimentId = arg.slice(16);
     else if (arg.startsWith("--job-id=")) out.jobId = arg.slice(9);
     else if (arg.startsWith("--holdout-approval-id=")) out.holdoutApprovalId = arg.slice(22);
     else if (arg === "--dry-run") out.dryRun = true;
+    else if (arg === "--no-measurement-gate") out.measurementGate = false;
     else if (arg === "--resume") out.resume = true;
     else if (arg.startsWith("--resume=")) out.resume = arg.slice(9) === "1" || arg.slice(9) === "true";
     else if (arg === "--no-worktree") out.worktreeAuto = false;
@@ -224,7 +238,8 @@ Options:
   --baseline=R-main|R78     Rules baseline (default R-main)
   --rids=0-49,60-109        Rid list/ranges (default pilot window)
   --max-steps=N             Step budget per run (default 12000)
-  --parallel=N              Playwright parallelism (default 4)
+  --parallel=N              Playwright parallelism (default 4; clamped to 1 with --measurement-gate)
+  --measurement-gate        Force parallel=1 for digest gates (or set SIM_MEASUREMENT_GATE=1)
   --viewports=blocking|all  Viewport set (default blocking)
   --replicate=N             Repeat each rid N times (default 1)
   --root=PATH               Rules root (index.html tree); auto worktree if omitted
@@ -277,10 +292,23 @@ function measurePatchSha256(meta) {
   return patchFingerprint(p).sha256;
 }
 
+function measurePatchAlreadyInTree(indexPath, patchRel) {
+  if (!patchRel || !fs.existsSync(indexPath)) return false;
+  const html = fs.readFileSync(indexPath, "utf8");
+  if (!html.includes("gbSimGameplayRng")) return false;
+  const patchPath = path.join(ROOT, patchRel);
+  if (!fs.existsSync(patchPath)) return false;
+  const applied = spawnSync("git", ["apply", "--check", patchPath], { cwd: ROOT, encoding: "utf8" });
+  return applied.status !== 0;
+}
+
 function ensureMeasurePatchedMainWorktree(meta) {
   const head = (git(["rev-parse", "HEAD"]).stdout || "").trim();
   const patchRel = measurePatchFileForMeta(meta) || MEASURE_PATCH_V2;
   const telemRel = telemPatchFileForMeta(meta);
+  if (measurePatchAlreadyInTree(path.join(ROOT, "index.html"), patchRel)) {
+    return ROOT;
+  }
   const { rulesStamp } = require(path.join(ROOT, "tests/sim/measurement-provenance.cjs"));
   const stampCore = rulesStamp({ rulesCommit: head, patchPath: path.join(ROOT, patchRel) }).stamp;
   const stamp = telemRel ? `${stampCore}|telem:${telemRel}` : stampCore;
@@ -403,6 +431,225 @@ function parseSubprocessResults(stdout) {
   return JSON.parse(line.slice("SIM_SUBPROCESS_RESULTS:".length));
 }
 
+function stallWatchdogMs() {
+  const raw = process.env.SIM_RID_STALL_MS;
+  if (raw === "0" || raw === "false") return 0;
+  if (raw) return Math.max(60_000, Number(raw) || 0);
+  return 600_000;
+}
+
+function runSubprocessJobWithWatchdog(childArgv, env, { stallMs, rid, replicateIndex, attempt }) {
+  const {
+    parseRidProgressLines,
+    killProcessTree,
+    progressSignature,
+  } = require(path.join(ROOT, "scripts/diagnostics/sim-rid-progress.cjs"));
+  const noProgressMs = stallMs > 0 ? stallMs : 600_000;
+  const pollMs = Math.min(30_000, Math.max(5000, Math.floor(noProgressMs / 4)));
+  const absoluteCapMs = noProgressMs * 6;
+
+  return new Promise((resolve) => {
+    const started = Date.now();
+    let stdout = "";
+    let stderr = "";
+    let lastProgressAt = Date.now();
+    let lastSnap = null;
+    let lastSig = "";
+    let settled = false;
+
+    const child = spawn(process.execPath, childArgv, {
+      cwd: ROOT,
+      env: { ...env, SIM_RID_PROGRESS_HEARTBEAT: "1" },
+      stdio: ["ignore", "pipe", "pipe"],
+      detached: process.platform !== "win32",
+    });
+
+    const finish = (payload) => {
+      if (settled) return;
+      settled = true;
+      clearInterval(progressPoll);
+      clearTimeout(absoluteCap);
+      resolve(payload);
+    };
+
+    const onProgressSnap = (snap) => {
+      const sig = progressSignature(snap);
+      if (sig && sig !== lastSig) {
+        lastSig = sig;
+        lastProgressAt = Date.now();
+        lastSnap = snap;
+      } else if (snap && !snap.snapError) {
+        lastSnap = snap;
+      }
+    };
+
+    child.stdout.on("data", (d) => { stdout += d; });
+    child.stderr.on("data", (d) => {
+      stderr += d;
+      parseRidProgressLines(d, onProgressSnap);
+    });
+
+    const progressPoll = setInterval(() => {
+      if (Date.now() - lastProgressAt < noProgressMs) return;
+      killProcessTree(child.pid);
+      finish({
+        ok: false,
+        stall: true,
+        stallReason: "no_bot_or_clock_progress",
+        rid,
+        replicateIndex,
+        attempt,
+        wallMs: Date.now() - started,
+        lastSnap,
+        stderr: stderr.slice(0, 500),
+      });
+    }, pollMs);
+
+    const absoluteCap = setTimeout(() => {
+      killProcessTree(child.pid);
+      finish({
+        ok: false,
+        stall: true,
+        stallReason: "absolute_cap",
+        rid,
+        replicateIndex,
+        attempt,
+        wallMs: Date.now() - started,
+        lastSnap,
+        stderr: stderr.slice(0, 500),
+      });
+    }, absoluteCapMs);
+
+    child.on("close", (code) => {
+      if (settled) return;
+      if (code !== 0) {
+        finish({
+          ok: false,
+          stall: false,
+          rid,
+          replicateIndex,
+          attempt,
+          wallMs: Date.now() - started,
+          code,
+          stderr: (stderr || stdout).slice(0, 2000),
+          lastSnap,
+        });
+        return;
+      }
+      try {
+        const row = parseSubprocessResults(stdout);
+        finish({ ok: true, row: row[0], wallMs: Date.now() - started, lastSnap });
+      } catch (e) {
+        finish({
+          ok: false,
+          stall: false,
+          rid,
+          replicateIndex,
+          attempt,
+          wallMs: Date.now() - started,
+          stderr: String(e).slice(0, 500),
+          lastSnap,
+        });
+      }
+    });
+  });
+}
+
+async function runRidWindowViaSubprocessPool({
+  rids,
+  replicate,
+  parallel,
+  args,
+  batchId,
+  plan,
+  onResult = null,
+}) {
+  const { pickViewports } = require(path.join(ROOT, "tests/sim/run.cjs"));
+  const viewportsList = pickViewports(args.viewports || "blocking");
+  const jobs = buildRidWindows(rids, replicate).map((j) => ({
+    ...j,
+    viewport: viewportsList[(j.rid >> 2) % viewportsList.length],
+  }));
+  const results = [];
+  let cursor = 0;
+  const workers = Math.min(parallel, jobs.length);
+  const stallMs = stallWatchdogMs();
+
+  async function worker() {
+    while (true) {
+      const job = jobs[cursor++];
+      if (!job) break;
+      const subBatchId = `${batchId}__sub-r${job.rid}-rep${job.replicateIndex}`;
+      const childArgv = buildSubprocessArgv(args, { rid: job.rid, subBatchId });
+      const env = { ...process.env, ...plan.simEnv, SIM_SUBPROCESS_CHILD: "1" };
+      let completedRow = null;
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const out = await runSubprocessJobWithWatchdog(childArgv, env, {
+          stallMs,
+          rid: job.rid,
+          replicateIndex: job.replicateIndex,
+          attempt,
+        });
+        if (out.ok) {
+          completedRow = {
+            ...out.row,
+            replicateIndex: job.replicateIndex,
+            wallMs: out.wallMs,
+            ...(attempt > 0 ? { stall_watchdog_retry: attempt } : {}),
+            ...(attempt > 0 ? { stall_last_snap: out.lastSnap } : {}),
+          };
+          break;
+        }
+        const failLog = {
+          event: out.stall ? "rid_progress_watchdog_kill" : "subprocess_rid_failed",
+          batchId,
+          rid: job.rid,
+          replicateIndex: job.replicateIndex,
+          attempt,
+          stallMs,
+          wallMs: out.wallMs,
+          stallReason: out.stallReason,
+          lastSnap: out.lastSnap,
+          willRetry: attempt === 0,
+          stderr: out.stderr,
+          at: new Date().toISOString(),
+        };
+        console.error(JSON.stringify(failLog));
+        if (attempt === 1) {
+          completedRow = {
+            rid: job.rid,
+            seed: job.seed,
+            replicateIndex: job.replicateIndex,
+            stuck: true,
+            reason: out.stall ? "stall_watchdog" : "subprocess_failed",
+            detail: [
+              out.stallReason || "",
+              out.lastSnap ? `last=${JSON.stringify(out.lastSnap).slice(0, 180)}` : "",
+              (out.stderr || "").slice(0, 120),
+            ].filter(Boolean).join("; ").slice(0, 240),
+            steps: 0,
+            maxRound: 0,
+            wallMs: out.wallMs,
+            stall_watchdog_retry: attempt + 1,
+            stall_last_snap: out.lastSnap,
+          };
+        }
+      }
+      results.push(completedRow);
+      if (onResult) await onResult(completedRow, results.length, jobs.length);
+    }
+  }
+
+  await Promise.all(Array.from({ length: workers }, () => worker()));
+  return {
+    results,
+    parallelConfigured: parallel,
+    actualWorkers: workers,
+    jobCount: jobs.length,
+    subprocessPerRidPool: true,
+  };
+}
+
 async function runRidWindowViaSubprocesses({
   rids,
   replicate,
@@ -473,20 +720,28 @@ async function runRidWindow({
   const results = [];
   let cursor = 0;
   const workers = Math.min(parallel, jobs.length);
+  const reuseBrowserPerWorker = workers === 1
+    && process.env.SIM_BROWSER_PER_JOB !== "1";
 
   async function worker() {
+    const browser = reuseBrowserPerWorker
+      ? await chromium.launch({ headless: true })
+      : null;
+    try {
     while (true) {
       const job = jobs[cursor++];
       if (!job) break;
       const started = Date.now();
       const ru0 = process.resourceUsage();
       const mem0 = process.memoryUsage();
-      // PROV / DEF-M: one browser per job so HTTP cache and browser-global state cannot
-      // leak between replicates in a single Node process (separate CLI invocations were stable).
-      const browser = await chromium.launch({ headless: true });
+      // PROV / DEF-M: one browser per job when multiple in-process workers share a Node
+      // process (HTTP cache leak). Single-worker batches reuse one browser, fresh context per rid.
+      const jobBrowser = browser || await chromium.launch({ headless: true });
       let context;
       try {
-        context = await browser.newContext({ serviceWorkers: "block" });
+        context = await jobBrowser.newContext({ serviceWorkers: "block" });
+        const { installDeterministicNetwork } = require(path.join(ROOT, "tests/sim/run-paced-bot.cjs"));
+        await installDeterministicNetwork(context);
         await context.addInitScript(() => {
           try {
             localStorage.clear();
@@ -537,8 +792,11 @@ async function runRidWindow({
         if (onResult) await onResult(failedRow, results.length, jobs.length);
       } finally {
         if (context) await context.close().catch(() => {});
-        await browser.close().catch(() => {});
+        if (!browser) await jobBrowser.close().catch(() => {});
       }
+    }
+    } finally {
+      if (browser) await browser.close().catch(() => {});
     }
   }
 
@@ -575,6 +833,9 @@ function flushIncrementalBatchResult({
     attemptId,
     rulesIndexSha,
   });
+  if (args.measurementGate || process.env.SIM_MEASUREMENT_GATE === "1") {
+    assertRowHarnessCommit(csvRow.harness_commit, `incremental_rid${result.rid}`);
+  }
   appendRunRows(paths.csvPath, [csvRow]);
 
   const telemLine = JSON.stringify(
@@ -623,6 +884,32 @@ function flushIncrementalBatchResult({
       wins_so_far: paths.winsSoFar,
     }));
   }
+
+  if (args.measurementGate && completedCount >= 5
+    && (completedCount % 10 === 0 || completedCount === jobTotal)) {
+    const { assertReplayDigestSanity } = require(path.join(ROOT, "scripts/diagnostics/replay-digest-sanity.cjs"));
+    const { parseCsv } = require(path.join(ROOT, "scripts/exp-report-common.cjs"));
+    const sanity = assertReplayDigestSanity(parseCsv(fs.readFileSync(paths.csvPath, "utf8")));
+    console.log(JSON.stringify({ replay_digest_sanity_checkpoint: sanity }));
+    if (!sanity.ok) {
+      throw new Error(`replay_digest_sanity: ${JSON.stringify(sanity)}`);
+    }
+  }
+
+  try {
+    hookIncrementalStageGates({
+      batchId,
+      csvPath: paths.csvPath,
+      harnessSha,
+      args,
+      root: ROOT,
+    });
+  } catch (e) {
+    if (e.stageCheckpoint) {
+      console.error(JSON.stringify({ stage_gate_abort: e.message, checkpoint: e.stageCheckpoint }));
+    }
+    throw e;
+  }
 }
 
 function rowsFromResults({
@@ -646,8 +933,14 @@ function rowsFromResults({
     const norm = normalizeRunOutcome(r, { budgetMaxSteps: args.maxSteps });
     const outcome = norm.outcome || r.outcome || (r.stuck ? "STUCK" : "ERROR");
     const naturalMetrics = enrichNaturalEndMetrics({ ...r, outcome });
-    const replayFp = replayFingerprint(r);
-    const digest = digestRunResult({ ...r, outcome });
+    const scoringHands = buildScoringHandRows(r);
+    const digestInput = {
+      ...r,
+      outcome,
+      telem: { ...(r.telem || {}), scoringHands },
+    };
+    const replayFp = replayFingerprint(digestInput);
+    const digest = digestRunResult(digestInput);
     const linkObs = r.telem?.linkObserver;
     return blankMetricsRow({
       run_id: makeRunId(batchId, r.rid, r.replicateIndex ?? 0),
@@ -700,7 +993,16 @@ function rowsFromResults({
       legal_decisions: naturalMetrics.legal_decisions,
       legal_coverage_pct: naturalMetrics.legal_coverage_pct,
       measurement_valid: norm.measurement_valid,
-      measurement_notes: [norm.measurement_notes || "", r.reason ? `reason=${r.reason}` : "", r.detail ? `detail=${r.detail}` : ""]
+      measurement_notes: [
+        norm.measurement_notes || "",
+        r.reason ? `reason=${r.reason}` : "",
+        r.detail ? `detail=${r.detail}` : "",
+        r.stall_watchdog_retry ? `stall_watchdog_retry=${r.stall_watchdog_retry}` : "",
+        r.stall_last_snap
+          ? `stall_last_snap=${JSON.stringify(r.stall_last_snap).slice(0, 220)}`
+          : "",
+        r.wall_ms_includes_hang ? "wall_ms_includes_hang=1" : "",
+      ]
         .filter(Boolean).join(" | ").slice(0, 900),
       organic_link_count: linkObs?.organicLinkCount ?? "",
       chain_depth_peak: linkObs?.chainDepthPeak ?? "",
@@ -726,6 +1028,36 @@ async function main() {
   if (!BASELINES[args.baseline]) {
     console.error(`Unknown baseline ${args.baseline}. Use c36f3b4-pre, 6f4dc92-main, 6f4dc92-Bp, R-main, or R78.`);
     process.exit(1);
+  }
+
+  const measurementGate = args.measurementGate
+    || process.env.SIM_MEASUREMENT_GATE === "1"
+    || process.env.SIM_MEASUREMENT_GATE === "true";
+  if (measurementGate && process.env.SIM_SUBPROCESS_CHILD !== "1") {
+    requireGateHarnessPin(ROOT);
+  }
+  const subprocessPool = measurementGate
+    && process.env.SIM_SUBPROCESS_CHILD !== "1"
+    && process.env.SIM_SUBPROCESS_POOL !== "0";
+  if (subprocessPool) {
+    const gatePar = Number(process.env.SIM_MEASUREMENT_GATE_PARALLEL || 0);
+    const concurrentPasses = process.env.SIM_GATE_CONCURRENT_PASSES === "1";
+    const defaultPar = concurrentPasses ? 3 : 6;
+    if (gatePar > 1) args.parallel = gatePar;
+    else if (args.parallel < 2) args.parallel = Number(process.env.SIM_MEASUREMENT_GATE_PARALLEL || defaultPar) || defaultPar;
+    console.log(JSON.stringify({
+      measurementGate: true,
+      subprocessPerRidPool: true,
+      parallel: args.parallel,
+      stallWatchdogMs: stallWatchdogMs(),
+    }));
+  } else if (measurementGate && args.parallel > 1) {
+    console.log(JSON.stringify({
+      measurementGate: true,
+      parallelClamped: { from: args.parallel, to: 1 },
+      reason: "in-process parallel unsafe without SIM_SUBPROCESS_POOL (HARNESS-GATE-ISOLATION.md)",
+    }));
+    args.parallel = 1;
   }
 
   const rids = parseRidSpec(args.rids);
@@ -787,10 +1119,18 @@ async function main() {
   const batchId = args.batchId
     || makeBatchId(`batch-${args.baseline}`, makeAttemptId({ nonce: args.baseline }));
   const hStamp = harnessStamp();
-  const harnessSha = harnessCommit();
+  const harnessSha = measurementGate ? resolvedGateHarnessCommit(ROOT) : harnessCommit();
+  if (measurementGate) {
+    assertRowHarnessCommit(harnessSha, "batch_harness_stamp");
+  }
   const policySha = policyCommit();
   const csvPathEarly = path.join(RUNS_DIR, `${batchId}.csv`);
   const { rids: completedRidsBefore, rows: completedRowsBefore } = readCompletedRidsFromCsv(csvPathEarly);
+  if (measurementGate && completedRowsBefore?.length) {
+    for (const row of completedRowsBefore) {
+      assertRowHarnessCommit(row.harness_commit, `resume_csv_rid${row.rid}`);
+    }
+  }
   const sidecarBefore = readBatchSidecar(csvPathEarly);
   const autoResumePartial = completedRidsBefore.size > 0
     && process.env.SIM_BATCH_AUTO_RESUME !== "0"
@@ -801,7 +1141,11 @@ async function main() {
   if (args.resume && sidecarBefore?.attempt_id) {
     attemptId = sidecarBefore.attempt_id;
   }
-  const pendingRids = filterPendingRids(rids, completedRidsBefore);
+  let ridQueue = rids;
+  if (measurementGate) {
+    ridQueue = applyV4PendingFilters({ batchId, rids: ridQueue, root: ROOT });
+  }
+  const pendingRids = filterPendingRids(ridQueue, completedRidsBefore);
   const resumeSkipped = rids.length - pendingRids.length;
   const rulesIndexPath = path.join(rulesRoot, "index.html");
   const rulesIndexSha = fs.existsSync(rulesIndexPath)
@@ -839,6 +1183,7 @@ async function main() {
       ...defaultCdnFixtureEnv(),
       ...(baselineMeta.scoringVariant ? { SIM_SCORING_VARIANT: baselineMeta.scoringVariant } : {}),
       ...(args.ruleExperimentArm ? { SIM_RULE_EXPERIMENTS: args.ruleExperimentArm } : {}),
+      ...(args.step11Arm ? { SIM_STEP11_ARM: args.step11Arm } : {}),
     },
   };
 
@@ -851,6 +1196,7 @@ async function main() {
   const useSubprocessReplicate = args.replicate > 1
     && process.env.SIM_SUBPROCESS_CHILD !== "1"
     && process.env.SIM_SUBPROCESS_REPLICATE !== "0";
+  const useSubprocessPool = subprocessPool && args.replicate >= 1;
 
   const jobTotal = rids.length * args.replicate;
   const baseCompleted = completedRidsBefore.size;
@@ -872,12 +1218,23 @@ async function main() {
     const resume = args.resume === true || args.resume === "1";
     assertNewBatchOutput(csvPath, { batchId, attemptId, resume });
     ensureCsvHeader(csvPath);
+    const sidecar = schemaSidecar(csvPath);
+    const sideMeta = JSON.parse(fs.readFileSync(sidecar, "utf8"));
     for (const p of [telemPath, telemV3Path, telemV4Path, telemHandsPath]) {
+      const telemSide = schemaSidecar(p);
+      if (resume && !fs.existsSync(telemSide) && fs.existsSync(p)) {
+        fs.writeFileSync(telemSide, `${JSON.stringify({
+          schema_version: sideMeta.schema_version,
+          kind: "jsonl",
+          attempt_id: sideMeta.attempt_id || attemptId,
+          batch_id: batchId,
+          incremental_checkpoint: true,
+          created_at: sideMeta.created_at || new Date().toISOString(),
+        }, null, 2)}\n`, "utf8");
+      }
       assertNewBatchOutput(p, { batchId, attemptId, resume });
       if (!fs.existsSync(p)) fs.writeFileSync(p, "", "utf8");
     }
-    const sidecar = schemaSidecar(csvPath);
-    const sideMeta = JSON.parse(fs.readFileSync(sidecar, "utf8"));
     sideMeta.attempt_id = attemptId;
     sideMeta.batch_id = batchId;
     sideMeta.incremental_checkpoint = true;
@@ -929,15 +1286,25 @@ async function main() {
     process.exit(0);
   }
 
-  const windowRun = useSubprocessReplicate
-    ? await runRidWindowViaSubprocesses({
+  const windowRun = useSubprocessPool
+    ? await runRidWindowViaSubprocessPool({
       rids: pendingRids,
       replicate: args.replicate,
+      parallel: args.parallel,
       args,
       batchId,
       plan,
+      onResult,
     })
-    : await runRidWindow({
+    : useSubprocessReplicate
+      ? await runRidWindowViaSubprocesses({
+        rids: pendingRids,
+        replicate: args.replicate,
+        args,
+        batchId,
+        plan,
+      })
+      : await runRidWindow({
       rids: pendingRids,
       replicate: args.replicate,
       maxSteps: args.maxSteps,

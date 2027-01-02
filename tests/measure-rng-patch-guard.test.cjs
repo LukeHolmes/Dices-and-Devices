@@ -1,12 +1,11 @@
 #!/usr/bin/env node
 "use strict";
 /**
- * Guard: patched rules (measure v2) must not leave gameplay Math.random() bypass sites.
+ * Guard: production index.html must not leave gameplay Math.random() bypass sites
+ * when sim/daily seeded streams are active (measure v2 rules baked into index.html).
  */
 const fs = require("node:fs");
-const os = require("node:os");
 const path = require("node:path");
-const { spawnSync } = require("node:child_process");
 const { describe, it } = require("node:test");
 const assert = require("node:assert/strict");
 
@@ -38,8 +37,8 @@ const COSMETIC_LINE = [
   /per-die face draws use/,
 ];
 
-/** Forbidden substrings in PATCHED index (gameplay must use gameplayRandom / gbSim). */
-const FORBIDDEN_IN_PATCHED = [
+/** Forbidden substrings in index (gameplay must use gameplayRandom / gbSim). */
+const FORBIDDEN_IN_INDEX = [
   /Math\.floor\(Math\.random\(\) \* die\.faces\.length\)/,
   /Math\.floor\(Math\.random\(\) \* 5\)/,
   /free\[Math\.floor\(Math\.random\(\) \* free\.length\)\]/,
@@ -56,17 +55,8 @@ const FORBIDDEN_IN_PATCHED = [
   /const roll = typeof rng === 'function' \? rng\(\) : Math\.random\(\)/,
 ];
 
-function applyPatchToString(source) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "gb-patch-guard-"));
-  const wt = path.join(dir, "index.html");
-  fs.writeFileSync(wt, source);
-  const ap = spawnSync("git", ["apply", "--whitespace=nowarn", PATCH], { cwd: dir, encoding: "utf8" });
-  assert.equal(ap.status, 0, `git apply failed: ${ap.stderr || ap.stdout}`);
-  return fs.readFileSync(wt, "utf8");
-}
-
-function lineHitsForbidden(patched, re) {
-  const lines = patched.split("\n");
+function lineHitsForbidden(source, re) {
+  const lines = source.split("\n");
   const hits = [];
   for (let i = 0; i < lines.length; i += 1) {
     if (re.test(lines[i])) hits.push({ line: i + 1, text: lines[i].trim().slice(0, 120) });
@@ -74,23 +64,37 @@ function lineHitsForbidden(patched, re) {
   return hits;
 }
 
-describe("measure patch v2 guard", () => {
-  it("applies cleanly to HEAD index.html", () => {
-    const st = spawnSync("git", ["apply", "--check", PATCH], { cwd: ROOT, encoding: "utf8" });
-    assert.equal(st.status, 0, st.stderr);
+describe("production RNG guard (index.html)", () => {
+  it("includes baked-in gameplay routing helpers (v2)", () => {
+    const html = fs.readFileSync(INDEX, "utf8");
+    for (const needle of [
+      "const gbSimGameplayRng =",
+      "const gameplayRandom =",
+      "const simSeededGameplay =",
+      "const runRandomFn = () => gameplayRandom()",
+      "const rng = (dailyRunActive || (typeof window !== 'undefined' && typeof window.__GB_SIM_GAME_RANDOM__ === 'function'))",
+    ]) {
+      assert.ok(html.includes(needle), `missing ${needle}`);
+    }
   });
 
-  it("removes all gameplay Math.random bypass sites in patched tree", () => {
-    const patched = applyPatchToString(fs.readFileSync(INDEX, "utf8"));
+  it("removes all gameplay Math.random bypass sites in HEAD index.html", () => {
+    const html = fs.readFileSync(INDEX, "utf8");
     const failures = [];
-    for (const re of FORBIDDEN_IN_PATCHED) {
-      const hits = lineHitsForbidden(patched, re);
+    for (const re of FORBIDDEN_IN_INDEX) {
+      const hits = lineHitsForbidden(html, re);
       if (hits.length) failures.push({ pattern: String(re), hits });
     }
     assert.equal(failures.length, 0, JSON.stringify(failures, null, 2));
   });
 
-  it("documents uncovered Math.random lines in pristine index (informational allowlist)", () => {
+  it("measure v2 patch is optional (already applied when git apply --check fails)", () => {
+    const { spawnSync } = require("node:child_process");
+    const st = spawnSync("git", ["apply", "--check", PATCH], { cwd: ROOT, encoding: "utf8" });
+    assert.notEqual(st.status, 0, "patch should not apply cleanly once baked into index.html");
+  });
+
+  it("documents uncovered Math.random lines (cosmetic-only allowlist)", () => {
     const raw = fs.readFileSync(INDEX, "utf8").split("\n");
     const uncovered = [];
     raw.forEach((text, i) => {
@@ -99,19 +103,10 @@ describe("measure patch v2 guard", () => {
       if (/gbSimGameplayRng|gameplayRandom|simSeededGameplay|__GB_SIM_GAME_RANDOM__/.test(text)) return;
       uncovered.push({ line: i + 1, text: text.trim().slice(0, 100) });
     });
-    // After v2 patch, gameplay sites should be patched; remaining uncovered on pristine
-    // index must be listed in FORBIDDEN or become cosmetic-only post-patch.
-    const patched = applyPatchToString(fs.readFileSync(INDEX, "utf8"));
-    const stillGameplay = uncovered.filter(({ line }) => {
+    const gameplayLeft = uncovered.filter(({ line }) => {
       const t = raw[line - 1];
-      return FORBIDDEN_IN_PATCHED.some((re) => re.test(t));
+      return FORBIDDEN_IN_INDEX.some((re) => re.test(t));
     });
-    for (const site of stillGameplay) {
-      const pt = patched.split("\n")[site.line - 1] || "";
-      assert.ok(
-        !FORBIDDEN_IN_PATCHED.some((re) => re.test(pt)),
-        `line ${site.line} still gameplay-random after patch: ${pt.slice(0, 100)}`,
-      );
-    }
+    assert.equal(gameplayLeft.length, 0, JSON.stringify(gameplayLeft, null, 2));
   });
 });

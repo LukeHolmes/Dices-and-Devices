@@ -1,0 +1,32 @@
+{
+  "generated_at": "2026-12-30T15:10:00.000Z",
+  "gate_version": "v3",
+  "verdict": "INVALID",
+  "verdict_note": "Mixed harness_commit across batches in one gate attempt — not a reproducibility FAIL. Historical CSV/telemetry retained; do not use for pass/fail.",
+  "run_ts": "2026-12-30T0256",
+  "batches": [
+    {
+      "batch_id": "STEP10-PHASE1-REPRO-R3-0-2026-12-30T0256",
+      "harness_commit": "26294bb4d0e026a15ca7f965fc6a65f507cdf179",
+      "rows_completed": 150
+    },
+    {
+      "batch_id": "STEP10-PHASE1-REPRO-R3-1-2026-12-30T0256",
+      "harness_commit": "37a4e6a",
+      "rows_completed_partial": 135,
+      "stopped_early": true
+    }
+  ],
+  "early_overlap_compare": {
+    "artifact": "diagnostics/tracking/step10/phase1-repro-v3-early-batch01-warning.json",
+    "overlap_rows": 135,
+    "identical": 128,
+    "differing": 7,
+    "notable_outcome_flips": {
+      "rid_26": "WIN→BUST",
+      "rid_27": "BUST→WIN"
+    }
+  },
+  "superseded_by": "phase1-repro-50x3-check-v4.json",
+  "policy": "Gate runs only from PIN worktree with GATE_HARNESS_PIN assertion (see HARNESS-GATE-ISOLATION.md)"
+}

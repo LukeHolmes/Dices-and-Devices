@@ -39,8 +39,8 @@ function histogram(nums, bins) {
   return h;
 }
 
-function v4MetricsByRid(batchId) {
-  const v4 = loadJsonl(path.join(RUNS, `${batchId}.telem-v4-rounds.jsonl`));
+function v4MetricsByRid(batchId, runsDir = RUNS) {
+  const v4 = loadJsonl(path.join(runsDir, `${batchId}.telem-v4-rounds.jsonl`));
   const byRid = new Map();
   for (const row of v4) {
     if (!byRid.has(row.rid)) byRid.set(row.rid, { purchases: 0, refreshes: 0, gambles: 0, rounds: [] });
@@ -130,12 +130,16 @@ function main() {
   const batchArg = process.argv.find((a) => a.startsWith("--batch-id=") || a.startsWith("--batch="));
   const batchId = batchArg ? batchArg.split("=")[1] : null;
   if (!batchId) {
-    console.error("Usage: step10-shop-v1-150-report.cjs --batch-id=BATCH");
+    console.error("Usage: step10-shop-v1-150-report.cjs --batch-id=BATCH [--root=measure-root]");
     process.exit(2);
   }
-  fs.mkdirSync(OUT, { recursive: true });
+  const rootArg = process.argv.find((a) => a.startsWith("--root=") || a.startsWith("--measure-root="));
+  const measureRoot = rootArg ? path.resolve(rootArg.split("=").slice(1).join("=")) : ROOT;
+  const runsDir = path.join(measureRoot, "diagnostics/tracking/runs");
+  const outDir = path.join(measureRoot, "diagnostics/tracking/step10");
+  fs.mkdirSync(outDir, { recursive: true });
 
-  const rows = parseCsv(fs.readFileSync(path.join(RUNS, `${batchId}.csv`), "utf8"));
+  const rows = parseCsv(fs.readFileSync(path.join(runsDir, `${batchId}.csv`), "utf8"));
   const ridSet = new Set(SHOP_V1_150_RIDS);
   const scoped = rows.filter((r) => ridSet.has(Number(r.rid)));
   const natural = scoped.filter((r) => r.outcome === "WIN" || r.outcome === "BUST");
@@ -149,8 +153,8 @@ function main() {
   const refWins = refNat.filter((r) => r.outcome === "WIN").length;
   const refCi = wilson(refWins, refNat.length);
 
-  const v4By = v4MetricsByRid(batchId);
-  const telemV2 = readTelemJsonl(path.join(RUNS, `${batchId}.telem-v2.jsonl`));
+  const v4By = v4MetricsByRid(batchId, runsDir);
+  const telemV2 = readTelemJsonl(path.join(runsDir, `${batchId}.telem-v2.jsonl`));
   const telemByRid = Object.fromEntries(telemV2.map((t) => [t.rid, t]));
 
   const purchasesPerRun = [];
@@ -263,7 +267,7 @@ function main() {
     llm_calls_all_zero: llmAllZero,
   };
 
-  fs.writeFileSync(path.join(OUT, "shop-v1-150-report.json"), `${JSON.stringify(report, null, 2)}\n`);
+  fs.writeFileSync(path.join(outDir, "shop-v1-150-report.json"), `${JSON.stringify(report, null, 2)}\n`);
 
   const md = `# Step 10 — main-measure-shop-v1 (150-run) report
 
@@ -311,7 +315,7 @@ Win rate among runs that bought each item (not causal): see \`shop-v1-150-report
 
 - Reconcile: **${reconcile.runs_ok}/${reconcile.runs_total}** · stuck: **${stuckCount}** · llm_calls all zero: **${llmAllZero}**
 `;
-  fs.writeFileSync(path.join(OUT, "SHOP-V1-150-REPORT.md"), md);
+  fs.writeFileSync(path.join(outDir, "SHOP-V1-150-REPORT.md"), md);
   console.log(JSON.stringify(report, null, 2));
 }
 

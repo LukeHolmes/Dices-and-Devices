@@ -130,8 +130,10 @@
     return "BOOT";
   };
 
-  const drawAtIndex = (base, round, phase, caller, index) => {
-    const label = `v6:${round}:${phase}:${caller}:${index}`;
+  const drawAtIndex = (base, round, caller, index) => {
+    // v7: phase omitted from substream label — cosmetic/timing can flicker phase reads
+    // between identical bot decisions (DEF-M-SERIAL-REPLICATE-VARIANCE).
+    const label = `v7:${round}:${caller}:${index}`;
     const subSeed = deriveSeed32(deriveSeed32(base, "game-draw"), label);
     return mulberry32(subSeed)();
   };
@@ -152,7 +154,7 @@
     if (base == null) return BOOT_DRAW;
     const round = Math.max(0, Math.floor(Number(roundId) || 0));
     const phase = resolveHarnessPhase();
-    const bucketKey = `${round}\0${phase}\0${name}`;
+    const bucketKey = `${round}\0${name}`;
     let bucket = drawIndexBuckets.get(bucketKey);
     if (!bucket) {
       bucket = { nextIndex: 0 };
@@ -162,7 +164,7 @@
     bucket.nextIndex += 1;
     const n = (window.__GB_SIM_RNG_DRAW_COUNT__ = (window.__GB_SIM_RNG_DRAW_COUNT__ || 0) + 1);
     window.__GB_SIM_LAST_GAME_DRAW_SITE__ = name;
-    const value = drawAtIndex(base, round, phase, name, index);
+    const value = drawAtIndex(base, round, name, index);
     pushGameDrawRecord({
       n,
       site: name,
@@ -225,5 +227,56 @@
   window.__GB_SIM_GAME_RANDOM__ = taggedGameRandom;
   window.__GB_SIM_STEP_SYNC__ = true;
 
-  window.__GB_SIM_HARNESS_REV__ = "2026-11-19-harness-clock-v7";
+  window.__GB_SIM_HARNESS_REV__ = "2026-12-28-harness-rng-v7-phaseless";
+
+  /**
+   * Measurement-only: count live timers/rAF (sim mode). Lock exception — harness hook only.
+   */
+  window.__GB_SIM_INSTALL_DECISION_PROBE__ = function installDecisionProbe() {
+    if (window.__GB_SIM_DECISION_PROBE__) return;
+    const probe = {
+      pendingTimeouts: 0,
+      pendingIntervals: 0,
+      pendingRaf: 0,
+      totalTimeoutScheduled: 0,
+      totalRafScheduled: 0,
+    };
+    window.__GB_SIM_DECISION_PROBE__ = probe;
+    const origSt = window.setTimeout.bind(window);
+    const origSi = window.setInterval.bind(window);
+    const origStClear = window.clearTimeout.bind(window);
+    const origSiClear = window.clearInterval.bind(window);
+    const origRaf = window.requestAnimationFrame.bind(window);
+    const origCaf = window.cancelAnimationFrame.bind(window);
+    window.setTimeout = function patchedTimeout(fn, ms, ...rest) {
+      probe.pendingTimeouts += 1;
+      probe.totalTimeoutScheduled += 1;
+      return origSt(() => {
+        probe.pendingTimeouts = Math.max(0, probe.pendingTimeouts - 1);
+        fn();
+      }, ms, ...rest);
+    };
+    window.setInterval = function patchedInterval(fn, ms, ...rest) {
+      probe.pendingIntervals += 1;
+      const id = origSi(fn, ms, ...rest);
+      return id;
+    };
+    window.clearInterval = function patchedClearInterval(id) {
+      probe.pendingIntervals = Math.max(0, probe.pendingIntervals - 1);
+      return origSiClear(id);
+    };
+    window.requestAnimationFrame = function patchedRaf(cb) {
+      probe.pendingRaf += 1;
+      probe.totalRafScheduled += 1;
+      return origRaf((ts) => {
+        probe.pendingRaf = Math.max(0, probe.pendingRaf - 1);
+        cb(ts);
+      });
+    };
+    window.cancelAnimationFrame = function patchedCaf(id) {
+      probe.pendingRaf = Math.max(0, probe.pendingRaf - 1);
+      return origCaf(id);
+    };
+    window.clearTimeout = origStClear;
+  };
 })();

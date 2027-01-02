@@ -31,7 +31,7 @@ function main() {
   const batchId =
     process.env.STEP10_SHOP_V1_150_BATCH_ID
     || `STEP10-SHOP-V1-150-${gitShort()}-${stamp()}`;
-  const parallel = Number(process.env.STEP10_SHOP_V1_PARALLEL || "8") || 8;
+  const parallel = Number(process.env.STEP10_SHOP_V1_PARALLEL || "1") || 1;
   const logPath = process.env.STEP10_SHOP_V1_LOG || path.join("/opt/cursor/artifacts", "step10-shop-v1-150.log");
 
   fs.mkdirSync(OUT, { recursive: true });
@@ -56,8 +56,11 @@ function main() {
     `--rids=${RID_SPEC}`,
     "--replicate=1",
     `--parallel=${parallel}`,
+    "--measurement-gate",
     `--batch-id=${batchId}`,
     "--viewports=blocking",
+    "--no-worktree",
+    `--root=${ROOT}`,
   ];
   if (dry) batchArgs.push("--dry-run");
 
@@ -68,6 +71,10 @@ function main() {
     SIM_NODE_PACED: "1",
     SIM_BATCH_CHECKPOINT: "1",
     SIM_BATCH_AUTO_RESUME: "1",
+    SIM_LINK_OBSERVER: "0",
+    SIM_MEASUREMENT_GATE: "1",
+    SIM_BOOT_SETTLE_MS: "4000",
+    SIM_POLICY_REVISION: "2026-12-26-main-measure-shop-v1",
   };
 
   console.log(JSON.stringify({ step: "batch", batchId, batchArgs }, null, 2));

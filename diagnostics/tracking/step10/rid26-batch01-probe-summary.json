@@ -1,0 +1,16 @@
+{
+  "generated_at": "2026-12-30T15:05:00.000Z",
+  "rid": 26,
+  "run_ts": "2026-12-30T0256",
+  "batch0": { "outcome": "WIN", "replay_digest": "49809d60faea443fdc087703e744554fbd82bbfface54a6cbc16146370c1098a", "harness_commit": "26294bb" },
+  "batch1": { "outcome": "BUST", "replay_digest": "ff8f476e8c891c78b5978236ab442c32f1108217d4a6034471bfdc5666292acf", "harness_commit": "37a4e6a" },
+  "current_harness_stable_check": {
+    "harness": "41974a0+w304c7462bdcf2452",
+    "two_consecutive_runs": "BUST / ff8f476e…292acf (matches batch1)",
+    "conclusion": "Cross-batch drift aligns with harness tree change mid-v3, not simultaneous replay flake on present HEAD."
+  },
+  "decision_probe": {
+    "capture_rid_cross_batch_divergence": "not_run (batch2 CSV missing; historical digests from different harness SHAs)",
+    "recommendation": "Re-run full 50x3 v3 on pinned harness 37a5f72+ with frozen working tree; discard batch0@26294bb / partial batch1 mix."
+  }
+}

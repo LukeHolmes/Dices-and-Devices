@@ -6,7 +6,12 @@
  */
 const fs = require("node:fs");
 const path = require("node:path");
-const { replayFingerprint, digestRunResult } = require("../../tests/helpers/run-results-csv.cjs");
+const {
+  replayFingerprint,
+  digestRunResult,
+  decisionLedgerFromResult,
+} = require("../../tests/helpers/run-results-csv.cjs");
+const { buildScoringHandRows } = require("../../scripts/telem-scoring-hands-v1.cjs");
 const { runOneGame, pickViewports, startServer } = require("../../tests/sim/run.cjs");
 
 const ROOT = path.join(__dirname, "../..");
@@ -24,6 +29,33 @@ function arg(name, dflt) {
 }
 
 function compareTraces(a, b) {
+  const la = decisionLedgerFromResult({
+    stepTrace: a.trace,
+    telem: { shopPolicySteps: a.shopSteps || [], scoringHands: a.scoringHands || [] },
+  });
+  const lb = decisionLedgerFromResult({
+    stepTrace: b.trace,
+    telem: { shopPolicySteps: b.shopSteps || [], scoringHands: b.scoringHands || [] },
+  });
+  const sa = JSON.stringify(la);
+  const sb = JSON.stringify(lb);
+  if (sa !== sb) {
+    for (let i = 0; i < Math.max(la.scoreSeq.length, lb.scoreSeq.length); i += 1) {
+      if (JSON.stringify(la.scoreSeq[i]) !== JSON.stringify(lb.scoreSeq[i])) {
+        return { step: i, fieldDiff: ["scoreSeq"], a: la.scoreSeq[i], b: lb.scoreSeq[i] };
+      }
+    }
+    for (let i = 0; i < Math.max(la.shopSeq.length, lb.shopSeq.length); i += 1) {
+      if (JSON.stringify(la.shopSeq[i]) !== JSON.stringify(lb.shopSeq[i])) {
+        return { step: i, fieldDiff: ["shopSeq"], a: la.shopSeq[i], b: lb.shopSeq[i] };
+      }
+    }
+    for (let i = 0; i < Math.max(la.botSeq.length, lb.botSeq.length); i += 1) {
+      if (JSON.stringify(la.botSeq[i]) !== JSON.stringify(lb.botSeq[i])) {
+        return { step: i, fieldDiff: ["botSeq"], a: la.botSeq[i], b: lb.botSeq[i] };
+      }
+    }
+  }
   const ta = a.trace || [];
   const tb = b.trace || [];
   const n = Math.min(ta.length, tb.length);
@@ -116,8 +148,13 @@ async function main() {
       const r = await runOneGame(page, {
         rid, seed, strategy: "builder", viewport, maxSteps, booted,
       });
-      const fp = replayFingerprint(r);
-      const digest = digestRunResult({ ...r, outcome: r.outcome || "BUST" });
+      const digestInput = {
+        ...r,
+        outcome: r.outcome || "BUST",
+        telem: { ...(r.telem || {}), scoringHands: buildScoringHandRows(r) },
+      };
+      const fp = replayFingerprint(digestInput);
+      const digest = digestRunResult(digestInput);
       const row = {
         attempt,
         digest,
@@ -127,6 +164,8 @@ async function main() {
         rng_sha256: fp.rng,
         checkpoints_sha256: fp.checkpoints,
         trace: r.stepTrace || [],
+        shopSteps: r.telem?.shopPolicySteps || [],
+        scoringHands: digestInput.telem.scoringHands,
         profile: r.profile || null,
         wallMs: r.wallMs,
       };

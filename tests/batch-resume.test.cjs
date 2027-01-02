@@ -32,3 +32,17 @@ test("readCompletedRidsFromCsv parses rid column", () => {
   assert.equal(winsFromCsvRows(rows), 1);
   fs.rmSync(dir, { recursive: true });
 });
+
+test("readCompletedRidsFromCsv ignores incomplete terminal rows", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "batch-resume-"));
+  const csv = path.join(dir, "t2.csv");
+  ensureCsvHeader(csv);
+  appendRunRows(csv, [
+    blankMetricsRow({ rid: 5, outcome: "INCOMPLETE", measurement_valid: "0" }),
+    blankMetricsRow({ rid: 6, outcome: "WIN", measurement_valid: "1", replay_digest: "abc" }),
+  ]);
+  const { rids } = readCompletedRidsFromCsv(csv);
+  assert.ok(!rids.has(5));
+  assert.ok(rids.has(6));
+  fs.rmSync(dir, { recursive: true });
+});

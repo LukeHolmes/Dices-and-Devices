@@ -87,7 +87,17 @@ async function ensureHarnessDeterminism(page) {
     } else {
       runVisual();
     }
+    if (window.__GB_SIM_DECISION_PROBE_FLAG__) {
+      if (typeof window.__GB_SIM_INSTALL_DECISION_PROBE__ === "function") {
+        window.__GB_SIM_INSTALL_DECISION_PROBE__();
+      }
+    }
   });
+  if (process.env.SIM_DECISION_PROBE === "1") {
+    await page.addInitScript(() => {
+      window.__GB_SIM_DECISION_PROBE_FLAG__ = true;
+    });
+  }
   page.__gbHarnessShimInstalled = true;
 }
 
@@ -131,8 +141,10 @@ async function bootPage(page, baseUrl, viewport) {
   const linkQ = process.env.SIM_LINK_OBSERVER === "1" ? "&linkObserver=1" : "";
   const ruleExp = process.env.SIM_RULE_EXPERIMENTS || "";
   const ruleQ = ruleExp ? `&ruleExp=${encodeURIComponent(ruleExp)}` : "";
+  const step11Arm = process.env.SIM_STEP11_ARM || "";
+  const step11Q = step11Arm ? `&step11Arm=${encodeURIComponent(step11Arm)}` : "";
   const navOpts = { waitUntil: "domcontentloaded", timeout: 120_000 };
-  const entryUrl = `${baseUrl}/index.html?e2e=1&simPolicy=${encodeURIComponent(simPolicy)}${observerQ}${linkQ}${ruleQ}`;
+  const entryUrl = `${baseUrl}/index.html?e2e=1&simPolicy=${encodeURIComponent(simPolicy)}${observerQ}${linkQ}${ruleQ}${step11Q}`;
   if (clockModeActive()) {
     await gotoWithClock(page, entryUrl, navOpts);
     await waitForPredicateWithClock(page, "!!window.__GB_E2E__", { timeoutMs: 120_000 });
@@ -288,7 +300,9 @@ async function runOneGame(
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     const simPolicy = process.env.SIM_POLICY_REVISION || "2026-11-11-phase-b-v1";
     const linkQ = process.env.SIM_LINK_OBSERVER === "1" ? "&linkObserver=1" : "";
-    const reentryUrl = `${page.__baseUrl}/index.html?e2e=1&simPolicy=${encodeURIComponent(simPolicy)}${linkQ}`;
+    const step11ArmRe = process.env.SIM_STEP11_ARM || "";
+    const step11QRe = step11ArmRe ? `&step11Arm=${encodeURIComponent(step11ArmRe)}` : "";
+    const reentryUrl = `${page.__baseUrl}/index.html?e2e=1&simPolicy=${encodeURIComponent(simPolicy)}${linkQ}${step11QRe}`;
     const reNav = { waitUntil: "domcontentloaded", timeout: 90_000 };
     if (clockModeActive()) {
       await gotoWithClock(page, reentryUrl, reNav);

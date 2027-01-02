@@ -14,6 +14,10 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
   const tracingSteps = Boolean(traceSteps) || Array.isArray(window.__GB_SIM_STEP_TRACE__);
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const yieldClock = async (ms) => {
+    if (awaitClock && typeof window.__GB_SIM_NODE_CLOCK_TICK__ === "function") {
+      await window.__GB_SIM_NODE_CLOCK_TICK__(Math.max(0, Number(ms) || 0));
+      return;
+    }
     if (awaitClock) {
       await new Promise((resolve) => {
         window.__GB_SIM_PENDING_CLOCK_MS__ = Math.max(0, Number(ms) || 0);
@@ -76,19 +80,33 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
     }
     await spinUntil(() => !playTransitionPending(), 480);
   };
+  const canonTerminalPhase = (canon) => {
+    const ph = canon?.phase;
+    return ph === "VICTORY" || ph === "RAP_SHEET" ? ph : null;
+  };
+  const simTerminalReached = () => {
+    if (window.__GB_SIM_MEASUREMENT_STRICT__ !== true) return null;
+    return canonTerminalPhase(canonicalState());
+  };
+  const simStateAlignedForDecision = () => {
+    const raw = window.__GB_E2E__?.getState?.();
+    const canon = canonicalState();
+    if (!raw || !canon) return true;
+    if (raw.phase !== canon.phase) return false;
+    if (!!raw.roundClearVisible !== !!canon.roundClearVisible) return false;
+    if (!!raw.roundClearCanContinue !== !!canon.roundClearCanContinue) return false;
+    return true;
+  };
   const harnessQuiescent = () => {
-    if (window.__GB_SIM_CLOCK_RESOLVE__) return false;
-    return !playTransitionPending();
+    if (window.__GB_SIM_CLOCK_RESOLVE__ && window.__GB_SIM_MEASUREMENT_STRICT__ !== true) return false;
+    if (playTransitionPending()) return false;
+    if (simTerminalReached()) return true;
+    return simStateAlignedForDecision();
   };
   const awaitHarnessQuiescence = async () => {
     if (!awaitClock) return;
     await spinUntil(harnessQuiescent, 240);
-    await spinUntil(() => {
-      const c = canonicalState();
-      const s = window.__GB_E2E__?.getState?.();
-      if (!c?.phase || !s?.phase) return true;
-      return c.phase === s.phase;
-    }, 96);
+    await spinUntil(simStateAlignedForDecision, 160);
     await yieldClock(16);
   };
 
@@ -120,16 +138,20 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
       await spinUntil(harnessQuiescent, 240);
       return;
     }
+    const measurementStrict = window.__GB_SIM_MEASUREMENT_STRICT__ === true;
+    if (measurementStrict) await awaitHarnessQuiescence();
     profile.settleCalls += 1;
     let prev = null;
     let stable = 0;
-    for (let i = 0; i < 120; i += 1) {
+    const stableNeed = measurementStrict ? 12 : 8;
+    const settleCap = measurementStrict ? 240 : 120;
+    for (let i = 0; i < settleCap; i += 1) {
       profile.settleIters += 1;
       const c = canonicalState();
       const sig = `${hashCanonical(c)}|${c?.phase ?? ""}|${c?.score ?? ""}|${c?.hands ?? ""}`;
       if (sig === prev) stable += 1;
       else { stable = 0; prev = sig; }
-      if (stable >= 4 && harnessQuiescent()) return;
+      if (stable >= stableNeed && harnessQuiescent()) return;
       await yieldClock(16);
     }
     profile.settleCaps += 1;
@@ -169,6 +191,15 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
     localStorage.removeItem("gutterbones1977:run:v1");
   }
 
+  const buttonScanLabel = (el) => {
+    const lk = el.getAttribute("data-layout-key") || "";
+    const fromText = (el.innerText || "").trim().replace(/\s+/g, " ");
+    if (fromText) return fromText.slice(0, 80);
+    const stableLayoutKeys = new Set(["title-mute", "title-settings", "shop-refresh-stock"]);
+    if (stableLayoutKeys.has(lk)) return lk;
+    return (el.getAttribute("aria-label") || "").trim().replace(/\s+/g, " ").slice(0, 80);
+  };
+
   const scan = () => {
     document.querySelectorAll("[data-pt]").forEach((e) => e.removeAttribute("data-pt"));
     const W = innerWidth;
@@ -189,7 +220,7 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
       if (cs.visibility === "hidden" || cs.pointerEvents === "none" || +cs.opacity === 0) continue;
       const r = b.getBoundingClientRect();
       if (r.width < 2 || r.height < 2) continue;
-      const t = (b.innerText || b.getAttribute("aria-label") || "").trim().replace(/\s+/g, " ").slice(0, 80);
+      const t = buttonScanLabel(b);
       const cx = r.x + r.width / 2;
       const cy = r.y + r.height / 2;
       if (cx < 0 || cy < 0 || cx > W || cy > H) continue;
@@ -237,6 +268,39 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
     !!(document.querySelector('[data-layout-key="boss-intro-overlay"]')
       || window.__GB_E2E__?.isBossIntroVisible?.());
 
+  const decisionInputProbe = (snap) => {
+    const raw = window.__GB_E2E__?.getState?.() || null;
+    const canon = snap?.canonical || canonicalState();
+    const canonKeys = canon && typeof canon === "object" ? Object.keys(canon) : [];
+    const rawKeys = raw && typeof raw === "object" ? Object.keys(raw) : [];
+    const stateFieldDiff = [];
+    for (const k of new Set([...canonKeys, ...rawKeys])) {
+      if (JSON.stringify(raw?.[k]) !== JSON.stringify(canon?.[k])) stateFieldDiff.push(k);
+    }
+    const dbg = window.__GB_E2E__?.debugStuck?.();
+    const probe = window.__GB_SIM_DECISION_PROBE__ || null;
+    const tp = transitionProbe();
+    return {
+      virtualNowMs: window.__GB_SIM_VIRTUAL_NOW_MS__ ?? null,
+      perfNowMs: typeof performance !== "undefined" ? performance.now() : null,
+      wallNowMs: Date.now(),
+      pendingTimers: probe?.pendingTimeouts ?? null,
+      pendingIntervals: probe?.pendingIntervals ?? null,
+      pendingRaf: probe?.pendingRaf ?? null,
+      totalTimeoutScheduled: probe?.totalTimeoutScheduled ?? null,
+      totalRafScheduled: probe?.totalRafScheduled ?? null,
+      clockDrains: profile.clockDrains ?? 0,
+      stateFieldDiff,
+      rawPhase: raw?.phase ?? null,
+      canonPhase: canon?.phase ?? null,
+      rawRoundClear: !!raw?.roundClearVisible,
+      canonRoundClear: !!canon?.roundClearVisible,
+      animating: playTransitionPending(),
+      debugStuck: dbg || null,
+      busy: tp,
+    };
+  };
+
   const transitionProbe = () => {
     const dbg = window.__GB_E2E__?.debugStuck?.();
     return {
@@ -265,6 +329,11 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
   const openStepTrace = (snap, step) => {
     if (!tracingSteps) return;
     const probe = transitionProbe();
+    const decisionInput =
+      window.__GB_SIM_DECISION_PROBE_FLAG__ === true
+        || window.__GB_SIM_DECISION_PROBE__ != null
+        ? decisionInputProbe(snap)
+        : undefined;
     traceEntry = {
       step,
       stateHash: hashCanonical(snap.canonical),
@@ -286,6 +355,7 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
       candidateCount: snap.btn.length,
       candidates: snap.btn.map((b) => `${b.lk}|${b.t}`),
       btnKeys: snap.btn.map((b) => b.lk),
+      decisionInput,
     };
     stepTrace.push(traceEntry);
   };
@@ -569,7 +639,18 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
     profile.steps += 1;
     const st = mergeSimState(snap.st, snap.canonical);
     const btn = snap.btn;
-    const ph = (st && st.phase) || snap.canonical?.phase || "?";
+    const rawPh = snap.st?.phase;
+    const canonPh = snap.canonical?.phase;
+    let ph = canonPh || rawPh || "?";
+    if (window.__GB_SIM_MEASUREMENT_STRICT__ === true) {
+      const term = canonTerminalPhase(snap.canonical);
+      // Sim terminal: stop before any further UI actions; digest ends at canonical terminal.
+      if (term) ph = term;
+      else if (rawPh && canonPh && rawPh !== canonPh) ph = rawPh;
+      else if (!canonPh && rawPh) ph = rawPh;
+    } else if (!canonPh && rawPh) {
+      ph = rawPh;
+    }
     const syncRound = snap.canonical?.round ?? st?.round;
     if (ph && ph !== "?") window.__GB_SIM_PHASE__ = ph;
     if (syncRound != null) window.__GB_SIM_ROUND__ = syncRound;
@@ -731,6 +812,7 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
           action: "select_route",
           reason: "mm_shop_v1_select_route",
         });
+        tagStep("mm:select_route");
         await pause(90);
         continue;
       }
@@ -746,6 +828,7 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
           action: "refresh",
           reason: "mm_shop_v1_refresh",
         });
+        tagStep("mm:refresh");
         await pause(90);
         continue;
       }
@@ -755,6 +838,7 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
           action: "buy",
           reason: "mm_shop_v1_buy_preferred",
         });
+        tagStep("mm:buy");
         await pause(90);
         continue;
       }
@@ -765,6 +849,7 @@ async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFall
           action: "hit_streets",
           reason: "mm_shop_v1_leave",
         });
+        tagStep("mm:hit_streets");
         await pause(120);
         continue;
       }

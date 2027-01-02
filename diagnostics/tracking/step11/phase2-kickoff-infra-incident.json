@@ -1,0 +1,19 @@
+{
+  "schema": "gb1977-phase2-infra-incident-v1",
+  "classification": "MEASUREMENT_INFRA",
+  "not_gameplay_defect": true,
+  "recorded_at_utc": "2026-12-31T21:50:00.000Z",
+  "event": "phase2_auto_kickoff_first_attempt_failed",
+  "trigger": "step10-v4-phase2-supervisor.cjs v4_pass_phase2_started (tmux, no NODE_PATH)",
+  "batch_id": "STEP11-CONTROL-BASELINE-2026-12-31T2142",
+  "symptoms": [
+    "subprocess_rid_failed: Cannot find module 'playwright' in phase2 harness worktree",
+    "replay_digest_sanity abort after partial checkpoint (degenerate rows, missing digests)",
+    "second restart blocked briefly by symlinked node_modules in harness worktree (gate-harness-pin)"
+  ],
+  "artifacts_removed_from_active_runs": true,
+  "artifact_note": "2142 CSV/progress files were removed from diagnostics/tracking/runs before authoritative batch 2143; see phase2-baseline-2142-superseded.jsonl",
+  "log": "/opt/cursor/artifacts/step11-staged-phase2.log",
+  "remediation": "tmux session step11-staged-phase2 with NODE_PATH=/agent/repos/Dices-and-Devices/node_modules; new batch STEP11-CONTROL-BASELINE-2026-12-31T2143",
+  "authoritative_baseline_batch_id": "STEP11-CONTROL-BASELINE-2026-12-31T2143"
+}

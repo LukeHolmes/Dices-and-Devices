@@ -1,0 +1,31 @@
+{
+  "schema": "gb1977-phase2-infra-incident-v1",
+  "classification": "MEASUREMENT_INFRA_ORCHESTRATION",
+  "recorded_at_utc": "2027-01-01T05:30:00.000Z",
+  "root_cause": {
+    "primary": "health_gate_spot_replay_abort",
+    "detail": "diagnostics-batch (harness 6eb7b18) runs hookIncrementalStageGates with SIM_STAGE_SPOT_REPLAY=1 from step11-staged-screen-pipeline; spot subprocess lacks reliable Playwright resolution and/or spot CSV path; throws step11_spot_replay_failed at t25 (and re-fired when checkpoint re-evaluated). Not OOM, not VM idle kill, not agent tear-down.",
+    "secondary": "step11-checkpoint-*.json written under harness worktree diagnostics/tracking/step11/ caused requireGateHarnessPin disallowed untracked files on the next resume (restart loop with 0 durable progress on measure-root CSV)."
+  },
+  "not_causes": ["agent_run_end_process_kill", "cloud_vm_suspend", "oom_killer"],
+  "vm_persistence": "tmux step11-staged-phase2 is appropriate (same class as gate-v4-pin tmux); failures were intentional stage_gate_abort + failed restart, not missing nohup.",
+  "v4_comparison": "v4 used PIN worktree + tmux gate-v4-pin + NODE_PATH/playwright; phase2 supervisor omitted NODE_PATH and SIM_STAGE_SPOT_REPLAY=0 on auto-kickoff.",
+  "fix": {
+    "orchestration_only": true,
+    "harness_pin_unchanged": "6eb7b1800d3020bf2c853d972fb19fd6c342c075",
+    "rules_pin_unchanged": "7411228744ba8c16a27499e20c3392afe4e06bb9",
+    "changes": [
+      "scripts/diagnostics/step11-phase2-launcher.sh (tmux + NODE_PATH + checkpoint relocator harness→measure)",
+      "SIM_STAGE_SPOT_REPLAY default 0 in launcher and arm runners",
+      "step11-staged-screen-pipeline: skip post-run spot when SIM_STAGE_SPOT_REPLAY=0",
+      "step10-v4-phase2-supervisor uses launcher"
+    ],
+    "observed_after_fix": {
+      "baseline_valid_start": 25,
+      "baseline_valid_after_10min": 28,
+      "new_valid_rids": 3,
+      "pipeline_alive": true
+    }
+  },
+  "pending_rids_note": "pending_rids = jobTotal(150) − resume_skipped_rids (batch scheduler); resume_skipped counts rids with any completed row in merged CSV, which can exceed measurement-valid count when duplicate __sub fragments or non-valid rows exist. Holdouts 55–59 are excluded from the rid spec, not from this subtract arithmetic."
+}

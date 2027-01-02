@@ -1,0 +1,30 @@
+{
+  "rid": 45,
+  "generated_at": "2026-12-29T22:10:00Z",
+  "pair": {
+    "canonical_digest": "3ae64e701e6ef219c76f2b243a196d326804e308053168c7aeda0149a1d8f34f",
+    "flake_digest": "423478b1e9615ad923ea17b4bf00a88cd7c80fc65dea9df65e28746a51063c26"
+  },
+  "firstDivergence": {
+    "botStep": 103,
+    "canonical": {
+      "phase": "VICTORY",
+      "action": "terminal_exit",
+      "candidateCount": 1,
+      "candidates": ["|START NEW RUN"],
+      "decisionInput_stateFieldDiff": ["roundClearVisible", "roundClearCanContinue"]
+    },
+    "flake": {
+      "phase": "PLAY",
+      "round": 10,
+      "action": "e2e:rollOnce",
+      "candidateCount": 21,
+      "rollLabel": "ROLL 'EM 1 LAST ROLL",
+      "score": "706/678"
+    }
+  },
+  "differing_input": "Sim canonical phase advanced to VICTORY (win screen) while live getState() remained PLAY with one legal roll left; roundClearVisible / roundClearCanContinue disagree between raw and canonical at settle time. Under load, one path exits early (extra bot decision avoided); the other takes e2e:rollOnce — same rng, different actions_sha256 / replay_digest.",
+  "harness_fix": "tests/sim/in-page-bot.js — measurement strict: simStateAlignedForDecision in harnessQuiescent (v1); sim terminal (v2 c70e31e): exit on canonical VICTORY/RAP without further PLAY when raw still PLAY",
+  "post_align_d66_digest_note": "d66c9433… in STRESS-PARITY a2-r45 is subprocess_failed (steps=0), not gameplay — see rid45-post-align-stress-fail-20261230.json",
+  "evidence_offline_diff": "/opt/cursor/artifacts/rid45-offline-diff-provisional.json"
+}

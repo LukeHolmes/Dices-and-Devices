@@ -68,6 +68,12 @@ const actionNames = [
   "handlePurchase",
 ];
 const actions = actionNames.map(actionSource).join("\n");
+/** Mirrors App-scoped sim RNG helpers so extracted actions see them in vm harness. */
+const simGameplayRngHarness = `
+const simSeededGameplay = () =>
+  dailyRunActive || (typeof window !== 'undefined' && typeof window.__GB_SIM_GAME_RANDOM__ === 'function');
+const gameplayRandom = () => (simSeededGameplay() ? runRandomRef.current() : Math.random());
+`;
 const exportedNames = [
   ...actionNames,
   "PERSONAS",
@@ -300,6 +306,8 @@ function createGame(snapshot = {}, options = {}) {
       gambleSource +
       "\n" +
       definitions +
+      "\n" +
+      simGameplayRngHarness +
       "\n" +
       actions +
       "\nglobalThis.game = { GutterbonesRules, " +

@@ -243,6 +243,7 @@
 <script src="assets/audio/gutterbones-audio.js"></script>
 <script src="assets/rule-experiments.js"></script>
 <script src="assets/sim-bot-policy.js"></script>
+<script src="assets/gutterbones-sim-step11.js"></script>
 <script src="assets/sim-link-observer.js"></script>
 <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 <script src="https://cdn.tailwindcss.com"></script>
@@ -12194,7 +12195,18 @@ const GutterbonesReplay = (() => {
         return next;
     };
 
-    const modifierShopOffers = (meta, rng = Math.random) => {
+    /** Sim/daily gameplay RNG: use __GB_SIM_GAME_RANDOM__ when harness seeds; cosmetic keeps Math.random. */
+    const gbSimGameplayRng = () => (
+        typeof window !== 'undefined' && typeof window.__GB_SIM_GAME_RANDOM__ === 'function'
+            ? window.__GB_SIM_GAME_RANDOM__()
+            : Math.random()
+    );
+    const gbSimGameplayRngFn = () => (
+        typeof window !== 'undefined' && typeof window.__GB_SIM_GAME_RANDOM__ === 'function'
+            ? window.__GB_SIM_GAME_RANDOM__
+            : Math.random
+    );
+    const modifierShopOffers = (meta, rng = gbSimGameplayRngFn()) => {
         const pool = (meta?.unlockedModifierIds || []).filter((id) => RUN_MODIFIERS[id]);
         if (!pool.length || rng() > 0.22) return [];
         const id = pool[Math.floor(rng() * pool.length)];
@@ -12367,7 +12379,7 @@ const GutterbonesStory = (() => {
         };
     };
 
-    const pickRandomArcId = (random = Math.random()) => {
+    const pickRandomArcId = (random = gbSimGameplayRng()) => {
         const r = Math.max(0, Math.min(0.999999, Number(random) || 0));
         return ARC_IDS[Math.floor(r * ARC_IDS.length)] || DEFAULT_ARC_ID;
     };
@@ -12464,7 +12476,10 @@ const GutterbonesRoutes = (() => {
             adjusted = Math.floor(adjusted * BOSS_TUNING.earlyBouncerRelief);
         }
         if (boss.id === 'THE_RAID') {
-            adjusted = Math.floor(adjusted * BOSS_TUNING.raidQuotaRelief);
+            const raidRelief = typeof GutterbonesSimStep11 !== 'undefined'
+                ? GutterbonesSimStep11.raidQuotaRelief(BOSS_TUNING.raidQuotaRelief)
+                : BOSS_TUNING.raidQuotaRelief;
+            adjusted = Math.floor(adjusted * raidRelief);
         }
         return adjusted;
     };
@@ -12613,6 +12628,9 @@ const GutterbonesRoutes = (() => {
         let nextTarget = pathMod === 1 ? baselineTarget : Math.floor(baselineTarget * pathMod);
         if (pathMod !== 1) {
             effectLines.push(`Route quota modifier ×${pathMod.toFixed(2)} applied after curve`);
+        }
+        if (typeof GutterbonesSimStep11 !== 'undefined') {
+            nextTarget = GutterbonesSimStep11.adjustProjectedQuota(nextTarget, { nextRound, currentTarget });
         }
 
         const delta = nextTarget - currentTarget;
@@ -12932,7 +12950,7 @@ const GutterbonesGamble = (() => {
         return Math.min(0.95, Math.max(0.05, p));
     };
 
-    const resolveFlip = ({ tierId = 'FAIR', flowStreak = 0, gold = 0, random = Math.random() }) => {
+    const resolveFlip = ({ tierId = 'FAIR', flowStreak = 0, gold = 0, random = gbSimGameplayRng() }) => {
         const tier = tierById(tierId);
         const stake = stakeForTier(gold, tier.id);
         const pWin = winProbability(tier.id, flowStreak);
@@ -12954,7 +12972,7 @@ const GutterbonesGamble = (() => {
 
     const formatWinPercent = (p) => `${Math.round(p * 100)}%`;
 
-    const resolveBlueprintFlip = ({ flowStreak = 0, gold = 0, random = Math.random(), pickBlueprintId }) => {
+    const resolveBlueprintFlip = ({ flowStreak = 0, gold = 0, random = gbSimGameplayRng(), pickBlueprintId }) => {
         const outcome = resolveFlip({ tierId: 'FAIR', flowStreak, gold, random });
         const blueprintId = outcome.won && typeof pickBlueprintId === 'function' ? pickBlueprintId(random) : null;
         return { ...outcome, blueprintId };
@@ -13663,7 +13681,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         FLOW_SAVE_ONCE: { id: 'FLOW_SAVE_ONCE', name: 'Flow Save', desc: 'First whiff each round does not reset FLOW.' }
     });
 
-    const pickRandomBlueprintId = (random = Math.random()) => {
+    const pickRandomBlueprintId = (random = gbSimGameplayRng()) => {
         const ids = Object.keys(BLUEPRINT_CATALOG);
         return ids[Math.floor(Math.max(0, Math.min(0.999999, random)) * ids.length)] || ids[0];
     };
@@ -14913,7 +14931,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         warmSceneArt(['alley']);
     };
 
-    const resolveDieAfterRoll = (d, i, { tutRollIdx = null, dailyRunActive = false, runRandomFn = Math.random, junkieBoss = false } = {}) => {
+    const resolveDieAfterRoll = (d, i, { tutRollIdx = null, dailyRunActive = false, runRandomFn = gbSimGameplayRngFn(), junkieBoss = false } = {}) => {
         if (tutRollIdx != null && GutterbonesTutorial) {
             const value = GutterbonesTutorial.valueForSlot(tutRollIdx, i);
             return {
@@ -20221,6 +20239,9 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         const [dailyShareBanner, setDailyShareBanner] = useState(null);
         const [lineupToast, setLineupToast] = useState(null);
         const [showRecordsPanel, setShowRecordsPanel] = useState(false);
+        const simSeededGameplay = () =>
+            dailyRunActive || (typeof window !== 'undefined' && typeof window.__GB_SIM_GAME_RANDOM__ === 'function');
+        const gameplayRandom = () => (simSeededGameplay() ? runRandomRef.current() : Math.random());
         const runRandomRef = useRef(() => Math.random());
         const modifierFlagsRef = useRef({ sacrificeUsed: false, shopInterestRound: null });
         const sacrificePlayPenaltyRef = useRef(0);
@@ -20663,12 +20684,15 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         const bossIntroActiveRef = useRef(false);
 
         const computeRoundClearPayout = (handsRemaining, cashHeld) => {
-            const base = ECONOMY_TUNING.roundClearBaseCash || 8;
+            const roundClearTuning = typeof GutterbonesSimStep11 !== 'undefined'
+                ? GutterbonesSimStep11.roundClearTuning(ECONOMY_TUNING)
+                : ECONOMY_TUNING;
+            const base = roundClearTuning.roundClearBaseCash || 8;
             const unusedPlays = Math.max(0, Math.floor(Number(handsRemaining) || 0));
-            const unused = unusedPlays * (ECONOMY_TUNING.roundClearPerUnusedPlay || 1);
+            const unused = unusedPlays * (roundClearTuning.roundClearPerUnusedPlay || 1);
             const interest = Math.min(
-                ECONOMY_TUNING.roundClearInterestCap || 5,
-                Math.floor(Math.max(0, cashHeld) / 5) * (ECONOMY_TUNING.roundClearInterestPerFive || 1)
+                roundClearTuning.roundClearInterestCap || 5,
+                Math.floor(Math.max(0, cashHeld) / 5) * (roundClearTuning.roundClearInterestPerFive || 1)
             );
             return { base, unused, unusedPlays, interest, total: base + unused + interest };
         };
@@ -22700,7 +22724,12 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 runRandomRef.current = cfg.rng;
             } else if (GutterbonesReplay?.personaStartModifiers?.(p.id)?.length) {
                 setRunModifierIds(GutterbonesReplay.personaStartModifiers(p.id));
-                runRandomRef.current = () => Math.random();
+                runRandomRef.current = typeof window.__GB_SIM_GAME_RANDOM__ === 'function'
+                    ? window.__GB_SIM_GAME_RANDOM__
+                    : () => Math.random();
+            } else if (typeof window.__GB_SIM_GAME_RANDOM__ === 'function') {
+                setRunModifierIds([]);
+                runRandomRef.current = window.__GB_SIM_GAME_RANDOM__;
             } else {
                 setRunModifierIds([]);
                 runRandomRef.current = () => Math.random();
@@ -22710,7 +22739,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             setTutorialStepIndex(0);
             tutorialPayoutCountRef.current = 0;
             if (tutorial && GutterbonesTutorial) GutterbonesTutorial.resetRollCounter();
-            const arcPickRng = daily ? runRandomRef.current() : Math.random();
+            const arcPickRng = (daily || typeof window.__GB_SIM_GAME_RANDOM__ === 'function') ? runRandomRef.current() : Math.random();
             const runArcId = tutorial
                 ? (GutterbonesStory?.DEFAULT_ARC_ID || 'witness')
                 : (GutterbonesStory?.pickRandomArcId?.(arcPickRng) || GutterbonesStory?.DEFAULT_ARC_ID || 'witness');
@@ -24275,7 +24304,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 return;
             }
             const junkieBoss = activeBoss?.id === 'JUNKIE';
-            const runRandomFn = () => (dailyRunActive ? runRandomRef.current() : Math.random());
+            const runRandomFn = () => gameplayRandom();
             const e2eFastDice = typeof window !== 'undefined'
                 && typeof window.__GB_E2E_QUERY__ === 'function'
                 && window.__GB_E2E_QUERY__();
@@ -24382,7 +24411,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     const next = [...prev];
                     const die = next[idx];
                     if (!die) return prev;
-                    const face = die.faces[Math.floor(Math.random() * die.faces.length)];
+                    const face = die.faces[Math.floor(gameplayRandom() * die.faces.length)];
                     const isStandard = face.type === 'standard';
                     const RE = typeof GutterbonesRuleExperiments !== 'undefined' ? GutterbonesRuleExperiments : null;
                     let value = isStandard
@@ -24482,7 +24511,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             setStash(grant);
             const slot = tutorialActiveRef.current && GutterbonesTutorial
                 ? GutterbonesTutorial.TUNING.openingSniffSlot
-                : Math.floor(Math.random() * 5);
+                : Math.floor(gameplayRandom() * 5);
             rerollBoneSlot(slot, { consumePill: false, silent: true });
             setOpeningSniffBanner(`FREE OPENING SNIFF — rerolled bone ${slot + 1}. Stash at 25% for programs (does not spend Pills).`);
             spawnPaperStamp('FREE SNIFF', '#0f766e');
@@ -25230,8 +25259,8 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             const outcome = GutterbonesGamble.resolveBlueprintFlip({
                 flowStreak,
                 gold,
-                random: Math.random(),
-                pickBlueprintId: () => pickRandomBlueprintId()
+                random: gbSimGameplayRng(),
+                pickBlueprintId: () => pickRandomBlueprintId(gbSimGameplayRng())
             });
             if (balanceObserverActive()) {
                 window.GutterbonesBalanceObserver.notify((obs) => obs.recordAction({
@@ -25279,7 +25308,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     tierId,
                     flowStreak,
                     gold,
-                    random: Math.random()
+                    random: gbSimGameplayRng()
                 });
                 if (balanceObserverActive()) {
                     window.GutterbonesBalanceObserver.notify((obs) => obs.recordAction({
@@ -25434,7 +25463,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             setStash(s => s - p.cost);
             if (p.id === 'SNIFF') {
                 const free = dice.map((_, i) => i).filter(i => !kept[i]);
-                rerollBoneSlot(free[Math.floor(Math.random() * free.length)], { consumePill: false, silent: true });
+                rerollBoneSlot(free[Math.floor(gameplayRandom() * free.length)], { consumePill: false, silent: true });
             }
             if (p.id === 'BRIBE') setTarget(t => Math.max(25, Math.floor(t * .85)));
             if (p.id === 'FIX') setDice(prev => prev.map((d,i) => i === 0 || d.faceId ? d : { ...d, value: prev[0].value }));
@@ -25511,7 +25540,9 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             if (!preservePaths) setSelectedShopPathId(null);
             const offerTag = nextShopTagRef.current || nextShopTag || 'balanced';
             setActiveShopTag(offerTag);
-            const rng = dailyRunActive ? runRandomRef.current : Math.random;
+            const rng = (dailyRunActive || (typeof window !== 'undefined' && typeof window.__GB_SIM_GAME_RANDOM__ === 'function'))
+                ? runRandomRef.current
+                : Math.random;
             const faces = Object.values(FACE_DATABASE).filter(face => meta.unlockedFaceIds.includes(face.id) && isShopFaceAvailable(face, meta));
             const hardware = Object.values(DEVISES).filter(d => meta.unlockedHardwareIds.includes(d.id) && !inventory.some(i => i.id === d.id));
             const consumablePoolSeed = Object.values(CONSUMABLES).filter(
@@ -25669,7 +25700,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 if (runExclusiveShopIds.includes('SMELLING_SALTS')) return;
                 const salts = CONSUMABLES.SMELLING_SALTS;
                 if (!salts || picks.some((p) => p.id === 'SMELLING_SALTS')) return;
-                const roll = typeof rng === 'function' ? rng() : Math.random();
+                const roll = typeof rng === 'function' ? rng() : gameplayRandom();
                 if (roll > 0.55) return;
                 placeGuarantee(salts, 3);
             };
@@ -25906,8 +25937,12 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             const discount = routeModifiers.shopDiscount || 0;
             const roundScale = Math.pow(SHOP_TUNING.priceScaleFromRound || 1, Math.max(0, round - 1));
             const scaled = Math.max(1, Math.floor(item.cost * roundScale));
-            if (!discount) return scaled;
-            return Math.max(1, Math.floor(scaled * (1 - discount)));
+            let price = scaled;
+            if (discount) price = Math.max(1, Math.floor(scaled * (1 - discount)));
+            if (typeof GutterbonesSimStep11 !== 'undefined') {
+                price = GutterbonesSimStep11.adjustShopListPrice(price);
+            }
+            return price;
         };
         // BF-002 (UI only): keep the shop economy rules expanded while debt > 0 or a loan purchase is offered.
         const shopLoanPurchaseOffered = (shopItems || []).some((item) => !soldItems.includes(item.id) && gold < shopListPrice(item));
@@ -26391,7 +26426,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             if (path.fillStash && path.boss?.id !== 'INFORMANT') setStash(100);
             if (path.grantRandomConsumable) {
                 const pool = Object.values(CONSUMABLES);
-                const drop = pool[Math.floor(Math.random() * pool.length)];
+                const drop = pool[Math.floor(gbSimGameplayRng() * pool.length)];
                 if (drop) {
                     setConsumables(prev => [...prev, { ...drop, instanceId: Math.random() }]);
                     setFixerLine(`Smuggle bonus pocketed: ${drop.name}.`);
@@ -26430,7 +26465,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
 
         const grantRandomConsumable = () => {
             const pool = Object.values(CONSUMABLES);
-            const drop = pool[Math.floor(Math.random() * pool.length)];
+            const drop = pool[Math.floor(gbSimGameplayRng() * pool.length)];
             if (!drop) return;
             setConsumables(prev => [...prev, { ...drop, instanceId: Math.random() }]);
             setFixerLine(`DEV: granted ${drop.name}.`);
@@ -26563,6 +26598,10 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             if (ruleExpRaw && typeof GutterbonesRuleExperiments !== 'undefined') {
                 GutterbonesRuleExperiments.setFlags(ruleExpRaw);
             }
+            const step11ArmRaw = params.get('step11Arm');
+            if (step11ArmRaw && typeof GutterbonesSimStep11 !== 'undefined') {
+                GutterbonesSimStep11.setArm(step11ArmRaw);
+            }
             if (params.get('e2e') === '1') {
                 const simPolicyRev = params.get('simPolicy')
                     || (typeof window.__GB_SIM_POLICY__ === 'object' && window.__GB_SIM_POLICY__?.revision)
@@ -26626,6 +26665,25 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                         selectedShopPathId,
                         roundClearVisible: !!roundClearCardActive,
                         roundClearCanContinue: !!roundClearCanContinue,
+                        activeBossId: activeBoss?.id || null,
+                        inventoryCount: inventory.length,
+                        shopItemsAvailable: shopItems.filter((i) => !soldItems.includes(i.id)).length,
+                    }),
+                    /** Harness replay fingerprint: decision state only (no overlay/timing flags). */
+                    getSimCanonicalState: () => ({
+                        phase,
+                        round,
+                        target,
+                        score,
+                        gold,
+                        debt,
+                        hands,
+                        discards,
+                        keptSlots: [...kept],
+                        diceFaceIds: dice.map((d) => (
+                            d.faceId || d.faces?.[d.showingFace ?? 0]?.faceId || d.faces?.[0]?.faceId || null
+                        )),
+                        selectedShopPathId,
                         activeBossId: activeBoss?.id || null,
                         inventoryCount: inventory.length,
                         shopItemsAvailable: shopItems.filter((i) => !soldItems.includes(i.id)).length,
