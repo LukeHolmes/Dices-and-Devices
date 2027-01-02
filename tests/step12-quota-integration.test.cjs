@@ -1,0 +1,152 @@
+"use strict";
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const {
+  loadRoutesStep11Step12,
+  BACK_ALLEY,
+  projectWithArm,
+} = require("../scripts/diagnostics/step11-quota-trace-lib.cjs");
+
+const TREATMENTS = ["Q0", "Q5", "Q8", "Q10", "Q15"];
+
+function traceStep12Quota({ routes, q, quotaId, startTarget = 75, maxEnteringRound = 10 }) {
+  q.setQuotaId(quotaId);
+  const enabled = q.enabled();
+  let reference = startTarget;
+  const rows = [{ enteringRound: 1, referenceNext: startTarget, playableNext: startTarget }];
+  for (let enteringRound = 2; enteringRound <= maxEnteringRound; enteringRound += 1) {
+    const proj = routes.projectNextRound({
+      path: BACK_ALLEY,
+      round: enteringRound,
+      target: reference,
+      debt: 0,
+      insaneContract: false,
+      hasLedger: false,
+      personaPlays: 4,
+      personaPills: 3,
+    });
+    rows.push({
+      enteringRound,
+      referenceNext: proj.nextReferenceTarget,
+      playableNext: proj.nextTarget,
+    });
+    reference = enabled ? proj.nextReferenceTarget : proj.nextTarget;
+  }
+  return rows;
+}
+
+function traceNoStep12({ routes, q, startTarget = 75 }) {
+  q.setQuotaId("");
+  return traceStep12Quota({ routes, q, quotaId: "", startTarget });
+}
+
+test("Step12 — R1–R10 reference/playable trace for Q0,Q5,Q8,Q10,Q15 (computed)", () => {
+  const { routes, step12: q } = loadRoutesStep11Step12();
+  const referenceBaseline = traceStep12Quota({ routes, q, quotaId: "Q0" });
+
+  for (const quotaId of TREATMENTS) {
+    const trace = traceStep12Quota({ routes, q, quotaId });
+    assert.equal(trace.length, 10, `${quotaId}: R1–R10`);
+    for (let r = 1; r <= 10; r += 1) {
+      const row = trace.find((t) => t.enteringRound === r);
+      const refRow = referenceBaseline.find((t) => t.enteringRound === r);
+      assert.ok(row, `${quotaId} missing entering round ${r}`);
+      if (r > 1) {
+        assert.equal(row.referenceNext, refRow.referenceNext, `${quotaId} R${r} reference must match Q0`);
+      }
+      if (r >= 4 && r <= 8 && quotaId !== "Q0") {
+        assert.ok(row.playableNext >= row.referenceNext, `${quotaId} R${r} uplift window`);
+      }
+      if (r === 10) {
+        assert.equal(row.playableNext, row.referenceNext, `${quotaId} R10 playable equals reference`);
+      }
+    }
+  }
+});
+
+test("Step12 Q0 — identical outcomes to Step12 off (verified)", () => {
+  const { routes, step12: q } = loadRoutesStep11Step12();
+  const off = traceNoStep12({ routes, q });
+  q.setQuotaId("Q0");
+  const on = traceStep12Quota({ routes, q, quotaId: "Q0" });
+  assert.deepEqual(
+    on.map((x) => ({ r: x.enteringRound, ref: x.referenceNext, play: x.playableNext })),
+    off.map((x) => ({ r: x.enteringRound, ref: x.referenceNext, play: x.playableNext })),
+  );
+});
+
+test("Step12 — boss path uses reference for growth input when Q15 enabled (computed)", () => {
+  const { routes, step12: q } = loadRoutesStep11Step12();
+  q.setQuotaId("Q15");
+  const pathWithBoss = {
+    id: "BOSS_TEST",
+    name: "Boss lane",
+    mod: 1,
+    boss: { id: "BOUNCER", name: "THE BOUNCER", applyTarget: (t) => Math.floor(t * 1.5), desc: "test" },
+  };
+  const reference = 80;
+  const afterBoss = routes.projectNextRound({
+    path: pathWithBoss,
+    round: 3,
+    target: reference,
+    debt: 0,
+    insaneContract: false,
+    hasLedger: false,
+    personaPlays: 4,
+    personaPills: 3,
+  });
+  assert.ok(afterBoss.nextReferenceTarget >= reference);
+  const postBoss = routes.projectNextRound({
+    path: BACK_ALLEY,
+    round: 4,
+    target: afterBoss.nextReferenceTarget,
+    debt: 0,
+    insaneContract: false,
+    hasLedger: false,
+    personaPlays: 4,
+    personaPills: 3,
+  });
+  assert.equal(
+    postBoss.nextTarget,
+    q.applyPlayableQuota(postBoss.nextReferenceTarget, postBoss.nextRound),
+    "post-boss playable uses reference growth chain",
+  );
+});
+
+test("Step12 — debt increases reference growth, not playable-only carry (computed)", () => {
+  const { routes, step12: q } = loadRoutesStep11Step12();
+  q.setQuotaId("Q10");
+  const base = routes.projectNextRound({
+    path: BACK_ALLEY,
+    round: 5,
+    target: 200,
+    debt: 0,
+    insaneContract: false,
+    hasLedger: false,
+    personaPlays: 4,
+    personaPills: 3,
+  });
+  const withDebt = routes.projectNextRound({
+    path: BACK_ALLEY,
+    round: 5,
+    target: 200,
+    debt: 500,
+    insaneContract: false,
+    hasLedger: false,
+    personaPlays: 4,
+    personaPills: 3,
+  });
+  assert.ok(withDebt.nextReferenceTarget >= base.nextReferenceTarget);
+});
+
+test("Phase 2B filter requires explicit list when GB1977_REQUIRE_EXPLICIT_SCREEN_RIDS=1", () => {
+  const { filterRowsForAnalysis } = require("../scripts/diagnostics/prereg-analysis-rows.cjs");
+  const prev = process.env.GB1977_REQUIRE_EXPLICIT_SCREEN_RIDS;
+  process.env.GB1977_REQUIRE_EXPLICIT_SCREEN_RIDS = "1";
+  try {
+    assert.throws(() => filterRowsForAnalysis([], {}), /screenRids required/);
+  } finally {
+    if (prev == null) delete process.env.GB1977_REQUIRE_EXPLICIT_SCREEN_RIDS;
+    else process.env.GB1977_REQUIRE_EXPLICIT_SCREEN_RIDS = prev;
+  }
+});

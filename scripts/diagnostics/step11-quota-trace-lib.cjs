@@ -80,15 +80,6 @@ function traceQuotaChain({
       referenceTarget = referenceOnly;
     }
   }
-  let carryR9 = 0;
-  let carryR10 = 0;
-  if (rows.length >= 2) {
-    const r8 = rows.find((r) => r.enteringRound === 8);
-    const r9 = rows.find((r) => r.enteringRound === 9);
-    const r10 = rows.find((r) => r.enteringRound === 10);
-    if (r8 && r9) carryR9 = r9.growthInput - r9.referenceNext + (r9.effectiveNext - r9.referenceNext);
-    if (r9 && r10) carryR10 = r10.growthInput - r10.referenceNext;
-  }
   const totalUplift = rows.filter((r) => r.enteringRound >= 4 && r.enteringRound <= 8)
     .reduce((s, r) => s + Math.max(0, r.upliftDelta), 0);
   return {
@@ -100,17 +91,71 @@ function traceQuotaChain({
     rows,
     summary: {
       cumulative_uplift_applied_r4_r8: totalUplift,
-      r9_growth_input_minus_reference: rows.find((r) => r.enteringRound === 9)?.growthInput
-        - rows.find((r) => r.enteringRound === 9)?.referenceNext,
-      r10_growth_input_minus_reference: rows.find((r) => r.enteringRound === 10)?.growthInput
-        - rows.find((r) => r.enteringRound === 10)?.referenceNext,
     },
+  };
+}
+
+/** Parallel independent chains: control (no Arm A) vs Arm A effective stored target. */
+function parallelControlVsArmA({ routes, step11, startTarget = 75, maxRound = 10 }) {
+  const control = traceQuotaChain({
+    routes, step11, arm: "", startTarget, startRound: 1, maxRound, mode: "effective",
+  });
+  const treatment = traceQuotaChain({
+    routes, step11, arm: "A", startTarget, startRound: 1, maxRound, mode: "effective",
+  });
+  const cmp = [];
+  for (let enteringRound = 2; enteringRound <= maxRound; enteringRound += 1) {
+    const c = control.rows.find((r) => r.enteringRound === enteringRound);
+    const t = treatment.rows.find((r) => r.enteringRound === enteringRound);
+    if (!c || !t) continue;
+    cmp.push({
+      enteringRound,
+      control_growth_input: c.growthInput,
+      treatment_growth_input: t.growthInput,
+      control_reference_next: c.referenceNext,
+      treatment_reference_next: t.referenceNext,
+      growth_input_delta_treatment_minus_control: t.growthInput - c.growthInput,
+    });
+  }
+  const r9 = cmp.find((x) => x.enteringRound === 9);
+  const r10 = cmp.find((x) => x.enteringRound === 10);
+  return {
+    label: "parallel_control_chain_vs_arm_a_effective_chain",
+    startTarget,
+    maxRound,
+    comparison_rows: cmp,
+    summary: {
+      r9_growth_input_delta_treatment_minus_control: r9?.growth_input_delta_treatment_minus_control ?? null,
+      r10_growth_input_delta_treatment_minus_control: r10?.growth_input_delta_treatment_minus_control ?? null,
+      treatment_cumulative_uplift_r4_r8: treatment.summary.cumulative_uplift_applied_r4_r8,
+    },
+  };
+}
+
+function loadRoutesStep11Step12() {
+  const html = fs.readFileSync(path.join(__dirname, "../../index.html"), "utf8");
+  const start = html.indexOf('<script id="gutterbones-routes">') + '<script id="gutterbones-routes">'.length;
+  const routesSource = html.slice(start, html.indexOf("</script>", start));
+  const step11 = fs.readFileSync(path.join(__dirname, "../../assets/gutterbones-sim-step11.js"), "utf8");
+  const step12 = fs.readFileSync(path.join(__dirname, "../../assets/gutterbones-sim-step12-quota.js"), "utf8");
+  const sandbox = { console };
+  vm.createContext(sandbox);
+  vm.runInContext(
+    `${step11}\n${step12}\n${routesSource}\nglobalThis.__gbRoutes = GutterbonesRoutes; globalThis.__gbStep11 = GutterbonesSimStep11; globalThis.__gbStep12 = GutterbonesSimStep12Quota;`,
+    sandbox,
+  );
+  return {
+    routes: sandbox.__gbRoutes,
+    step11: sandbox.__gbStep11,
+    step12: sandbox.GutterbonesSimStep12Quota,
   };
 }
 
 module.exports = {
   loadRoutesAndStep11,
+  loadRoutesStep11Step12,
   BACK_ALLEY,
   traceQuotaChain,
+  parallelControlVsArmA,
   projectWithArm,
 };

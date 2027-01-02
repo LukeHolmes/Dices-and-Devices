@@ -1,40 +1,74 @@
 # Gutterbones 1977 | Phase 2B quota screen (draft)
-2 January 2027 • draft for Luke review • **not frozen**
 
-## Intent
+2 January 2027 • draft for Luke review • **not frozen**  
+Luke approvals: `diagnostics/tracking/step12/DECISIONS.md`
 
-Phase 2B retests **playable quota uplift only** with **non-compounding** reference progression. Treatments **Q0, Q5, Q8, Q10, Q15** apply multipliers **1.00, 1.05, 1.08, 1.10, 1.15** to **reference** round targets for **R4–R8 only**. **R1–R3** and **R9–R10** playable quotas equal reference. No multiplier may feed back into growth inputs.
+## Arms (five configurations)
 
-## Locked carryovers from Phase 2A
+Each arm runs **150** complete matched observations on the **same** Phase 2B screen seed list (`PHASE2B-SCREEN-SEED-LIST.json`, SHA in `diagnostics/tracking/step12/SHA256SUMS`).
 
-- Corrected **V1 shopping** baseline, builder / safe_cut policy, **RNG v7**, **Gold off**, **150** paired runs per configuration.
-- Same survival bands, early vetoes, paired ΔW / D metrics, and **no confirmation** until Luke approves a 2B candidate.
-- **Confirmation reservation:** first **1,000** eligible run IDs from **10000** (unchanged; still unused).
-- Holdouts **55–59** excluded as run IDs and raw seeds everywhere.
-- Seeds: fresh **Phase 2B screen** list in `diagnostics/tracking/step12/PHASE2B-SCREEN-SEED-LIST.json` (SHA in `SHA256SUMS`). **QA** list separate (`PHASE2B-QA-SEED-LIST.json`).
+| Arm | `SIM_STEP12_QUOTA` | Multiplier (R4–R8 playable vs reference) |
+|-----|-------------------|-------------------------------------------|
+| Q0  | Q0                | 1.00 (control)                            |
+| Q5  | Q5                | 1.05                                      |
+| Q8  | Q8                | 1.08                                      |
+| Q10 | Q10               | 1.10                                      |
+| Q15 | Q15               | 1.15                                      |
 
-## Implementation (sim only)
+- **R1–R3** and **R9–R10:** playable quota **equals** reference (no uplift window).  
+- **No combinations or substitutions** in this cycle.  
+- Compare **Q5, Q8, Q10, Q15** each to **Q0** on matched run ids.
 
-- Enable treatment via `SIM_STEP12_QUOTA=Q0|Q5|Q8|Q10|Q15` or `?step12Quota=` (default **off**).
-- `assets/gutterbones-sim-step12-quota.js` + `nextReferenceTarget` / `referenceQuotaRef` in `index.html`.
-- **Boss:** boss `applyTarget` applies to **playable** quota; growth uses reference before boss display relief.
-- **Debt / route / guardrails:** unchanged V1 formulas on **reference** target; path `mod` applied to reference branch before playable uplift.
-- **Bribe / shop:** no Phase 2B shop inflation (Phase 2A Arm B not re-run).
-- **Rounding:** `Math.floor(reference × multiplier)` on uplift rounds; minimum playable **1**.
+## Pins and harness
 
-## Telemetry & analysis
+- **RNG / policy:** unchanged from Phase 2A measurement harness (`2026-11-11-phase-b-v1`, Gold off, builder policy frozen).  
+- **Commit pin:** set at freeze in `PHASE2B-EXECUTION-MANIFEST` (PROPOSED placeholder until freeze).  
+- **Step11 Arm A uplift:** suppressed when Step12 enabled (no double application).
 
-- Per-round events must record `reference_target`, `playable_target`, `step12_quota_id`, `round`.
-- All artefacts use **`prereg-analysis-rows.cjs`** (latest row per rid + `rowMeasurementOk`).
-- Mechanism checks: `step11-mechanism-exposure.cjs` extended for 2B quota fields.
-- Incomplete / blank rids: denominator **150**, efficacy **n_valid** only.
+## Seeds and reservations
 
-## Selection (draft)
+- Holdouts **55–59** excluded as run ids **and** raw seeds (`7919×id` band collisions).  
+- **Confirmation:** first **1,000** eligible ids from **10000** remain reserved (unchanged).  
+- **Register:** `GB1977-SEED-REGISTER.json` is source of truth for collisions; builder `step12-build-seed-lists.cjs`.  
+- Phase 2A screen ids **0–54, 60–154** and PR #149 baseline **0–54, 60–1004** remain reserved.
 
-Same §3-style gates as GB1977-AF-Prereg-v1 against **Q0** control baseline on the **new** seed list. Compare each **Q\*** arm to **Q0** on matched seeds. **Adopt for confirmation** only if gates pass on 2B screen; confirmation still **1,000** reserved seeds.
+## Analysis filter
 
-## Luke must freeze before run
+- Module: `scripts/diagnostics/prereg-analysis-rows.cjs`.  
+- Phase 2B **must** use explicit screen list: `GB1977_PHASE=2B` or pass `screenRids`; CI sets `GB1977_REQUIRE_EXPLICIT_SCREEN_RIDS=1` to forbid silent Phase 2A fallback.  
+- Latest row per rid + `rowMeasurementOk` (unchanged).  
+- Phase 2A Arm B paired comparisons: **rid 29 excluded both sides** (protocol deviation preserved in source CSV).
 
-1. Approve this draft text and seed list SHA256.
-2. Pick **one** primary Q arm for screening order (or full factorial schedule).
-3. Confirm **PIN / harness** policy (same as Phase 2A measurement gates).
+## Incomplete runs
+
+- **Denominator:** fixed **150** screen run ids.  
+- **Efficacy n:** `n_valid` measurement-complete terminals only.  
+- Blank / duplicate / invalid rows: listed in `blank_rids`, **not** imputed into survival or W.  
+- Rationale: consistent with GB1977-AF-Prereg-v1 and Phase 2A sealed analysis; preserves original evidence.
+
+## Survival bands, vetoes, D, paired metrics
+
+Same §3 gates as **GB1977-AF-Prereg-v1** (V1 survival bands, early vetoes, cumulative R1–R5 floors, conditional floors, ΔW paired discordances, **D** metric vs V1 targets). Applied per arm vs **Q0** on 2B seeds.
+
+## Mechanism checks
+
+- Quota arms: require **telemetry exposure** — `reference_quota_target`, `playable_quota_target`, `step12_treatment_id`, `quota_uplift_applied` on `round_play_start` (schema v4).  
+- Round-eligibility proxies alone are **insufficient** for adoption.
+
+## Selection order
+
+Among arms passing all gates:
+
+1. Closest to **7%** V1 wins on screen set  
+2. Largest improvement in **D** (vs Q0)  
+3. **Smallest** uplift multiplier (tie-break)
+
+Adopt **at most one** for confirmation discussion; confirmation **1k** still requires separate Luke approval.
+
+## Sealing
+
+Results remain **sealed** until **all five** arms complete and verification gates pass (seed SHA, filter self-test, mechanism spot-checks).
+
+## PROPOSED manifest
+
+`diagnostics/tracking/step12/PHASE2B-EXECUTION-MANIFEST.PROPOSED.json` — **not frozen**.

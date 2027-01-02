@@ -30,6 +30,10 @@ function blankRow(rid, seed, round) {
     round,
     round_key: `${rid}:${round}`,
     base_quota_target: null,
+    reference_quota_target: null,
+    playable_quota_target: null,
+    step12_treatment_id: null,
+    quota_uplift_applied: null,
     boss_adjusted_quota_target: null,
     effective_quota_target: null,
     final_banked_score: null,
@@ -128,6 +132,16 @@ function buildPerRoundRowsV4(run) {
   for (const ev of roundEvents) {
     const row = touch(ev.round);
     if (ev.bossId != null) row.boss_id = ev.bossId;
+    if (ev.kind === "round_play_start") {
+      if (ev.referenceQuotaTarget != null) row.reference_quota_target = num(ev.referenceQuotaTarget);
+      if (ev.playableQuotaTarget != null) row.playable_quota_target = num(ev.playableQuotaTarget);
+      if (ev.bossAdjustedQuotaTarget != null) {
+        row.boss_adjusted_quota_target = num(ev.bossAdjustedQuotaTarget);
+        row.effective_quota_target = num(ev.bossAdjustedQuotaTarget);
+      }
+      if (ev.step12TreatmentId != null) row.step12_treatment_id = String(ev.step12TreatmentId);
+      if (ev.quotaUpliftApplied != null) row.quota_uplift_applied = num(ev.quotaUpliftApplied, 0);
+    }
     if (ev.gold != null || ev.goldAfter != null) row.cash_end = num(ev.goldAfter ?? ev.gold, row.cash_end);
     if (ev.kind === "shop_advance_abort") row.shop_advance_abort += 1;
     if (ev.kind === "round_cleared" || ev.kind === "round_quota_failed") {

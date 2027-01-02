@@ -1,262 +1,88 @@
 {
-  "generated_at": "2027-01-02T01:32:40.917Z",
-  "finding": "Arm A stores adjustProjectedQuota output in game target state; next projectNextRound uses uplifted value as currentTarget — compounding beyond R8.",
-  "synthetic_fixed_route": {
-    "arm": "A",
-    "mode": "effective",
+  "synthetic": {
+    "label": "parallel_control_chain_vs_arm_a_effective_chain",
+    "classification": "computed",
     "startTarget": 75,
-    "startRound": 1,
     "maxRound": 10,
-    "rows": [
+    "comparison_rows": [
       {
         "enteringRound": 2,
-        "growthInput": 75,
-        "referenceNext": 97,
-        "effectiveNext": 97,
-        "upliftDelta": 0,
-        "storedNext": 97
+        "control_growth_input": 75,
+        "treatment_growth_input": 75,
+        "control_reference_next": 97,
+        "treatment_reference_next": 97,
+        "growth_input_delta_treatment_minus_control": 0
       },
       {
         "enteringRound": 3,
-        "growthInput": 97,
-        "referenceNext": 119,
-        "effectiveNext": 119,
-        "upliftDelta": 0,
-        "storedNext": 119
+        "control_growth_input": 97,
+        "treatment_growth_input": 97,
+        "control_reference_next": 119,
+        "treatment_reference_next": 119,
+        "growth_input_delta_treatment_minus_control": 0
       },
       {
         "enteringRound": 4,
-        "growthInput": 119,
-        "referenceNext": 141,
-        "effectiveNext": 162,
-        "upliftDelta": 21,
-        "storedNext": 162
+        "control_growth_input": 119,
+        "treatment_growth_input": 119,
+        "control_reference_next": 141,
+        "treatment_reference_next": 141,
+        "growth_input_delta_treatment_minus_control": 0
       },
       {
         "enteringRound": 5,
-        "growthInput": 162,
-        "referenceNext": 239,
-        "effectiveNext": 274,
-        "upliftDelta": 35,
-        "storedNext": 274
+        "control_growth_input": 141,
+        "treatment_growth_input": 162,
+        "control_reference_next": 208,
+        "treatment_reference_next": 239,
+        "growth_input_delta_treatment_minus_control": 21
       },
       {
         "enteringRound": 6,
-        "growthInput": 274,
-        "referenceNext": 362,
-        "effectiveNext": 416,
-        "upliftDelta": 54,
-        "storedNext": 416
+        "control_growth_input": 208,
+        "treatment_growth_input": 274,
+        "control_reference_next": 296,
+        "treatment_reference_next": 362,
+        "growth_input_delta_treatment_minus_control": 66
       },
       {
         "enteringRound": 7,
-        "growthInput": 416,
-        "referenceNext": 515,
-        "effectiveNext": 592,
-        "upliftDelta": 77,
-        "storedNext": 592
+        "control_growth_input": 296,
+        "treatment_growth_input": 416,
+        "control_reference_next": 367,
+        "treatment_reference_next": 515,
+        "growth_input_delta_treatment_minus_control": 120
       },
       {
         "enteringRound": 8,
-        "growthInput": 592,
-        "referenceNext": 706,
-        "effectiveNext": 811,
-        "upliftDelta": 105,
-        "storedNext": 811
+        "control_growth_input": 367,
+        "treatment_growth_input": 592,
+        "control_reference_next": 455,
+        "treatment_reference_next": 706,
+        "growth_input_delta_treatment_minus_control": 225
       },
       {
         "enteringRound": 9,
-        "growthInput": 811,
-        "referenceNext": 940,
-        "effectiveNext": 940,
-        "upliftDelta": 0,
-        "storedNext": 940
+        "control_growth_input": 455,
+        "treatment_growth_input": 811,
+        "control_reference_next": 564,
+        "treatment_reference_next": 940,
+        "growth_input_delta_treatment_minus_control": 356
       },
       {
         "enteringRound": 10,
-        "growthInput": 940,
-        "referenceNext": 1090,
-        "effectiveNext": 1090,
-        "upliftDelta": 0,
-        "storedNext": 1090
+        "control_growth_input": 564,
+        "treatment_growth_input": 940,
+        "control_reference_next": 678,
+        "treatment_reference_next": 1090,
+        "growth_input_delta_treatment_minus_control": 376
       }
     ],
     "summary": {
-      "cumulative_uplift_applied_r4_r8": 292,
-      "r9_growth_input_minus_reference": -129,
-      "r10_growth_input_minus_reference": -150
+      "r9_growth_input_delta_treatment_minus_control": 356,
+      "r10_growth_input_delta_treatment_minus_control": 376,
+      "treatment_cumulative_uplift_r4_r8": 292
     }
   },
-  "reference_non_compounding_counterfactual": {
-    "arm": "A",
-    "mode": "reference",
-    "startTarget": 75,
-    "startRound": 1,
-    "maxRound": 10,
-    "rows": [
-      {
-        "enteringRound": 2,
-        "growthInput": 75,
-        "referenceNext": 97,
-        "effectiveNext": 97,
-        "upliftDelta": 0,
-        "storedNext": 97
-      },
-      {
-        "enteringRound": 3,
-        "growthInput": 97,
-        "referenceNext": 119,
-        "effectiveNext": 119,
-        "upliftDelta": 0,
-        "storedNext": 119
-      },
-      {
-        "enteringRound": 4,
-        "growthInput": 119,
-        "referenceNext": 141,
-        "effectiveNext": 141,
-        "upliftDelta": 0,
-        "storedNext": 141
-      },
-      {
-        "enteringRound": 5,
-        "growthInput": 141,
-        "referenceNext": 208,
-        "effectiveNext": 208,
-        "upliftDelta": 0,
-        "storedNext": 208
-      },
-      {
-        "enteringRound": 6,
-        "growthInput": 208,
-        "referenceNext": 296,
-        "effectiveNext": 296,
-        "upliftDelta": 0,
-        "storedNext": 296
-      },
-      {
-        "enteringRound": 7,
-        "growthInput": 296,
-        "referenceNext": 367,
-        "effectiveNext": 367,
-        "upliftDelta": 0,
-        "storedNext": 367
-      },
-      {
-        "enteringRound": 8,
-        "growthInput": 367,
-        "referenceNext": 455,
-        "effectiveNext": 455,
-        "upliftDelta": 0,
-        "storedNext": 455
-      },
-      {
-        "enteringRound": 9,
-        "growthInput": 455,
-        "referenceNext": 564,
-        "effectiveNext": 564,
-        "upliftDelta": 0,
-        "storedNext": 564
-      },
-      {
-        "enteringRound": 10,
-        "growthInput": 564,
-        "referenceNext": 678,
-        "effectiveNext": 678,
-        "upliftDelta": 0,
-        "storedNext": 678
-      }
-    ],
-    "summary": {
-      "cumulative_uplift_applied_r4_r8": 0,
-      "r9_growth_input_minus_reference": -109,
-      "r10_growth_input_minus_reference": -114
-    }
-  },
-  "control": {
-    "arm": "",
-    "mode": "effective",
-    "startTarget": 75,
-    "startRound": 1,
-    "maxRound": 10,
-    "rows": [
-      {
-        "enteringRound": 2,
-        "growthInput": 75,
-        "referenceNext": 97,
-        "effectiveNext": 97,
-        "upliftDelta": 0,
-        "storedNext": 97
-      },
-      {
-        "enteringRound": 3,
-        "growthInput": 97,
-        "referenceNext": 119,
-        "effectiveNext": 119,
-        "upliftDelta": 0,
-        "storedNext": 119
-      },
-      {
-        "enteringRound": 4,
-        "growthInput": 119,
-        "referenceNext": 141,
-        "effectiveNext": 141,
-        "upliftDelta": 0,
-        "storedNext": 141
-      },
-      {
-        "enteringRound": 5,
-        "growthInput": 141,
-        "referenceNext": 208,
-        "effectiveNext": 208,
-        "upliftDelta": 0,
-        "storedNext": 208
-      },
-      {
-        "enteringRound": 6,
-        "growthInput": 208,
-        "referenceNext": 296,
-        "effectiveNext": 296,
-        "upliftDelta": 0,
-        "storedNext": 296
-      },
-      {
-        "enteringRound": 7,
-        "growthInput": 296,
-        "referenceNext": 367,
-        "effectiveNext": 367,
-        "upliftDelta": 0,
-        "storedNext": 367
-      },
-      {
-        "enteringRound": 8,
-        "growthInput": 367,
-        "referenceNext": 455,
-        "effectiveNext": 455,
-        "upliftDelta": 0,
-        "storedNext": 455
-      },
-      {
-        "enteringRound": 9,
-        "growthInput": 455,
-        "referenceNext": 564,
-        "effectiveNext": 564,
-        "upliftDelta": 0,
-        "storedNext": 564
-      },
-      {
-        "enteringRound": 10,
-        "growthInput": 564,
-        "referenceNext": 678,
-        "effectiveNext": 678,
-        "upliftDelta": 0,
-        "storedNext": 678
-      }
-    ],
-    "summary": {
-      "cumulative_uplift_applied_r4_r8": 0,
-      "r9_growth_input_minus_reference": -109,
-      "r10_growth_input_minus_reference": -114
-    }
-  }
+  "note": "Reconstructed carryover compares independent control vs Arm A effective chains (not single-chain reference mode)."
 }

@@ -20298,6 +20298,13 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             round,
             score,
             target,
+            referenceQuota: (
+                typeof GutterbonesSimStep12Quota !== 'undefined'
+                    && GutterbonesSimStep12Quota.enabled()
+                    && referenceQuotaRef.current != null
+            )
+                ? referenceQuotaRef.current
+                : target,
             hands,
             discards,
             pillRunBonus,
@@ -20365,6 +20372,9 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             setRound(saved.round || 1);
             setScore(saved.score || 0);
             setTarget(saved.target || EARLY_GAME_TUNING.openingTarget);
+            referenceQuotaRef.current = saved.referenceQuota != null
+                ? saved.referenceQuota
+                : (saved.target || EARLY_GAME_TUNING.openingTarget);
             setHands(Math.max(0, Math.floor(Number(saved.hands ?? savedPersona.plays) || 0)));
             setDiscards(saved.discards ?? savedPersona.pills);
             setPillRunBonus(Math.max(0, Math.min(2, Number(saved.pillRunBonus) || 0)));
@@ -20972,11 +20982,11 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             setScore(0);
             resetRoundScoreDisplay();
             const tut = tutorial && GutterbonesTutorial ? GutterbonesTutorial.TUNING : null;
-            setTarget(
-                tut
-                    ? tut.roundTarget
-                    : (insaneContract ? Math.floor(openingTargetBase * INSANE_CONTRACT_MODIFIERS.targetMultiplier) : openingTargetBase)
-            );
+            const openingTarget = tut
+                ? tut.roundTarget
+                : (insaneContract ? Math.floor(openingTargetBase * INSANE_CONTRACT_MODIFIERS.targetMultiplier) : openingTargetBase);
+            setTarget(openingTarget);
+            referenceQuotaRef.current = openingTarget;
             setHands(tut ? tut.plays : Math.max(1, p.plays - (insaneContract ? INSANE_CONTRACT_MODIFIERS.playPenalty : 0)));
             const round1Pills = tut
                 ? tut.pills
@@ -23503,21 +23513,41 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             setBlueprintRoundFlags({ multEngineUsed: false, flowSaveUsed: false });
             const nextRound = projection.nextRound;
             const storyPanel = GutterbonesStory?.getRoundTransitionPanel?.(arcId, nextRound);
+            const step12QuotaOn = typeof GutterbonesSimStep12Quota !== 'undefined'
+                && GutterbonesSimStep12Quota.enabled();
             const prevBossAdjustedTarget = activeBoss
                 ? getBossAdjustedTarget(target, activeBoss, round)
+                : null;
+            const growthReference = step12QuotaOn
+                ? (referenceQuotaRef.current ?? target)
+                : target;
+            const prevBossAdjustedReference = activeBoss
+                ? getBossAdjustedTarget(growthReference, activeBoss, round)
                 : null;
             setScore(0);
             resetRoundScoreDisplay();
             let nextTargetBase = projection.nextTarget;
-            if (prevBossAdjustedTarget && !path.boss && nextTargetBase < prevBossAdjustedTarget) {
-                nextTargetBase = Math.max(
-                    nextTargetBase,
-                    Math.floor(prevBossAdjustedTarget * GutterbonesRoutes.PROGRESSION_GUARDRAILS.minGrowthRate)
-                );
+            let nextReferenceBase = projection.nextReferenceTarget ?? nextTargetBase;
+            const minGrowth = GutterbonesRoutes.PROGRESSION_GUARDRAILS.minGrowthRate;
+            if (prevBossAdjustedTarget && !path.boss) {
+                if (step12QuotaOn && prevBossAdjustedReference != null) {
+                    if (nextReferenceBase < prevBossAdjustedReference * minGrowth) {
+                        nextReferenceBase = Math.floor(prevBossAdjustedReference * minGrowth);
+                    }
+                    nextTargetBase = GutterbonesSimStep12Quota.applyPlayableQuota(
+                        nextReferenceBase,
+                        nextRound
+                    );
+                } else if (nextTargetBase < prevBossAdjustedTarget) {
+                    nextTargetBase = Math.max(
+                        nextTargetBase,
+                        Math.floor(prevBossAdjustedTarget * minGrowth)
+                    );
+                }
             }
             setTarget(nextTargetBase);
-            if (typeof GutterbonesSimStep12Quota !== 'undefined' && GutterbonesSimStep12Quota.enabled()) {
-                referenceQuotaRef.current = projection.nextReferenceTarget ?? nextTargetBase;
+            if (step12QuotaOn) {
+                referenceQuotaRef.current = nextReferenceBase;
             }
             const playPenalty = sacrificePlayPenaltyRef.current || 0;
             sacrificePlayPenaltyRef.current = 0;
@@ -23556,10 +23586,17 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             runPhaseTransition('PLAY', { fast: true, waitHeatMs: 0 });
             playStoryBeat(storyPanel, () => {});
             if (typeof window !== 'undefined' && window.__GB_SIM_TELEM__?.recordRoundEvent) {
+                const refT = step12QuotaOn ? nextReferenceBase : nextTargetBase;
+                const uplift = step12QuotaOn ? (nextTargetBase - refT) : 0;
                 window.__GB_SIM_TELEM__.recordRoundEvent({
                     kind: 'round_play_start',
                     round: nextRound,
                     bossId: path.boss?.id || null,
+                    referenceQuotaTarget: refT,
+                    playableQuotaTarget: nextTargetBase,
+                    bossAdjustedQuotaTarget: projection.nextTargetDisplay ?? nextTargetBase,
+                    step12TreatmentId: step12QuotaOn ? GutterbonesSimStep12Quota.quotaId() : null,
+                    quotaUpliftApplied: uplift,
                 });
             }
             scheduleTimeout(() => {

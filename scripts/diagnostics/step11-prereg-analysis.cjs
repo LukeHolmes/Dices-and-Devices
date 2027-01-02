@@ -114,7 +114,8 @@ function conditionalClearRates(rows) {
   return out;
 }
 
-function pairedDeltaS(rowsArm, rowsCtrl) {
+function pairedDeltaS(rowsArm, rowsCtrl, { excludeRids = null } = {}) {
+  const skip = excludeRids instanceof Set ? excludeRids : new Set();
   const byRid = (rows) => {
     const m = new Map();
     for (const row of rows) m.set(String(row.rid), row);
@@ -125,6 +126,7 @@ function pairedDeltaS(rowsArm, rowsCtrl) {
   const deltas = { byRound: {} };
   for (let r = 1; r <= 10; r += 1) deltas.byRound[r] = { L: 0, G: 0, bothWin: 0, bothLoss: 0 };
   for (const [rid, ra] of a) {
+    if (skip.has(Number(rid))) continue;
     const rb = b.get(rid);
     if (!rb || !validStart(ra) || !validStart(rb)) continue;
     const ca = clearsThrough(ra);

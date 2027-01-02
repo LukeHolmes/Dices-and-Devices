@@ -1,7 +1,12 @@
 "use strict";
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
-const { traceQuotaChain, loadRoutesAndStep11 } = require("../scripts/diagnostics/step11-quota-trace-lib.cjs");
+const {
+  traceQuotaChain,
+  loadRoutesAndStep11,
+  parallelControlVsArmA,
+} = require("../scripts/diagnostics/step11-quota-trace-lib.cjs");
+const { PAIRED_EXCLUDE_RIDS } = require("../scripts/diagnostics/prereg-analysis-rows.cjs");
 const { filterRowsForAnalysis } = require("../scripts/diagnostics/prereg-analysis-rows.cjs");
 const { parseCsv } = require("../scripts/exp-report-common.cjs");
 const fs = require("node:fs");
@@ -24,10 +29,29 @@ test("Arm A — effective chain compounds uplift into R9–R10 growth input (ver
   assert.ok(r10eff.growthInput > r10ref.growthInput);
 });
 
-test("Arm B — unsealed CSV without dedupe inflates W vs measurement-valid filter (verified)", () => {
+test("Arm A — parallel control vs treatment carryover at R9–R10 (computed)", () => {
+  const { routes, step11 } = loadRoutesAndStep11();
+  const par = parallelControlVsArmA({ routes, step11 });
+  assert.ok(par.summary.r9_growth_input_delta_treatment_minus_control > 0);
+  assert.ok(par.summary.r10_growth_input_delta_treatment_minus_control > 0);
+});
+
+test("Arm B — fixture CSV duplicate rid + paired exclude 29 (verified)", () => {
+  const csv = path.join(__dirname, "fixtures/step11-arm-b-duplicate-rid.csv");
+  assert.ok(fs.existsSync(csv), "missing Arm B fixture CSV");
+  const all = parseCsv(fs.readFileSync(csv, "utf8"));
+  const { rows, n_valid } = filterRowsForAnalysis(all, {
+    batchId: "STEP11-ARM-B-FIXTURE",
+    pairedExcludeRids: PAIRED_EXCLUDE_RIDS.B,
+  });
+  assert.equal(n_valid, 2);
+  assert.ok(!rows.find((r) => String(r.rid) === "29"));
+});
+
+test("Arm B — harness CSV without dedupe inflates W vs measurement-valid filter (verified)", () => {
   const csv = path.join("/tmp/gate-phase2-harness-5e3da54/diagnostics/tracking/runs", "STEP11-ARM-B-2027-01-01T1002.csv");
   if (!fs.existsSync(csv)) {
-    console.log("skip: Phase 2A harness CSV not on this host");
+    console.log("skip: full Phase 2A harness CSV not on this host (fixture test covers dedupe)");
     return;
   }
   const all = parseCsv(fs.readFileSync(csv, "utf8"));

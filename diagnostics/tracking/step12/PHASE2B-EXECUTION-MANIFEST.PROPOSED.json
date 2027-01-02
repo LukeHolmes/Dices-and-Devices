@@ -1,0 +1,74 @@
+{
+  "status": "PROPOSED_NOT_FROZEN",
+  "generated_at": "2027-01-02T00:00:00.000Z",
+  "prereg_draft": "diagnostics/tracking/step11/prereg/GB1977-Phase2B-Prereg-v1.md",
+  "decisions": "diagnostics/tracking/step12/DECISIONS.md",
+  "note": "Do not execute 150-run arms until Luke freezes prereg and seed SHA256.",
+  "harness": {
+    "policy_revision": "2026-11-11-phase-b-v1",
+    "sim_flags": {
+      "gold": "off",
+      "step11_arm": "",
+      "step12_quota": "Q0|Q5|Q8|Q10|Q15 per arm batch"
+    },
+    "pin_commit": "TO_BE_SET_ON_FREEZE",
+    "measurement_gates": "same as Phase 2A (rowMeasurementOk, latest rid, SHA256SUMS)"
+  },
+  "arms": [
+    {
+      "id": "Q0",
+      "treatment": "reference_only",
+      "multiplier_r4_r8": 1.0,
+      "runs": 150,
+      "role": "shared_control_for_all_comparisons"
+    },
+    {
+      "id": "Q5",
+      "multiplier_r4_r8": 1.05,
+      "runs": 150,
+      "compare_to": "Q0"
+    },
+    {
+      "id": "Q8",
+      "multiplier_r4_r8": 1.08,
+      "runs": 150,
+      "compare_to": "Q0"
+    },
+    {
+      "id": "Q10",
+      "multiplier_r4_r8": 1.1,
+      "runs": 150,
+      "compare_to": "Q0"
+    },
+    {
+      "id": "Q15",
+      "multiplier_r4_r8": 1.15,
+      "runs": 150,
+      "compare_to": "Q0"
+    }
+  ],
+  "seeds": {
+    "screen_list": "diagnostics/tracking/step12/PHASE2B-SCREEN-SEED-LIST.json",
+    "qa_list": "diagnostics/tracking/step12/PHASE2B-QA-SEED-LIST.json",
+    "register": "diagnostics/tracking/step12/GB1977-SEED-REGISTER.json",
+    "checksums": "diagnostics/tracking/step12/SHA256SUMS",
+    "screen_run_id_range": "1005–1154 (150 ids, verified unused vs register)",
+    "holdouts": [55, 56, 57, 58, 59]
+  },
+  "analysis": {
+    "filter_module": "scripts/diagnostics/prereg-analysis-rows.cjs",
+    "phase_env": "GB1977_PHASE=2B",
+    "explicit_list_required_in_ci": "GB1977_REQUIRE_EXPLICIT_SCREEN_RIDS=1",
+    "paired_exclusions": { "phase2a_arm_B_rid_29": [29] },
+    "denominator": 150,
+    "efficacy_n": "n_valid measurement-complete rows only",
+    "incomplete_policy": "fixed 150-id screen denominator; blank or invalid rows excluded from W/survival/paired numerators but listed in blank_rids (no imputation); latest row per rid wins",
+    "selection_rank": [
+      "closest_to_7pct_v1_wins",
+      "largest_D_metric",
+      "smallest_multiplier"
+    ],
+    "no_combinations_this_cycle": true,
+    "results_sealed_until": "all five arms complete and verification gates pass"
+  }
+}

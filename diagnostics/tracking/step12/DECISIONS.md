@@ -1,0 +1,14 @@
+# GB1977 Phase 2 — decision log (Luke)
+
+Entries record **approved** measurement and architecture decisions. Prep-only work stays on draft PR [#188](https://github.com/LukeHolmes/Dices-and-Devices/pull/188); frozen campaigns remain on [#156](https://github.com/LukeHolmes/Dices-and-Devices/pull/156).
+
+| Date (BRT) | ID | Decision | Status |
+|---|---|---|---|
+| 2027-01-01 22:41 | D-2B-001 | **Arm B official result** is **24/149** measurement-valid wins (denominator 149 paired seeds after exclusions). | Approved |
+| 2027-01-01 22:41 | D-2B-002 | **Rid 29** excluded from **both sides** of Arm B paired comparisons; original CSV rows and protocol deviation preserved. | Approved |
+| 2027-01-01 22:41 | D-2B-003 | **Arm A** confirmed **compounding implementation defect**; historical **0/150** retained with qualification (not rewritten). | Approved |
+| 2027-01-01 22:41 | D-2B-004 | **Reference / playable quota architecture** approved in principle (`nextReferenceTarget`, `referenceQuotaRef`, Step12 treatments). | Approved |
+| 2027-01-01 22:41 | D-2B-005 | **Phase 2B** uses **five** configurations **Q0, Q5, Q8, Q10, Q15**, each **150** matched runs on fresh seeds. | Approved (design); **not authorised to execute** until separate freeze. |
+| 2027-01-01 22:41 | D-2B-006 | **Not authorised:** freeze/execute Phase 2B, confirmation 1k, production balance changes, merges/releases. **Authorised:** prep, code fixes, QA fixtures on PR #188 only. | Approved |
+
+Reference: ChatGPT review of draft PR #188 @ commit `7318476140b9abfe42d17d2abc37f246a9ec3796`.

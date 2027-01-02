@@ -27,10 +27,10 @@ test("Step12 Q15 — R9–R10 growth uses reference target only (verified)", () 
   let reference = 75;
   let playable = 75;
   const trace = [];
-  for (let round = 1; round < 10; round += 1) {
+  for (let enteringRound = 2; enteringRound <= 10; enteringRound += 1) {
     const proj = routes.projectNextRound({
       path: BACK_ALLEY,
-      round,
+      round: enteringRound,
       target: reference,
       debt: 0,
       insaneContract: false,
@@ -39,7 +39,7 @@ test("Step12 Q15 — R9–R10 growth uses reference target only (verified)", () 
       personaPills: 3,
     });
     trace.push({
-      round: proj.nextRound,
+      round: enteringRound,
       referenceNext: proj.nextReferenceTarget,
       playableNext: proj.nextTarget,
     });
@@ -48,6 +48,9 @@ test("Step12 Q15 — R9–R10 growth uses reference target only (verified)", () 
   }
   const r9 = trace.find((t) => t.round === 9);
   const r8 = trace.find((t) => t.round === 8);
+  const r10 = trace.find((t) => t.round === 10);
+  assert.ok(r10);
+  assert.equal(r10.playableNext, r10.referenceNext, "R10 playable must equal reference");
   assert.ok(r9 && r8);
   assert.equal(r9.playableNext, r9.referenceNext, "R9 playable must equal reference (multiplier off window)");
   assert.equal(r8.playableNext, Math.floor(r8.referenceNext * 1.15));
