@@ -21,6 +21,24 @@ const {
   reloadWithClock,
   waitForPredicateWithClock,
 } = require("./run-paced-bot.cjs");
+function buildSimHarnessQueryExtra() {
+  const step12 = (process.env.SIM_STEP12_QUOTA || "").trim().toUpperCase();
+  if (!step12 && process.env.SIM_PHASE2B_HARNESS !== "1") return "";
+  const simPolicy = process.env.SIM_POLICY_REVISION || "2026-11-11-phase-b-v1";
+  const { buildPhase2BHarnessSearchParams, loadExecutionManifest } = require("../../scripts/diagnostics/gb1977-phase2b-harness.cjs");
+  const params = buildPhase2BHarnessSearchParams({
+    manifest: loadExecutionManifest(),
+    step12QuotaId: step12 || "Q0",
+    simPolicy,
+  });
+  let extra = "";
+  for (const [k, v] of params) {
+    if (k === "e2e" || k === "simPolicy") continue;
+    extra += `&${encodeURIComponent(k)}=${encodeURIComponent(v)}`;
+  }
+  return extra;
+}
+
 const VIEWPORTS_ALL = [
   { name: "360x640", width: 360, height: 640 },
   { name: "390x844", width: 390, height: 844 },
@@ -143,8 +161,9 @@ async function bootPage(page, baseUrl, viewport) {
   const ruleQ = ruleExp ? `&ruleExp=${encodeURIComponent(ruleExp)}` : "";
   const step11Arm = process.env.SIM_STEP11_ARM || "";
   const step11Q = step11Arm ? `&step11Arm=${encodeURIComponent(step11Arm)}` : "";
+  const phase2bQ = buildSimHarnessQueryExtra();
   const navOpts = { waitUntil: "domcontentloaded", timeout: 120_000 };
-  const entryUrl = `${baseUrl}/index.html?e2e=1&simPolicy=${encodeURIComponent(simPolicy)}${observerQ}${linkQ}${ruleQ}${step11Q}`;
+  const entryUrl = `${baseUrl}/index.html?e2e=1&simPolicy=${encodeURIComponent(simPolicy)}${observerQ}${linkQ}${ruleQ}${step11Q}${phase2bQ}`;
   if (clockModeActive()) {
     await gotoWithClock(page, entryUrl, navOpts);
     await waitForPredicateWithClock(page, "!!window.__GB_E2E__", { timeoutMs: 120_000 });
@@ -302,7 +321,8 @@ async function runOneGame(
     const linkQ = process.env.SIM_LINK_OBSERVER === "1" ? "&linkObserver=1" : "";
     const step11ArmRe = process.env.SIM_STEP11_ARM || "";
     const step11QRe = step11ArmRe ? `&step11Arm=${encodeURIComponent(step11ArmRe)}` : "";
-    const reentryUrl = `${page.__baseUrl}/index.html?e2e=1&simPolicy=${encodeURIComponent(simPolicy)}${linkQ}${step11QRe}`;
+    const phase2bQRe = buildSimHarnessQueryExtra();
+    const reentryUrl = `${page.__baseUrl}/index.html?e2e=1&simPolicy=${encodeURIComponent(simPolicy)}${linkQ}${step11QRe}${phase2bQRe}`;
     const reNav = { waitUntil: "domcontentloaded", timeout: 90_000 };
     if (clockModeActive()) {
       await gotoWithClock(page, reentryUrl, reNav);

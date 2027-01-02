@@ -8,7 +8,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const ROOT = path.join(__dirname, "../..");
-const MANIFEST_PATH = path.join(ROOT, "diagnostics/tracking/step12/PHASE2B-EXECUTION-MANIFEST.PROPOSED.json");
+const MANIFEST_PROPOSED_PATH = path.join(ROOT, "diagnostics/tracking/step12/PHASE2B-EXECUTION-MANIFEST.PROPOSED.json");
+const MANIFEST_FROZEN_PATH = path.join(ROOT, "diagnostics/tracking/step12/PHASE2B-EXECUTION-MANIFEST.FROZEN.json");
 
 /** Canonical Gold feature switches (future game may default these ON). */
 const PHASE2B_GOLD_OFF_SWITCHES = Object.freeze({
@@ -28,7 +29,18 @@ const PHASE2B_GOLD_OFF_SWITCHES = Object.freeze({
 const GOLD_SWITCH_IDS = Object.freeze(Object.keys(PHASE2B_GOLD_OFF_SWITCHES));
 
 function loadProposedManifest() {
-  return JSON.parse(fs.readFileSync(MANIFEST_PATH, "utf8"));
+  return JSON.parse(fs.readFileSync(MANIFEST_PROPOSED_PATH, "utf8"));
+}
+
+/** Campaign execution uses FROZEN manifest when present unless SIM_USE_PROPOSED_MANIFEST=1. */
+function loadExecutionManifest() {
+  if (process.env.SIM_USE_PROPOSED_MANIFEST === "1") {
+    return loadProposedManifest();
+  }
+  if (fs.existsSync(MANIFEST_FROZEN_PATH)) {
+    return JSON.parse(fs.readFileSync(MANIFEST_FROZEN_PATH, "utf8"));
+  }
+  return loadProposedManifest();
 }
 
 /** Explicit per-switch off map from manifest (must match canonical list). */
@@ -99,8 +111,10 @@ function harnessAppliesGoldOff(manifest = loadProposedManifest()) {
 module.exports = {
   PHASE2B_GOLD_OFF_SWITCHES,
   GOLD_SWITCH_IDS,
-  MANIFEST_PATH,
+  MANIFEST_PROPOSED_PATH,
+  MANIFEST_FROZEN_PATH,
   loadProposedManifest,
+  loadExecutionManifest,
   manifestGoldOffSwitches,
   assertManifestGoldOffExplicit,
   goldOffQueryEntries,
