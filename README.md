@@ -175,7 +175,21 @@ Technologies: React, Tailwind, Babel
 
 ## License
 
-MIT License
+Proprietary — © 2027 The Holmes Syndicate Ltd. All rights reserved.
+
+This covers the game's source code and all original game assets, including artwork,
+audio and text. No use, copying, modification, redistribution, re-hosting or sale
+is permitted without prior written permission. You may play the game via the
+official website. See [LICENSE](LICENSE) for the full terms.
+
+Third-party libraries and fonts remain under their own licences; see
+[assets/fonts/README.md](assets/fonts/README.md).
+
+### Licence change
+
+Versions published before this change were released under the MIT License and
+remain MIT for anyone who already obtained them. The proprietary licence protects
+new versions only.
 
 ## Baseline checks
 
