@@ -44,11 +44,31 @@ function evaluate(name, hostname, search, missing = false) {
   return ctx.result;
 }
 
-test("review build 3: every switch is independent and off by default", () => {
+// GOLD-22 (Luke, 2 Jan 2027, "All Gold features"): oneMoreRun and the Gold presentation switches are ON by
+// default on every host, production included; ?<name>=0 is the per-switch rollback. goldIdentity and
+// goldCleanGetaway stay opt-in and review-host gated, exactly as before.
+const DEFAULT_ON = names.filter(n => n !== "goldIdentity" && n !== "goldCleanGetaway");
+const OPT_IN = ["goldIdentity", "goldCleanGetaway"];
+
+test("review build 3: default-on switches are on by default on every host; opt-in extras stay off by default (GOLD-22)", () => {
   const all = "?" + names.map(n => n + "=1").join("&");
   const allowed = ["localhost", "127.0.0.1", "::1", "", "auditrelease-git-gb1-review-build-3-holmeslukej-2774s-projects.vercel.app"];
   const denied = ["auditrelease.vercel.app", "auditrelease-holmeslukej-2774s-projects.vercel.app", "auditrelease-git-main-holmeslukej-2774s-projects.vercel.app", "coldforge.tech", "lukeholmes.github.io", "auditrelease-abc123.vercel.app", "x-git-y.vercel.app.example.com", "example.com"];
-  for (const name of names) {
+  for (const name of DEFAULT_ON) {
+    for (const host of allowed.concat(denied)) {
+      assert.equal(evaluate(name, host, ""), true, name + " default " + host);
+      assert.equal(evaluate(name, host, "?" + name + "=0"), false, name + " =0 " + host);
+      assert.equal(evaluate(name, host, "?" + name + "=true"), true, name + " " + host);
+      assert.equal(evaluate(name, host, "?" + name + "=1"), true, name + " " + host);
+      assert.equal(evaluate(name, host, all), true, name + " all " + host);
+      for (const other of names.filter(n => n !== name)) {
+        assert.equal(evaluate(name, host, "?" + other + "=1"), true, name + " independent of " + other);
+        assert.equal(evaluate(name, host, "?" + other + "=0"), true, name + " independent of " + other + "=0");
+      }
+    }
+    assert.equal(evaluate(name, "", "", true), false);
+  }
+  for (const name of OPT_IN) {
     for (const host of allowed) {
       assert.equal(evaluate(name, host, ""), false, name + " default " + host);
       assert.equal(evaluate(name, host, "?" + name + "=0"), false);
@@ -63,15 +83,20 @@ test("review build 3: every switch is independent and off by default", () => {
   }
 });
 
-test("review build 3: selective rollback leaves every other switch enabled", () => {
-  const hosts = ["localhost", "127.0.0.1", "auditrelease-git-gb1-review-build-3-holmeslukej-2774s-projects.vercel.app"];
+test("review build 3: selective rollback with =0 leaves every other switch as it was (GOLD-22)", () => {
+  const hosts = ["localhost", "127.0.0.1", "auditrelease-git-gb1-review-build-3-holmeslukej-2774s-projects.vercel.app", "auditrelease.vercel.app"];
   for (const host of hosts) {
     for (const removed of names) {
       const omitted = "?" + names.filter(n => n !== removed).map(n => n + "=1").join("&");
       const zero = "?" + names.map(n => n + "=" + (n === removed ? "0" : "1")).join("&");
       for (const name of names) {
-        assert.equal(evaluate(name, host, omitted), name !== removed, host + " omitted " + removed + ": " + name);
-        assert.equal(evaluate(name, host, zero), name !== removed, host + " disabled " + removed + ": " + name);
+        // Omitting a default-on switch no longer turns it off; only =0 does.
+        let omittedExpected = name !== removed || DEFAULT_ON.includes(name);
+        let zeroExpected = name !== removed;
+        // GOLD-22: goldIdentity and goldCleanGetaway stay review-host gated, so on production they are off whatever the query says.
+        if (OPT_IN.includes(name) && host === "auditrelease.vercel.app") { omittedExpected = false; zeroExpected = false; }
+        assert.equal(evaluate(name, host, omitted), omittedExpected, host + " omitted " + removed + ": " + name);
+        assert.equal(evaluate(name, host, zero), zeroExpected, host + " disabled " + removed + ": " + name);
       }
     }
   }

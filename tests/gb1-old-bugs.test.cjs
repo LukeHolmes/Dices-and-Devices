@@ -1,4 +1,14 @@
 "use strict";
+// GOLD-22: Gold switches are ON by default now. These tests were written against the old Gold-off default,
+// so any default-on switch the test does not name is set explicitly to 0 (Gold off, as before).
+const GB22_DEFAULT_ON = ["oneMoreRun", "goldDebrief", "goldGuidance", "goldReceipt", "goldShopMatch", "goldDiscovery", "goldProgress", "goldFlavour", "goldLayoutFixes", "goldAmbient", "night"];
+function gb22GoldOff(q) {
+  q = q || "";
+  const have = new URLSearchParams(q.startsWith("?") ? q.slice(1) : q);
+  const add = GB22_DEFAULT_ON.filter(n => !have.has(n)).map(n => n + "=0");
+  if (!add.length) return q;
+  return q + (q === "" ? "?" : (q === "?" ? "" : "&")) + add.join("&");
+}
 /**
  * Old recorded Gutterbones bugs (Luke, 31 Dec 2026: "Fix all bugs").
  * (a) The old START NEW RUN (victory) and PLAY AGAIN (bust) buttons swallowed the first Enter/Space press.
@@ -53,7 +63,7 @@ async function openFixture(page, id, { audit }) {
     sessionStorage.setItem("gb1-oldbugs-seeded", "1");
     for (const [k, v] of Object.entries(st)) localStorage.setItem(k, JSON.stringify(v));
   }, fx.storage || {});
-  await page.goto(baseUrl + "/index.html" + (audit ? "?layoutAudit=1" : ""), { waitUntil: "domcontentloaded", timeout: 90000 });
+  await page.goto(baseUrl + "/index.html" + gb22GoldOff(audit ? "?layoutAudit=1" : ""), { waitUntil: "domcontentloaded", timeout: 90000 });
   if (audit) {
     await page.waitForFunction(() => window.__GB_LAYOUT_AUDIT__, { timeout: 90000 });
     await page.evaluate(() => window.__GB_LAYOUT_AUDIT__.resumeSavedRun());

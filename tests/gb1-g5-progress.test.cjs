@@ -35,14 +35,17 @@ async function use(p, fn) {
 }
 const bossArrival = (g, id) => g.gbG5Candidates({ lost: false, cleared: [], discovery: false }, "arrival", { confirmed: true, bossId: id });
 
-test("G5: switches are independent, off by default and limited to review hosts", () => {
+test("G5: switches are independent, on by default on every host, and =0 turns each off (GOLD-22)", () => {
+  // GOLD-22: goldProgress and goldFlavour are ON by default on every host. Updated from "off by default".
   const g = pure();
   for (const name of ["goldProgress", "goldFlavour"]) {
+    const other = name === "goldProgress" ? "goldFlavour" : "goldProgress";
     const on = (hostname, search) => g.gbG2Switch({ location: { hostname, search } }, name);
-    for (const q of ["", "?" + name + "=0", "?" + name + "=true", "?goldDiscovery=1"]) assert.equal(on("localhost", q), false);
-    assert.equal(on("localhost", "?" + name + "=1"), true);
-    assert.equal(on("coldforge.tech", "?" + name + "=1"), false);
-    assert.equal(on("preview-git-gb1.vercel.app", "?" + name + "=1"), true);
+    for (const h of ["localhost", "coldforge.tech", "auditrelease.vercel.app", "preview-git-gb1.vercel.app"]) {
+      for (const q of ["", "?" + name + "=true", "?goldDiscovery=1", "?" + other + "=0"]) assert.equal(on(h, q), true, h + q);
+      assert.equal(on(h, "?" + name + "=0"), false, h);
+      assert.equal(on(h, "?" + name + "=1"), true, h);
+    }
   }
 });
 

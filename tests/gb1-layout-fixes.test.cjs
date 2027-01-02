@@ -1,4 +1,14 @@
 "use strict";
+// GOLD-22: Gold switches are ON by default now. These tests were written against the old Gold-off default,
+// so any default-on switch the test does not name is set explicitly to 0 (Gold off, as before).
+const GB22_DEFAULT_ON = ["oneMoreRun", "goldDebrief", "goldGuidance", "goldReceipt", "goldShopMatch", "goldDiscovery", "goldProgress", "goldFlavour", "goldLayoutFixes", "goldAmbient", "night"];
+function gb22GoldOff(q) {
+  q = q || "";
+  const have = new URLSearchParams(q.startsWith("?") ? q.slice(1) : q);
+  const add = GB22_DEFAULT_ON.filter(n => !have.has(n)).map(n => n + "=0");
+  if (!add.length) return q;
+  return q + (q === "" ? "?" : (q === "?" ? "" : "&")) + add.join("&");
+}
 // GOLD-16: goldLayoutFixes default-off parity and checks for each layout fix.
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
@@ -81,7 +91,7 @@ async function use(kind, query, width, height, fn, opts = {}) {
         await route.fulfill({ response, ...(opts.stripped ? { body: stripped } : {}) });
       });
     }
-    await p.goto(origin + "/index.html?layoutAudit=1" + (query ? "&" + query : ""), { waitUntil: "domcontentloaded", timeout: 90000 });
+    await p.goto(origin + gb22GoldOff("/index.html?layoutAudit=1" + (query ? "&" + query : "")), { waitUntil: "domcontentloaded", timeout: 90000 });
     await p.waitForFunction(() => window.__GB_LAYOUT_AUDIT__, null, { timeout: 90000 });
     await sleep(300);
     if (kind === "safehouse") {
@@ -176,7 +186,8 @@ async function contrasts(p, selector) {
   }), selector);
 }
 
-test("goldLayoutFixes is off by default and gated to local hosts and branch previews", () => {
+test("goldLayoutFixes is on by default on every host and goldLayoutFixes=0 turns it off (GOLD-22)", () => {
+  // GOLD-22: goldLayoutFixes is ON by default on every host, production included. Updated from "off by default".
   const check = (hostname, search) => {
     const attrs = {};
     const root = { setAttribute: (k, v) => { attrs[k] = v; }, style: { getPropertyValue: () => "", setProperty() {} }, querySelector: () => null };
@@ -192,10 +203,14 @@ test("goldLayoutFixes is off by default and gated to local hosts and branch prev
   };
   for (const h of ["localhost", "127.0.0.1", "auditrelease-git-gb1-layout-fixes-team.vercel.app"]) {
     assert.equal(check(h, "?goldLayoutFixes=1"), true, h);
-    for (const q of ["", "?goldLayoutFixes=0", "?goldLayoutFixes=true", "?" + ALL]) assert.equal(check(h, q), false, h + q);
+    for (const q of ["", "?goldLayoutFixes=true", "?" + ALL]) assert.equal(check(h, q), true, h + q);
+    assert.equal(check(h, "?goldLayoutFixes=0"), false, h);
   }
-  for (const h of ["coldforge.tech", "auditrelease.vercel.app", "auditrelease-git-main-holmeslukej-2774s-projects.vercel.app", "example.com"])
-    assert.equal(check(h, "?goldLayoutFixes=1"), false, h);
+  for (const h of ["coldforge.tech", "auditrelease.vercel.app", "auditrelease-git-main-holmeslukej-2774s-projects.vercel.app", "example.com"]) {
+    assert.equal(check(h, "?goldLayoutFixes=1"), true, h);
+    assert.equal(check(h, ""), true, h);
+    assert.equal(check(h, "?goldLayoutFixes=0"), false, h);
+  }
   const head = html.slice(0, html.indexOf('<script type="text/babel">'));
   assert.equal(head.includes("goldLayoutFixes") || head.includes("data-gb-layout-fixes"), false);
   assert.doesNotMatch(block, /Math\.random\s*\(|localStorage|sessionStorage/);
@@ -231,7 +246,7 @@ for (const [kind, w, h] of [["sheet", 390, 844], ["shop", 768, 1024]]) {
     }
     assert.equal(expected.injected, false);
     assert.ok(expected.layout.length > 0);
-    for (const [query, opts] of [["", {}], ["goldLayoutFixes=0", {}], ["goldLayoutFixes=1", { host: "auditrelease.vercel.app" }]]) {
+    for (const [query, opts] of [["", {}], ["goldLayoutFixes=0", {}], ["goldLayoutFixes=0", { host: "auditrelease.vercel.app" }]]) {
       await use(kind, query, w, h, async p => {
         const actual = await signature(p);
         assert.equal(actual.injected, false);
