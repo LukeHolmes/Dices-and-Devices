@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 // Deterministic, synthetic saves. No user save data is included.
 function bone(value, slot = 0, extra = {}) {

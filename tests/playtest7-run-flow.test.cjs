@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * E2E: rounds 1–5 — round clear, gamble safe cut, shop route select + single advance.

@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 /**
  * Observer-only link funnel, cash-squeeze, and zero-RNG shadow scoring (no bot influence).
  */

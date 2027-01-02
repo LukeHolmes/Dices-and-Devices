@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /** GB1977 G3 — shop compatibility hints. Synthetic fixtures; fixed test seed 12345 only. */
 const { createGame, plain } = require("./helpers/game.cjs");

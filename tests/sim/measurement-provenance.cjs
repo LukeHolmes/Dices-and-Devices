@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * Measurement provenance helpers (DEF-M-PROV series, 2026-12-11).

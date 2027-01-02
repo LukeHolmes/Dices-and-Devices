@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 
 /** Frozen scoring digests from rules block at deploy pin aa7d44b (outcome fields only). */

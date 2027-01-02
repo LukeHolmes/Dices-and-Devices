@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /** Quota cleared with plays remaining must show round-clear (not PLAY softlock / negative hands). */
 const { test, before, after } = require("node:test");

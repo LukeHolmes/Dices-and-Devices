@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * Playtest 18: rap sheet fit, run intel chip summary, shop routes, round-clear keyboard, score-before-clear race.

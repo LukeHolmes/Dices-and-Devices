@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /** GB1977 G2 — guidance and payout receipts. Synthetic fixtures only; no seeds or run IDs. */
 const { test, before, after } = require("node:test");

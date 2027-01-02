@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * Phone portrait (360×640, 390×844, 412×915) and landscape phone 844×390 are non-blocking by default.

@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

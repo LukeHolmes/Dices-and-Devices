@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * P04 — shop / navigation matrix: route cards, buy target, pagination, hit-testing, keyboard

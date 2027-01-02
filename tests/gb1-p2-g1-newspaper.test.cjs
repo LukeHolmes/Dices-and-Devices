@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * GB1977 Phase 1 P1 — ONE MORE RUN (T-20261230-GB1-03).

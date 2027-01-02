@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /** Top-5 balance fixes (Nov 2025): boss path, shop guarantees, combo meter, refresh discount, copy. */
 const { test } = require("node:test");

@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 // Stage 1 refactor gate only. Later intentional rule fixes must retire this gate.
 const { execFileSync } = require("node:child_process");

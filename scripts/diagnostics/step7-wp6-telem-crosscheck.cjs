@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * BAL-045: cross-check telem-v3 rollup fields against stepTrace canonical snapshots.

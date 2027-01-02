@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 // Phase C — former GB001–GB011 known defects (must stay fixed).
 const { test } = require("node:test");

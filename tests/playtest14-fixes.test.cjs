@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * Playtest 14: Triad/echo display, route quota mods, early curve, shop skew, refresh costs.

@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * Playtest 9 regressions: round clear payout, job round after carve, coach suppress, synergy banner.

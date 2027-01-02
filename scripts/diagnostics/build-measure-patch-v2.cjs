@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /** Regenerate diagnostics/tracking/baselines/main-04ab519-sim-rng-measure-v2.patch from HEAD index.html */
 const fs = require("node:fs");

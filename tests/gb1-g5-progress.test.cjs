@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * GB1977 Gold G5/P6: job progress and sparse flavour (T-20261231-GOLD-11).

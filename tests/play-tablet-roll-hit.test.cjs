@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /** Tablet portrait: ROLL 'EM must be hit-testable at center (768×1024, round 4+ play). */
 const { test, before, after } = require("node:test");

@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 // Print normalized run JSON for manual browser injection (Phase B checklist).
 // Usage: node scripts/dump-fixture-save.cjs [normal|wager|gamble|carving|bust|victory]

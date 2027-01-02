@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /** Assemble replay regression report from on-disk GATE + STEP8-REPLAY batches (stamp prefix). */
 const fs = require("node:fs");

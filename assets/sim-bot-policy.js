@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 /**
  * Sim/builder bot policy (revision-switchable). Game rules unchanged — chooses actions only.
  */

@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /** Sim must reach WIN/BUST; incomplete and softlocks fail when step cap is generous. */
 const { test, before, after } = require("node:test");

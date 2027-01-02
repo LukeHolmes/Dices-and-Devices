@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 /**
  * Screenshots for art/qa-high-medium-fixes: fixture-driven screens with phase verification.
  * Usage: node scripts/capture-qa-high-medium-fixes.mjs [before|after] [outDir]

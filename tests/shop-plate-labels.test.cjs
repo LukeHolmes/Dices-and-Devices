@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * Shop section plates + NEXT JOB column: labels inside plates, no scale-to-fit, min 11px @ 768/1024/1920.

@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 // Read the production code: never maintain a second implementation of the rules.
 // Action probes model one React render's snapshot and queued state updates only.

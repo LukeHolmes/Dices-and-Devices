@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * Regression: r12 harness stuck runs — score overlay e2e auto-dismiss (PLAY) and shop refresh sold-state (SHOP).

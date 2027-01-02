@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 // GOLD-19: goldAmbient default-off parity and the five decorative alley layers.
 const { test, before, after } = require("node:test");

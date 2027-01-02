@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * Builder sim plays real quotas (no e2e boss relief): lanes must finish cleanly and

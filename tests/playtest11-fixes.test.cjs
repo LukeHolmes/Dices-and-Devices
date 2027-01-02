@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * Playtest 11: score/HUD layout, overlay sequencing, roll lock, pills, MULT pips (rendered UI).

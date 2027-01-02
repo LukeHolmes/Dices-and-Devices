@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * 1k paired batch: main @ 11e57e6 vs quota fix (same seeds as F1F2-1K-6f4dc92-main).

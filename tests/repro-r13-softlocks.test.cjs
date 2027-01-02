@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * r13 regressions: multi-path shop advance without prior route click; harness-style hitStreets.

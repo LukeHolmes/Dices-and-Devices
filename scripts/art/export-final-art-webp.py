@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 """Final-art pass: Nightclub Backroom + atlas icon WebPs; updates RUNTIME-MANIFEST."""
 from __future__ import annotations
 

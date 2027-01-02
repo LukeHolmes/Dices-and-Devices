@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * Per-seed wp3-shop-v1 kit shop diagnosis (seeds 0-9 via rid offset).

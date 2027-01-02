@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 /**
  * Derive Batch 5.2 runtime WebP assets (approved production art only).
  * Masters stay in art-production/; output under assets/art/batch-5-2/

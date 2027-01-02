@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * GB1977 Gold reward extras: goldIdentity and goldCleanGetaway.

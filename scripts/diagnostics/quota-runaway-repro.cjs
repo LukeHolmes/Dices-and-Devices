@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * Deterministic repro for DEF-QUOTA-RUNAWAY-20261208 (measurement only).

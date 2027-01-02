@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 /**
  * Capture ROLL 'EM juice QA: viewports, state close-ups, and a short press demo video.
  */

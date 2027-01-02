@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /** Light completion check for formerly-stuck shop-loop seeds (post harness bot fix). */
 const path = require("node:path");

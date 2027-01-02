@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 """Crop smear off approved matchbook ledger master; export runtime WebP (master untouched)."""
 from __future__ import annotations
 

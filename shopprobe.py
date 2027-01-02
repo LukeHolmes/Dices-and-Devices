@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 """Probe Back Alley shop layout: no sub-0.6 scale, readable cards/buttons, in viewport."""
 from __future__ import annotations
 

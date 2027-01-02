@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 // GB1 P0 QA fixtures: each synthetic fixture loads into a sane state (T-20261230-GB1-01).
 const { test } = require("node:test");

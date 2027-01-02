@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * WP7 / BAL-044: quota runtime coverage inventory from telem-v3 sidecars (measurement-only).

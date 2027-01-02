@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * Capture opening-screen screenshots + attract-dice clip for Step 2 redesign QA.

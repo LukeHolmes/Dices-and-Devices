@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 import { chromium } from "playwright";
 import path from "path";
 import { createRequire } from "module";

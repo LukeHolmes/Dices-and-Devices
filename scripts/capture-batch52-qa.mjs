@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 /**
  * Batch 5.2 production QA captures via layoutAudit=1 (Playwright Chromium).
  * Usage: node scripts/capture-batch52-qa.mjs [--label before|after] [root] [outDir]
