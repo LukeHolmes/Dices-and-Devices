@@ -1,0 +1,167 @@
+{
+  "generated_at": "2027-01-02T01:33:09.926Z",
+  "prereg_sha256": "629fcda3ed9761f52257f486918d7d6918fdb67cc3876faeef0e668e68d2df20",
+  "runs_dir": "/tmp/gate-phase2-harness-5e3da54/diagnostics/tracking/runs",
+  "screen_rids": 150,
+  "missing_pair_policy": {
+    "prereg": "GB1977-AF-Prereg-v1.md §1: missing paired seed → hold stage, repair, full rerun; no optional stopping.",
+    "stage_gates": "STAGE-GATES.md Phase 2: incomplete rows archived, one auto-retry, then blank rid stays in 150 denominator but excluded from n_valid (nonblocking_incomplete_v1).",
+    "conservative_reading": "Operational blanks count against denominator but not efficacy; prereg would treat unresolved pairs as stage failure pre-unblind."
+  },
+  "row_filter": "prereg-analysis-rows.cjs",
+  "arms_n_valid": {
+    "baseline": 150,
+    "A": 150,
+    "B": 149,
+    "C": 150,
+    "D": 150,
+    "E": 150,
+    "F": 150
+  },
+  "selection_recheck": {
+    "adopt_singles": [],
+    "combine_only_candidates": [
+      {
+        "arm": "B",
+        "reason": "combine_only"
+      },
+      {
+        "arm": "E",
+        "reason": "combine_only"
+      }
+    ],
+    "permitted_pairs": [
+      "AB",
+      "AC",
+      "AD",
+      "AE",
+      "AF",
+      "BE",
+      "CE",
+      "DE",
+      "EF"
+    ],
+    "formal_selection": "none",
+    "verdict_matches_no_selection": true,
+    "note": "Phase 2A recorded no confirmation arm; combine-only candidates do not imply pair selection without §4 enumeration pass."
+  },
+  "mechanism_exposure": {
+    "A": {
+      "arm": "A",
+      "batch_id": "STEP11-ARM-A-2027-01-01T0720",
+      "n_valid": 150,
+      "blank_rids": [],
+      "window": {
+        "lo": 4,
+        "hi": 8,
+        "kind": "quota_uplift"
+      },
+      "rows_in_window": 141,
+      "evidence": {},
+      "pass": null,
+      "notes": [
+        "Quota uplift requires round telemetry or replay; use step11-quota-trace fixtures (verified in unit tests)."
+      ]
+    },
+    "B": {
+      "arm": "B",
+      "batch_id": "STEP11-ARM-B-2027-01-01T1002",
+      "n_valid": 149,
+      "blank_rids": [
+        {
+          "rid": 29,
+          "outcome": "INCOMPLETE:UNKNOWN",
+          "measurement_valid": "0"
+        }
+      ],
+      "window": {
+        "lo": 2,
+        "hi": 8,
+        "kind": "shop_inflation"
+      },
+      "rows_in_window": 140,
+      "evidence": {
+        "legal_decisions_positive": 140
+      },
+      "pass": true,
+      "notes": []
+    },
+    "C": {
+      "arm": "C",
+      "batch_id": "STEP11-ARM-C-2027-01-01T1306",
+      "n_valid": 150,
+      "blank_rids": [],
+      "window": {
+        "lo": 2,
+        "hi": 7,
+        "kind": "unused_play_payout"
+      },
+      "rows_in_window": 141,
+      "evidence": {},
+      "pass": true,
+      "notes": [
+        "Payout mechanism not in CSV — window entrants only; trace replay required for strict exposure proof."
+      ]
+    },
+    "D": {
+      "arm": "D",
+      "batch_id": "STEP11-ARM-D-2027-01-01T1508",
+      "n_valid": 150,
+      "blank_rids": [],
+      "window": {
+        "lo": 2,
+        "hi": 7,
+        "kind": "base_clear_cash"
+      },
+      "rows_in_window": 141,
+      "evidence": {},
+      "pass": true,
+      "notes": [
+        "Payout mechanism not in CSV — window entrants only; trace replay required for strict exposure proof."
+      ]
+    },
+    "E": {
+      "arm": "E",
+      "batch_id": "STEP11-ARM-E-2027-01-01T1736",
+      "n_valid": 150,
+      "blank_rids": [],
+      "window": {
+        "lo": 1,
+        "hi": 10,
+        "kind": "raid_relief"
+      },
+      "rows_in_window": 150,
+      "evidence": {
+        "potential_raid_rounds": 141
+      },
+      "pass": true,
+      "notes": [
+        "Raid encounter id not in summary CSV; window eligibility approximate."
+      ]
+    },
+    "F": {
+      "arm": "F",
+      "batch_id": "STEP11-ARM-F-2027-01-01T2012",
+      "n_valid": 150,
+      "blank_rids": [],
+      "window": {
+        "lo": 2,
+        "hi": 9,
+        "kind": "interest_cap"
+      },
+      "rows_in_window": 141,
+      "evidence": {},
+      "pass": true,
+      "notes": [
+        "Payout mechanism not in CSV — window entrants only; trace replay required for strict exposure proof."
+      ]
+    }
+  },
+  "holdout_rids": [
+    55,
+    56,
+    57,
+    58,
+    59
+  ]
+}

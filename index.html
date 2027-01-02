@@ -176,6 +176,7 @@
 <script src="assets/rule-experiments.js"></script>
 <script src="assets/sim-bot-policy.js"></script>
 <script src="assets/gutterbones-sim-step11.js"></script>
+<script src="assets/gutterbones-sim-step12-quota.js"></script>
 <script src="assets/sim-link-observer.js"></script>
 <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 <script src="https://cdn.tailwindcss.com"></script>
@@ -12197,12 +12198,19 @@ const GutterbonesRoutes = (() => {
         }
 
         const baselineTarget = growTargetForMod(1);
-        let nextTarget = pathMod === 1 ? baselineTarget : Math.floor(baselineTarget * pathMod);
+        let nextReferenceTarget = pathMod === 1 ? baselineTarget : Math.floor(baselineTarget * pathMod);
+        let nextTarget = nextReferenceTarget;
         if (pathMod !== 1) {
             effectLines.push(`Route quota modifier ×${pathMod.toFixed(2)} applied after curve`);
         }
-        if (typeof GutterbonesSimStep11 !== 'undefined') {
+        const suppressStep11ArmAQuota = typeof GutterbonesSimStep12Quota !== 'undefined'
+            && GutterbonesSimStep12Quota.enabled()
+            && GutterbonesSimStep12Quota.suppressStep11ArmAQuota?.();
+        if (typeof GutterbonesSimStep11 !== 'undefined' && !suppressStep11ArmAQuota) {
             nextTarget = GutterbonesSimStep11.adjustProjectedQuota(nextTarget, { nextRound, currentTarget });
+        }
+        if (typeof GutterbonesSimStep12Quota !== 'undefined' && GutterbonesSimStep12Quota.enabled()) {
+            nextTarget = GutterbonesSimStep12Quota.applyPlayableQuota(nextReferenceTarget, nextRound);
         }
 
         const delta = nextTarget - currentTarget;
@@ -12233,6 +12241,7 @@ const GutterbonesRoutes = (() => {
 
         return {
             nextRound,
+            nextReferenceTarget,
             nextTarget,
             nextTargetDisplay,
             nextHands,
@@ -18341,6 +18350,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         const [round, setRound] = useState(1);
         const [score, setScore] = useState(0);
         const [target, setTarget] = useState(150);
+        const referenceQuotaRef = useRef(null);
         const [hands, setHands] = useState(4);
         const [discards, setDiscards] = useState(3);
         const [pillRunBonus, setPillRunBonus] = useState(0);
@@ -23285,7 +23295,13 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
 
         const routeProjectionInput = () => ({
             round,
-            target,
+            target: (
+                typeof GutterbonesSimStep12Quota !== 'undefined'
+                    && GutterbonesSimStep12Quota.enabled()
+                    && referenceQuotaRef.current != null
+            )
+                ? referenceQuotaRef.current
+                : target,
             debt,
             insaneContract,
             hasLedger: inventory.some(i => i.id === 'SHADY_LEDGER'),
@@ -23500,6 +23516,9 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                 );
             }
             setTarget(nextTargetBase);
+            if (typeof GutterbonesSimStep12Quota !== 'undefined' && GutterbonesSimStep12Quota.enabled()) {
+                referenceQuotaRef.current = projection.nextReferenceTarget ?? nextTargetBase;
+            }
             const playPenalty = sacrificePlayPenaltyRef.current || 0;
             sacrificePlayPenaltyRef.current = 0;
             setHands(Math.max(1, projection.nextHands - playPenalty));

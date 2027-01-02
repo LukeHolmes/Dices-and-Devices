@@ -6,6 +6,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { parseCsv } = require("../exp-report-common.cjs");
+const { filterRowsForAnalysis } = require("./prereg-analysis-rows.cjs");
 
 const ROOT = path.join(__dirname, "../..");
 const SEALED = path.join(ROOT, "diagnostics/tracking/step11/sealed");
@@ -70,7 +71,7 @@ function validStart(row) {
 
 /** S(r): % of valid starts clearing round r (r=1..10). S(0)=100. */
 function survivalCurve(rows) {
-  const valid = rows.filter(validStart);
+  const valid = rows.filter((row) => validStart(row) && (row.measurement_valid !== "0"));
   const n = valid.length;
   const clears = Array.from({ length: 11 }, () => 0);
   for (const row of valid) {
@@ -281,6 +282,12 @@ function loadCsv(p) {
   return parseCsv(fs.readFileSync(p, "utf8"));
 }
 
+function loadAnalysisRows(csvPath, batchId) {
+  const all = loadCsv(csvPath);
+  const { rows, n_valid, denominator, blank_rids } = filterRowsForAnalysis(all, { batchId });
+  return { rows, meta: { n_valid, denominator, blank_rids, batchId, csvPath } };
+}
+
 function writeSealed(name, payload, unseal) {
   fs.mkdirSync(SEALED, { recursive: true });
   const out = path.join(SEALED, unseal ? `${name}.UNSEALED.json` : `${name}.sealed.json`);
@@ -298,8 +305,13 @@ function main() {
     console.error("Usage: --arm-csv=path [--control-csv=path] [--arm=A] [--stage=screen|confirmation]");
     process.exit(2);
   }
-  const armRows = loadCsv(armCsv);
-  const ctrlRows = ctrlCsv ? loadCsv(ctrlCsv) : null;
+  const batchId = arg("batch-id", path.basename(armCsv, ".csv"));
+  const armLoaded = loadAnalysisRows(armCsv, batchId);
+  const armRows = armLoaded.rows;
+  const ctrlLoaded = ctrlCsv
+    ? loadAnalysisRows(ctrlCsv, arg("control-batch-id", path.basename(ctrlCsv, ".csv")))
+    : null;
+  const ctrlRows = ctrlLoaded ? ctrlLoaded.rows : null;
   const surv = survivalCurve(armRows);
   const report = {
     generated_at: new Date().toISOString(),
@@ -308,6 +320,11 @@ function main() {
     arm,
     arm_csv: armCsv,
     control_csv: ctrlCsv || null,
+    analysis_rows: {
+      arm: armLoaded.meta,
+      control: ctrlLoaded ? ctrlLoaded.meta : null,
+      filter: "prereg-analysis-rows.cjs (latest per rid + rowMeasurementOk)",
+    },
     survival: surv,
     conditional: conditionalClearRates(armRows),
     vetoes: ctrlRows ? vetoesScreen(armRows, ctrlRows) : vetoesScreen(armRows, armRows),
@@ -325,6 +342,7 @@ function main() {
 if (require.main === module) main();
 
 module.exports = {
+  loadAnalysisRows,
   wilsonInterval,
   survivalCurve,
   conditionalClearRates,

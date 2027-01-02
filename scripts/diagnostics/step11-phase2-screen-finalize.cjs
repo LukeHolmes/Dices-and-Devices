@@ -8,9 +8,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const { parseCsv } = require("../exp-report-common.cjs");
-const { latestRowPerRid } = require("./stage-gates.cjs");
-const { rowMeasurementOk } = require("./probe-trace-policy.cjs");
-const { parseRidSpec } = require("../../tests/helpers/holdout-guard.cjs");
+const { filterRowsForAnalysis } = require("./prereg-analysis-rows.cjs");
 const {
   adoptionScreenGates,
   survivalCurve,
@@ -60,15 +58,8 @@ function loadInProcessByArm() {
 
 function measurementValidRows(batchId) {
   const csvPath = path.join(RUNS, `${batchId}.csv`);
-  const rows = parseCsv(fs.readFileSync(csvPath, "utf8")).filter((r) => String(r.batch_id) === batchId);
-  const per = latestRowPerRid(rows);
-  const screen = parseRidSpec("0-54,60-154");
-  const out = [];
-  for (const rid of screen) {
-    const row = per.get(rid);
-    if (row && rowMeasurementOk(row)) out.push(row);
-  }
-  return out;
+  const all = parseCsv(fs.readFileSync(csvPath, "utf8"));
+  return filterRowsForAnalysis(all, { batchId }).rows;
 }
 
 function roundsOutOfBand(vetoFails) {
