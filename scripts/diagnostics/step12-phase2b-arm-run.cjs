@@ -42,7 +42,12 @@ function main() {
     console.error(JSON.stringify({ error: "manifest_not_frozen", status: manifest.status }));
     process.exit(2);
   }
-  const pin = manifest.harness?.pin_commit || manifest.code_pin_sha;
+  const pin = (
+    process.env.GATE_HARNESS_PIN
+    || process.env.PHASE2_HARNESS_PIN
+    || manifest.harness?.pin_commit
+    || manifest.code_pin_sha
+  );
   if (!pin) {
     console.error("missing pin_commit on FROZEN manifest");
     process.exit(2);

@@ -82,9 +82,16 @@ function main() {
     console.error(JSON.stringify({ error: "manifest_not_frozen" }));
     process.exit(2);
   }
-  const pin = manifest.code_pin_sha || manifest.harness?.pin_commit;
-  process.env.GATE_HARNESS_PIN = pin;
-  process.env.PHASE2_HARNESS_PIN = pin;
+  const pin = (
+    process.env.GATE_HARNESS_PIN
+    || process.env.PHASE2_HARNESS_PIN
+    || manifest.code_pin_sha
+    || manifest.harness?.pin_commit
+  );
+  if (pin) {
+    process.env.GATE_HARNESS_PIN = pin;
+    process.env.PHASE2_HARNESS_PIN = pin;
+  }
 
   const startAt = arg("start-arm") || "Q0";
   const startIdx = Math.max(0, ARMS.indexOf(startAt.toUpperCase()));

@@ -8,11 +8,15 @@ if [[ ! -f "$MANIFEST" ]]; then
   echo "missing FROZEN manifest — run step12-freeze-phase2b.cjs first" >&2
   exit 2
 fi
-PIN="$(node -e "const m=require(process.argv[1]);console.log(m.code_pin_sha||m.harness.pin_commit)" "$MANIFEST")"
+MANIFEST_PIN="$(node -e "const m=require(process.argv[1]);console.log(m.code_pin_sha||m.harness.pin_commit)" "$MANIFEST")"
 WT_DIR="${PHASE2B_WORKTREE:-$REPO_ROOT/.worktrees/phase2b-pin-${PIN:0:12}}"
 if [[ ! -d "$WT_DIR/.git" && ! -f "$WT_DIR/.git" ]]; then
   mkdir -p "$(dirname "$WT_DIR")"
-  git worktree add --detach "$WT_DIR" "$PIN"
+  git worktree add --detach "$WT_DIR" "$MANIFEST_PIN"
+fi
+PIN="$(git -C "$WT_DIR" rev-parse HEAD)"
+if [[ "$PIN" != "$MANIFEST_PIN" ]]; then
+  echo "note: worktree HEAD $PIN (harness pin); manifest lists $MANIFEST_PIN" >&2
 fi
 if [[ ! -d "$WT_DIR/node_modules/playwright" ]]; then
   (cd "$WT_DIR" && npm ci --no-audit --no-fund)
