@@ -23608,6 +23608,10 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                         debt,
                         pathBossId: path.boss?.id ?? null,
                         prevBossAdjustedReference,
+                        personaPlays: persona.plays,
+                        personaPills: persona.pills,
+                        hasLedger: inventory.some((i) => i.id === 'SHADY_LEDGER'),
+                        insaneContract: !!insaneContract,
                     },
                 });
             }
@@ -23947,6 +23951,11 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     selectRoute: (id) => {
                         const path = paths.find((p) => p.id === id);
                         if (path) selectShopPath(path);
+                    },
+                    selectShopPathById: (pathId) => {
+                        const path = paths.find((p) => p.id === pathId);
+                        if (path && phase === 'SHOP') selectShopPath(path);
+                        return selectedShopPathId;
                     },
                     setDebtAmount: (n) => setDebt(Math.max(0, Math.floor(Number(n)))),
                     refreshShopRoutes: () => generateShop({

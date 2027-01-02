@@ -2,7 +2,7 @@
 
 **Date:** 2027-01-02 UTC  
 **Branch:** `cursor/phase2a-audit-2b-prereg-e19f`  
-**Luke brief:** 2027-01-02 **10:30 BRT** (targeted corrective pass on head `43188cd`)
+**Luke briefs:** 2027-01-02 **10:30 BRT** (corrective pass); **12:43 BRT** (deterministic live Q0 freeze gate)
 
 ## Authoritative pointers
 
@@ -28,9 +28,20 @@
 
 **Validator:** `expectedReferenceAfterAdvance` in `step12-treatment-exposure-validator.cjs` mirrors the same logic independently (not derived from treated rows). Regression test documents old vs new semantics (`tests/step12-treatment-exposure-validator.test.cjs`).
 
-### Q0 equivalence R4–R9
+### Q0 live equivalence R4–R9 (freeze gate — **12:43 BRT**)
 
-Playwright drives a **real** run through play rounds **4–9**, selects a **boss path** leaving shop round 7, then **LOCAL** after the boss round for the boss→normal transition. Asserts required rounds present, R8 boss + R9 normal, and **byte-for-byte parity** of `round_play_start` telemetry between untreated and `step12Quota=Q0` (`step12-quota-runtime.test.cjs`).
+**Prior claim withdrawn:** integration-only R4–R9 proof (`step12-quota-integration.test.cjs`) calls `expectedReferenceAfterAdvance(probe)` for **both** branches and does **not** exercise live shop advancement. It remains supporting computed evidence, not a substitute for browser execution.
+
+**Freeze gate test:** `RT12 LIVE Q0 equivalence R4–R9 deterministic (freeze gate)` in `step12-quota-runtime.test.cjs`.
+
+- Two independent Playwright sessions (`e2e=1` vs `e2e=1&step12Quota=Q0`) share deterministic `__GB_SIM_GAME_RANDOM__` seed `20260102`.
+- Controlled wins via `forceRoundWin()` / `finishRoundClear()` / `abortGamble()` (no random dice grinding); LOCAL shop paths except **shop round 8** (`selectFirstBossPath` → `BOSS` turf) for mid-run boss at **play R8**, then **RAID scheduling at play R9** with `progressionProbe.leavingBossId` tied to the R8 turf boss.
+- Bootstrap reaches **play R4** without hand-setting reference/playable mid-segment (only wins + shop advances).
+- Asserts **R4–R9** `round_play_start` events exist; R7 non-boss, R8 turf boss, R9 records boss departure.
+- Compares normalized `round_play_start` rows between branches (fields: round, bossId, reference/playable/boss-adjusted quotas, full `progressionProbe` including persona/ledger/debt/path mod; **stripped:** `step12TreatmentId`, `quotaUpliftApplied`, telem timestamps).
+- Q0 exposure run passes `validateExposureRun(..., { expectedTreatmentId: "Q0", requireExplicitProbe: true })` (strict reference progression uses explicit probe growth input + destination play round).
+
+**Regression fixture:** post-boss safeguard 200/210/1.16 in `step12-treatment-exposure-validator.test.cjs` (unchanged supporting evidence).
 
 ### Strict exposure validation
 

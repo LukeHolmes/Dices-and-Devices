@@ -55,10 +55,12 @@ function pathFromProbe(probe) {
  * Recompute reference quota after a shop advance (Q0 / no playable uplift).
  * Mirrors Step12 reference-safe post-boss safeguard in index.html.
  */
-function expectedReferenceAfterAdvance(probe) {
+function expectedReferenceAfterAdvance(probe, nextPlayRound = null) {
   const { routes } = getReferenceEngine();
   const leavingRound = Math.max(1, Math.floor(Number(probe.leavingRound) || 0));
-  const nextRound = leavingRound + 1;
+  const nextRound = nextPlayRound != null
+    ? Math.max(1, Math.floor(Number(nextPlayRound)))
+    : leavingRound + 1;
   const referenceGrowthInput = Math.max(1, Math.floor(Number(probe.referenceGrowthInput) || 0));
   const debt = Math.max(0, Math.floor(Number(probe.debt) || 0));
   const path = pathFromProbe(probe);
@@ -67,10 +69,10 @@ function expectedReferenceAfterAdvance(probe) {
     round: nextRound,
     target: referenceGrowthInput,
     debt,
-    insaneContract: false,
-    hasLedger: false,
-    personaPlays: 4,
-    personaPills: 3,
+    insaneContract: probe.insaneContract === true,
+    hasLedger: probe.hasLedger === true,
+    personaPlays: probe.personaPlays != null ? Number(probe.personaPlays) : 4,
+    personaPills: probe.personaPills != null ? Number(probe.personaPills) : 3,
   });
   let nextReferenceBase = projection.nextReferenceTarget ?? projection.nextTarget;
   const minGrowth = routes.PROGRESSION_GUARDRAILS.minGrowthRate;
@@ -166,14 +168,15 @@ function validateIndependentReferenceProgression(run, problems, { requireExplici
     const prevReference = prev?.referenceQuotaTarget
       ?? (idx === 0 ? openingReference : null);
     const prevPlayable = prev?.playableQuotaTarget ?? null;
+    const growthInput = requireExplicitProbe && probe.referenceGrowthInput != null
+      ? probe.referenceGrowthInput
+      : (prevReference != null ? prevReference : probe.referenceGrowthInput);
     const correctProbe = {
       ...probe,
-      referenceGrowthInput: prevReference != null
-        ? prevReference
-        : probe.referenceGrowthInput,
+      referenceGrowthInput: growthInput,
     };
     if (correctProbe.referenceGrowthInput == null) continue;
-    const expectedRef = expectedReferenceAfterAdvance(correctProbe);
+    const expectedRef = expectedReferenceAfterAdvance(correctProbe, round);
     const emittedRef = event.referenceQuotaTarget;
     if (emittedRef == null) continue;
 

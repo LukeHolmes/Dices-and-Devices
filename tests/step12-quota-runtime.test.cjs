@@ -38,10 +38,47 @@ after(async () => {
   if (server) await new Promise((resolve) => server.close(resolve));
 });
 
-async function withPage(query, fn) {
+const LIVE_EQ_RNG_SEED = 20260102;
+
+function normalizeRoundPlayStart(ev) {
+  const probe = ev.progressionProbe || {};
+  return {
+    round: ev.round,
+    bossId: ev.bossId ?? null,
+    referenceQuotaTarget: ev.referenceQuotaTarget,
+    playableQuotaTarget: ev.playableQuotaTarget,
+    bossAdjustedQuotaTarget: ev.bossAdjustedQuotaTarget,
+    progressionProbe: {
+      leavingRound: probe.leavingRound ?? null,
+      leavingBossId: probe.leavingBossId ?? null,
+      referenceGrowthInput: probe.referenceGrowthInput ?? null,
+      pathMod: probe.pathMod ?? null,
+      debt: probe.debt ?? null,
+      pathBossId: probe.pathBossId ?? null,
+      prevBossAdjustedReference: probe.prevBossAdjustedReference ?? null,
+      personaPlays: probe.personaPlays ?? null,
+      personaPills: probe.personaPills ?? null,
+      hasLedger: probe.hasLedger ?? null,
+      insaneContract: probe.insaneContract ?? null,
+    },
+  };
+}
+
+async function installLiveEqDeterminism(page) {
+  await page.addInitScript((seed) => {
+    let state = seed >>> 0;
+    window.__GB_SIM_GAME_RANDOM__ = () => {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      return state / 4294967296;
+    };
+  }, LIVE_EQ_RNG_SEED);
+}
+
+async function withPage(query, fn, { deterministicRng = false } = {}) {
   const browser = await chromium.launch({ headless: true });
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
   try {
+    if (deterministicRng) await installLiveEqDeterminism(page);
     await page.goto(`${baseUrl}/index.html?${query}`, { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => window.__GB_E2E__, { timeout: 120_000 });
     await page.waitForTimeout(250);
@@ -137,48 +174,114 @@ test("RT12-Q15 emits treatment telem on round_play_start (verified)", { timeout:
 
 async function forceWinToShop(page) {
   await page.waitForFunction(() => window.__GB_E2E__.getState().phase === "PLAY", { timeout: 90_000 });
-  await page.evaluate(() => window.__GB_E2E__.dismissOverlays());
+  await page.evaluate(() => {
+    window.__GB_E2E__.dismissOverlays();
+    window.__GB_E2E__.dismissBossIntro();
+  });
   await page.evaluate(() => {
     const e = window.__GB_E2E__;
     const t = e.getState().target;
-    e.setScore(Math.max(t * 2, 400));
+    const boss = !!e.getState().activeBossId;
+    e.setScore(boss ? Math.max(t * 4, 900) : Math.max(t * 2, 400));
     e.setPlaysRemaining(0);
     e.forceRoundWin();
   });
   await page.waitForFunction(
-    () => ["SHOP", "GAMBLE"].includes(window.__GB_E2E__.getState().phase)
-      || window.__GB_E2E__.getState().roundClearVisible,
-    { timeout: 90_000 },
-  );
-  await page.evaluate(() => window.__GB_E2E__.finishRoundClear());
-  await page.waitForFunction(
     () => {
       const st = window.__GB_E2E__.getState();
-      return st.phase === "SHOP" || st.phase === "GAMBLE";
+      return st.roundClearVisible || st.phase === "GAMBLE" || st.phase === "SHOP";
     },
     { timeout: 90_000 },
   );
-  const landed = await page.evaluate(() => window.__GB_E2E__.getState().phase);
-  if (landed === "GAMBLE") {
-    await page.evaluate(() => {
-      const root = document.querySelector("#root-gutterbones");
-      if (!root) return;
-      const buttons = [...root.querySelectorAll("button")];
-      const walk = buttons.find((b) => /walk away|skip|decline|nah/i.test(b.textContent || ""));
-      walk?.click();
-    });
-    await page.waitForFunction(() => window.__GB_E2E__.getState().phase === "SHOP", { timeout: 90_000 });
+  if (await page.evaluate(() => window.__GB_E2E__.getState().roundClearVisible)) {
+    await page.evaluate(() => window.__GB_E2E__.finishRoundClear());
   }
+  await page.waitForFunction(
+    () => {
+      const p = window.__GB_E2E__.getState().phase;
+      return p === "GAMBLE" || p === "SHOP";
+    },
+    { timeout: 90_000 },
+  );
+  if (await page.evaluate(() => window.__GB_E2E__.getState().phase === "GAMBLE")) {
+    const aborted = await page.evaluate(() => window.__GB_E2E__.abortGamble());
+    assert.equal(aborted, true, "abortGamble must skip post-round gamble");
+  }
+  await page.waitForFunction(() => window.__GB_E2E__.getState().phase === "SHOP", { timeout: 90_000 });
+}
+
+async function shopAdvanceByPathId(page, pathId) {
+  await page.waitForFunction(() => window.__GB_E2E__.getState().phase === "SHOP", { timeout: 90_000 });
+  const advanced = await page.evaluate((id) => {
+    window.__GB_E2E__.selectShopPathById(id);
+    return window.__GB_E2E__.hitStreets();
+  }, pathId);
+  assert.equal(advanced, true, `hitStreets should commit shop advance (${pathId})`);
+  await page.waitForFunction(() => window.__GB_E2E__.getState().phase === "PLAY", { timeout: 90_000 });
+  await page.evaluate(() => window.__GB_E2E__.dismissBossIntro());
 }
 
 async function shopAdvanceLocal(page) {
-  await page.waitForFunction(() => window.__GB_E2E__.getState().phase === "SHOP", { timeout: 90_000 });
-  const advanced = await page.evaluate(() => {
-    window.__GB_E2E__.selectRoute("LOCAL");
-    return window.__GB_E2E__.hitStreets();
-  });
-  assert.equal(advanced, true, "hitStreets should commit shop advance");
-  await page.waitForFunction(() => window.__GB_E2E__.getState().phase === "PLAY", { timeout: 90_000 });
+  await shopAdvanceByPathId(page, "LOCAL");
+}
+
+const REQUIRED_LIVE_EQ_ROUNDS = [4, 5, 6, 7, 8, 9];
+
+async function bootstrapToPlayRound4(page) {
+  await page.evaluate(() => window.__GB_E2E__.startNewRun());
+  await forceWinToShop(page);
+  for (let i = 0; i < 2; i += 1) {
+    await shopAdvanceLocal(page);
+    await forceWinToShop(page);
+  }
+  await shopAdvanceLocal(page);
+  const playRound = await page.evaluate(() => window.__GB_E2E__.getState().round);
+  assert.equal(playRound, 4, `bootstrap must land on PLAY round 4, got ${playRound}`);
+}
+
+async function driveLiveEquivalenceR4ThroughR9(page) {
+  await bootstrapToPlayRound4(page);
+  const deadline = Date.now() + 360_000;
+  let bossPathIdAtShopRound8 = null;
+  while (Date.now() < deadline) {
+    const starts = roundStartRows(await page.evaluate(() => window.__GB_E2E__.getSemanticGameplayTrace()));
+    const roundsSeen = new Set(starts.map((s) => s.round));
+    if (REQUIRED_LIVE_EQ_ROUNDS.every((r) => roundsSeen.has(r))) break;
+    const st = await page.evaluate(() => window.__GB_E2E__.getState());
+    if (st.phase === "PLAY") {
+      await forceWinToShop(page);
+      continue;
+    }
+    if (st.phase === "SHOP") {
+      let pathId = "LOCAL";
+      if (st.round === 8) {
+        pathId = await page.evaluate(() => window.__GB_E2E__.selectFirstBossPath() ?? null);
+        assert.ok(pathId, "boss shop path required at shop round 8 (even boss slot)");
+        bossPathIdAtShopRound8 = pathId;
+      }
+      await shopAdvanceByPathId(page, pathId);
+      continue;
+    }
+    await page.waitForTimeout(50);
+  }
+  const semantic = await page.evaluate(() => window.__GB_E2E__.getSemanticGameplayTrace());
+  const starts = roundStartRows(semantic).map(normalizeRoundPlayStart);
+  const roundsSeen = new Set(starts.map((s) => s.round));
+  for (const r of REQUIRED_LIVE_EQ_ROUNDS) {
+    assert.ok(roundsSeen.has(r), `must reach play round ${r}; saw ${[...roundsSeen].sort()}`);
+  }
+  const r7 = starts.find((s) => s.round === 7);
+  const r8 = starts.find((s) => s.round === 8);
+  const r9 = starts.find((s) => s.round === 9);
+  assert.equal(r7?.bossId ?? null, null, "R7 play must be non-boss before turf boss at R8");
+  assert.ok(r8?.bossId && r8.bossId !== "THE_RAID", "R8 round_play_start must be a mid-run turf boss");
+  assert.ok(r9?.progressionProbe?.leavingBossId, "R9 progressionProbe must record boss→post-boss transition");
+  assert.equal(r9.progressionProbe.leavingBossId, r8.bossId, "R9 must leave the R8 turf boss before raid scheduling");
+  return {
+    starts: starts.filter((s) => s.round >= 4 && s.round <= 9),
+    bossPathIdAtShopRound8,
+    exposureRun: await page.evaluate(() => window.__GB_E2E__.getExposureTelemRun()),
+  };
 }
 
 test("RT12 debt + snapshot restore + progression reference (verified)", { timeout: 240_000 }, async () => {
@@ -369,6 +472,25 @@ async function bootToPlayRound(page, targetRound) {
   }
   assert.ok(playRound >= targetRound, `expected play round >= ${targetRound}, got ${playRound}`);
 }
+
+test("RT12 LIVE Q0 equivalence R4–R9 deterministic (freeze gate)", { timeout: 600_000 }, async () => {
+  const off = await withPage("e2e=1", driveLiveEquivalenceR4ThroughR9, { deterministicRng: true });
+  const on = await withPage("e2e=1&step12Quota=Q0", driveLiveEquivalenceR4ThroughR9, { deterministicRng: true });
+  assert.equal(off.bossPathIdAtShopRound8, on.bossPathIdAtShopRound8, "both runs must see same boss path at shop round 8");
+  assert.equal(off.bossPathIdAtShopRound8, "BOSS", "live run must take generated TURF WAR boss path");
+  assert.deepEqual(on.starts, off.starts,
+    `normalized round_play_start mismatch untreated vs Q0 (fields compared: round, bossId, referenceQuotaTarget, playableQuotaTarget, bossAdjustedQuotaTarget, progressionProbe; normalized out: step12TreatmentId, quotaUpliftApplied, telem at)`);
+  for (const row of on.starts) {
+    if (row.round >= 4 && row.round <= 8) {
+      assert.equal(row.playableQuotaTarget, row.referenceQuotaTarget, `Q0 R${row.round} playable equals reference`);
+    }
+  }
+  const strict = validateExposureRun(on.exposureRun, {
+    expectedTreatmentId: "Q0",
+    requireExplicitProbe: true,
+  });
+  assert.equal(strict.ok, true, JSON.stringify(strict.problems));
+});
 
 test("RT12 progressionProbe + strict missing-debt guard (verified)", { timeout: 180_000 }, async () => {
   await withPage("e2e=1&step12Quota=Q10", async (page) => {
