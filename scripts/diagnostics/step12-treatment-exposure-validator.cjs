@@ -78,11 +78,43 @@ function expectedReferenceAfterAdvance(probe) {
   const pathHasBoss = !!path.boss;
   if (leavingBossId && !pathHasBoss && probe.prevBossAdjustedReference != null) {
     const prevRef = Math.floor(Number(probe.prevBossAdjustedReference));
-    if (nextReferenceBase < prevRef * minGrowth) {
-      nextReferenceBase = Math.floor(prevRef * minGrowth);
+    if (nextReferenceBase < prevRef) {
+      nextReferenceBase = Math.max(
+        nextReferenceBase,
+        Math.floor(prevRef * minGrowth),
+      );
     }
   }
   return nextReferenceBase;
+}
+
+const PROGRESSION_PROBE_REQUIRED = Object.freeze([
+  "leavingRound",
+  "referenceGrowthInput",
+  "pathMod",
+  "debt",
+  "leavingBossId",
+  "pathBossId",
+  "prevBossAdjustedReference",
+]);
+
+function validateProgressionProbeShape(probe, round, problems) {
+  if (!probe || typeof probe !== "object") {
+    problems.push({ code: "missing_progression_probe", round });
+    return false;
+  }
+  let ok = true;
+  for (const key of PROGRESSION_PROBE_REQUIRED) {
+    if (!(key in probe)) {
+      problems.push({ code: "missing_progression_probe_field", round, field: key });
+      ok = false;
+    }
+  }
+  if (probe.debt != null && !Number.isFinite(Number(probe.debt))) {
+    problems.push({ code: "invalid_progression_probe_debt", round });
+    ok = false;
+  }
+  return ok;
 }
 
 function playStartChain(roundEvents) {
@@ -95,6 +127,9 @@ function resolveProgressionProbe(ev, prevEv, { inferredDefaults = true } = {}) {
   const base = ev.progressionProbe && typeof ev.progressionProbe === "object"
     ? { ...ev.progressionProbe }
     : {};
+  if (!inferredDefaults) {
+    return Object.keys(base).length ? base : null;
+  }
   if (prevEv) {
     if (base.leavingRound == null) base.leavingRound = prevEv.round;
     if (base.leavingBossId == null) base.leavingBossId = prevEv.bossId || null;
@@ -119,10 +154,13 @@ function validateIndependentReferenceProgression(run, problems, { requireExplici
     const round = event.round;
     const prev = idx > 0 ? playStarts[idx - 1] : null;
     if (idx === 0 && openingReference == null) continue;
-  const probe = resolveProgressionProbe(event, prev, { inferredDefaults: !requireExplicitProbe || !!event.progressionProbe });
-    if (!probe || probe.leavingRound == null) continue;
     if (requireExplicitProbe && !event.progressionProbe) {
       problems.push({ code: "missing_progression_probe", round });
+      continue;
+    }
+    const probe = resolveProgressionProbe(event, prev, { inferredDefaults: !requireExplicitProbe });
+    if (!probe || probe.leavingRound == null) continue;
+    if (requireExplicitProbe && !validateProgressionProbeShape(probe, round, problems)) {
       continue;
     }
     const prevReference = prev?.referenceQuotaTarget
@@ -285,4 +323,6 @@ module.exports = {
   buildPerRoundRowsV4,
   expectedReferenceAfterAdvance,
   validateIndependentReferenceProgression,
+  PROGRESSION_PROBE_REQUIRED,
+  validateProgressionProbeShape,
 };

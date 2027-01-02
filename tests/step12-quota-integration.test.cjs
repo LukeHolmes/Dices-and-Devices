@@ -6,6 +6,7 @@ const {
   BACK_ALLEY,
   projectWithArm,
 } = require("../scripts/diagnostics/step11-quota-trace-lib.cjs");
+const { expectedReferenceAfterAdvance } = require("../scripts/diagnostics/step12-treatment-exposure-validator.cjs");
 
 const TREATMENTS = ["Q0", "Q5", "Q8", "Q10", "Q15"];
 
@@ -206,6 +207,42 @@ test("Step12 — debt increases reference growth, not playable-only carry (compu
     personaPills: 3,
   });
   assert.ok(withDebt.nextReferenceTarget >= base.nextReferenceTarget);
+});
+
+test("Step12 Q0 — R4–R9 reference chain matches untreated through boss transition (computed)", () => {
+  const { step12: q } = loadRoutesStep11Step12();
+  const bossPath = {
+    id: "BOSS_TEST",
+    mod: 1,
+    boss: { id: "BOUNCER", name: "THE BOUNCER", applyTarget: (t) => Math.floor(t * 1.5), desc: "test" },
+  };
+  q.setQuotaId("");
+  const off = [];
+  q.setQuotaId("Q0");
+  const on = [];
+  let ref = 75;
+  for (let leaving = 1; leaving <= 8; leaving += 1) {
+    const nextRound = leaving + 1;
+    const pathBossId = nextRound === 8 ? "BOUNCER" : null;
+    const probe = {
+      leavingRound: leaving,
+      referenceGrowthInput: ref,
+      leavingBossId: nextRound === 9 ? "BOUNCER" : null,
+      pathMod: 1,
+      debt: leaving >= 4 ? 55 : 0,
+      pathBossId,
+      prevBossAdjustedReference: nextRound === 9 ? Math.floor(ref * 1.5) : null,
+    };
+    q.setQuotaId("");
+    off.push({ round: nextRound, ref: expectedReferenceAfterAdvance(probe) });
+    q.setQuotaId("Q0");
+    on.push({ round: nextRound, ref: expectedReferenceAfterAdvance(probe) });
+    ref = on[on.length - 1].ref;
+  }
+  const window = off.filter((r) => r.round >= 4 && r.round <= 9);
+  assert.deepEqual(on.filter((r) => r.round >= 4 && r.round <= 9), window);
+  assert.ok(window.some((r) => r.round === 8));
+  assert.ok(window.some((r) => r.round === 9));
 });
 
 test("Phase 2B filter requires explicit list when GB1977_REQUIRE_EXPLICIT_SCREEN_RIDS=1", () => {

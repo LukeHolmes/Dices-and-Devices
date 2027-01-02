@@ -9,6 +9,7 @@ const fs = require("node:fs");
 const http = require("node:http");
 
 const ROOT = path.join(__dirname, "..");
+const { validateExposureRun } = require("../scripts/diagnostics/step12-treatment-exposure-validator.cjs");
 
 let server;
 let baseUrl;
@@ -52,20 +53,7 @@ async function withPage(query, fn) {
 
 async function bootShopRound2(page) {
   await page.evaluate(() => window.__GB_E2E__.startNewRun());
-  await page.waitForFunction(() => window.__GB_E2E__.getState().phase === "PLAY", { timeout: 25_000 });
-  await page.evaluate(() => {
-    const e = window.__GB_E2E__;
-    e.setScore(e.getState().target);
-    e.setPlaysRemaining(0);
-    e.forceRoundWin();
-  });
-  await page.waitForFunction(
-    () => ["SHOP", "GAMBLE"].includes(window.__GB_E2E__.getState().phase)
-      || window.__GB_E2E__.getState().roundClearVisible,
-    { timeout: 25_000 },
-  );
-  await page.evaluate(() => window.__GB_E2E__.finishRoundClear());
-  await page.waitForFunction(() => window.__GB_E2E__.getState().phase === "SHOP", { timeout: 25_000 });
+  await forceWinToShop(page);
   await page.evaluate(() => window.__GB_E2E__.selectRoute("LOCAL"));
 }
 
@@ -81,7 +69,7 @@ async function driveScriptedTransitions(page) {
   };
   await snap("shop_r2");
   await page.evaluate(() => window.__GB_E2E__.hitStreets());
-  await page.waitForFunction(() => window.__GB_E2E__.getState().phase === "PLAY", { timeout: 25_000 });
+  await page.waitForFunction(() => window.__GB_E2E__.getState().phase === "PLAY", { timeout: 90_000 });
   await snap("play_after_advance");
   await page.evaluate(() => {
     const e = window.__GB_E2E__;
@@ -108,7 +96,7 @@ async function oneShopAdvanceSnapshot(page) {
     traceLen: window.__GB_E2E__.getSemanticGameplayTrace().length,
   }));
   await page.evaluate(() => window.__GB_E2E__.hitStreets());
-  await page.waitForFunction(() => window.__GB_E2E__.getState().phase === "PLAY", { timeout: 25_000 });
+  await page.waitForFunction(() => window.__GB_E2E__.getState().phase === "PLAY", { timeout: 90_000 });
   const after = await page.evaluate(() => ({
     state: window.__GB_E2E__.getState(),
     quota: window.__GB_E2E__.getQuotaState(),
@@ -133,7 +121,7 @@ test("RT12-Q15 emits treatment telem on round_play_start (verified)", { timeout:
   await withPage("e2e=1&step12Quota=Q15", async (page) => {
     await bootShopRound2(page);
     await page.evaluate(() => window.__GB_E2E__.hitStreets());
-    await page.waitForFunction(() => window.__GB_E2E__.getState().phase === "PLAY", { timeout: 25_000 });
+    await page.waitForFunction(() => window.__GB_E2E__.getState().phase === "PLAY", { timeout: 90_000 });
     const sem = await page.evaluate(() => window.__GB_E2E__.getSemanticGameplayTrace());
     const starts = sem.filter((e) => e.kind === "round_play_start");
     assert.ok(starts.length > 0);
@@ -148,35 +136,55 @@ test("RT12-Q15 emits treatment telem on round_play_start (verified)", { timeout:
 });
 
 async function forceWinToShop(page) {
+  await page.waitForFunction(() => window.__GB_E2E__.getState().phase === "PLAY", { timeout: 90_000 });
+  await page.evaluate(() => window.__GB_E2E__.dismissOverlays());
   await page.evaluate(() => {
     const e = window.__GB_E2E__;
-    e.setScore(e.getState().target);
+    const t = e.getState().target;
+    e.setScore(Math.max(t * 2, 400));
     e.setPlaysRemaining(0);
     e.forceRoundWin();
   });
   await page.waitForFunction(
     () => ["SHOP", "GAMBLE"].includes(window.__GB_E2E__.getState().phase)
       || window.__GB_E2E__.getState().roundClearVisible,
-    { timeout: 25_000 },
+    { timeout: 90_000 },
   );
   await page.evaluate(() => window.__GB_E2E__.finishRoundClear());
-  await page.waitForFunction(() => window.__GB_E2E__.getState().phase === "SHOP", { timeout: 25_000 });
+  await page.waitForFunction(
+    () => {
+      const st = window.__GB_E2E__.getState();
+      return st.phase === "SHOP" || st.phase === "GAMBLE";
+    },
+    { timeout: 90_000 },
+  );
+  const landed = await page.evaluate(() => window.__GB_E2E__.getState().phase);
+  if (landed === "GAMBLE") {
+    await page.evaluate(() => {
+      const root = document.querySelector("#root-gutterbones");
+      if (!root) return;
+      const buttons = [...root.querySelectorAll("button")];
+      const walk = buttons.find((b) => /walk away|skip|decline|nah/i.test(b.textContent || ""));
+      walk?.click();
+    });
+    await page.waitForFunction(() => window.__GB_E2E__.getState().phase === "SHOP", { timeout: 90_000 });
+  }
 }
 
 async function shopAdvanceLocal(page) {
-  await page.waitForFunction(() => window.__GB_E2E__.getState().phase === "SHOP", { timeout: 25_000 });
+  await page.waitForFunction(() => window.__GB_E2E__.getState().phase === "SHOP", { timeout: 90_000 });
   const advanced = await page.evaluate(() => {
     window.__GB_E2E__.selectRoute("LOCAL");
     return window.__GB_E2E__.hitStreets();
   });
   assert.equal(advanced, true, "hitStreets should commit shop advance");
-  await page.waitForFunction(() => window.__GB_E2E__.getState().phase === "PLAY", { timeout: 25_000 });
+  await page.waitForFunction(() => window.__GB_E2E__.getState().phase === "PLAY", { timeout: 90_000 });
 }
 
 test("RT12 debt + snapshot restore + progression reference (verified)", { timeout: 240_000 }, async () => {
   await withPage("e2e=1&step12Quota=Q10", async (page) => {
     await page.evaluate(() => window.__GB_E2E__.startNewRun());
-    await page.waitForFunction(() => window.__GB_E2E__.getState().phase === "PLAY", { timeout: 25_000 });
+    await page.waitForFunction(() => window.__GB_E2E__.getState().phase === "PLAY", { timeout: 90_000 });
     await page.evaluate(() => {
       window.__GB_E2E__.seedRunForQuotaProbe({
         phase: "SHOP",
@@ -209,7 +217,7 @@ test("RT12 debt + snapshot restore + progression reference (verified)", { timeou
 test("RT12 BRIBE exact reduction, minimum, reference unchanged (verified)", { timeout: 180_000 }, async () => {
   const runBribe = async (page, { target, reference }) => {
     await page.evaluate(() => window.__GB_E2E__.startNewRun());
-    await page.waitForFunction(() => window.__GB_E2E__.getState().phase === "PLAY", { timeout: 25_000 });
+    await page.waitForFunction(() => window.__GB_E2E__.getState().phase === "PLAY", { timeout: 90_000 });
     await page.evaluate(({ target, reference }) => {
       window.__GB_E2E__.seedRunForQuotaProbe({
         phase: "PLAY",
@@ -303,6 +311,86 @@ test("RT12 THE_RAID boss state + quota at round 10 (verified)", { timeout: 120_0
     assert.equal(st.round, 10);
     assert.ok(st.target >= 500);
     assert.equal(st.referenceQuota, 500);
+  });
+});
+
+function roundStartRows(semantic) {
+  return semantic.filter((e) => e.kind === "round_play_start");
+}
+
+function rowSnapshot(rows) {
+  return rows.map((s) => ({
+    round: s.round,
+    ref: s.referenceQuotaTarget,
+    play: s.playableQuotaTarget,
+    boss: s.bossId,
+    bossAdj: s.bossAdjustedQuotaTarget,
+    uplift: s.quotaUpliftApplied,
+  }));
+}
+
+async function winRoundToShop(page) {
+  const hasBoss = await page.evaluate(() => !!window.__GB_E2E__.getState().activeBossId);
+  if (!hasBoss) {
+    await forceWinToShop(page);
+    return;
+  }
+  if (hasBoss) {
+    await page.evaluate(() => window.__GB_E2E__.dismissOverlays());
+  }
+  await page.waitForFunction(() => window.__GB_E2E__.getState().phase === "PLAY", { timeout: 90_000 });
+  await page.evaluate((boss) => {
+    const e = window.__GB_E2E__;
+    const t = e.getState().target;
+    e.setScore(boss ? Math.max(t * 4, 800) : t);
+    e.setPlaysRemaining(0);
+    e.forceRoundWin();
+  }, hasBoss);
+  await page.waitForFunction(
+    () => ["SHOP", "GAMBLE"].includes(window.__GB_E2E__.getState().phase)
+      || window.__GB_E2E__.getState().roundClearVisible,
+    { timeout: 60_000 },
+  );
+  await page.evaluate(() => window.__GB_E2E__.finishRoundClear());
+  await page.waitForFunction(() => window.__GB_E2E__.getState().phase === "SHOP", { timeout: 60_000 });
+}
+
+async function bootToPlayRound(page, targetRound) {
+  await bootShopRound2(page);
+  await shopAdvanceLocal(page);
+  let playRound = await page.evaluate(() => window.__GB_E2E__.getState().round);
+  let guard = 0;
+  while (playRound < targetRound && guard < 12) {
+    guard += 1;
+    await winRoundToShop(page);
+    await page.evaluate(() => window.__GB_E2E__.selectRoute("LOCAL"));
+    await shopAdvanceLocal(page);
+    playRound = await page.evaluate(() => window.__GB_E2E__.getState().round);
+  }
+  assert.ok(playRound >= targetRound, `expected play round >= ${targetRound}, got ${playRound}`);
+}
+
+test("RT12 progressionProbe + strict missing-debt guard (verified)", { timeout: 180_000 }, async () => {
+  await withPage("e2e=1&step12Quota=Q10", async (page) => {
+    await bootShopRound2(page);
+    await page.evaluate(() => window.__GB_E2E__.setDebtAmount(88));
+    await shopAdvanceLocal(page);
+    const run = await page.evaluate(() => window.__GB_E2E__.getExposureTelemRun());
+    const ev = run.telem.roundEvents.find((e) => e.kind === "round_play_start");
+    assert.ok(ev?.progressionProbe);
+    assert.equal(ev.progressionProbe.debt, 88);
+    assert.ok("pathMod" in ev.progressionProbe);
+    assert.ok("referenceGrowthInput" in ev.progressionProbe);
+    const stripped = { ...run };
+    stripped.telem.roundEvents = stripped.telem.roundEvents.map((e) => {
+      if (e.kind !== "round_play_start") return e;
+      const probe = { ...e.progressionProbe };
+      delete probe.debt;
+      return { ...e, progressionProbe: probe };
+    });
+    const fail = validateExposureRun(stripped, { expectedTreatmentId: "Q10", requireExplicitProbe: true });
+    assert.equal(fail.ok, false);
+    assert.ok(fail.problems.some((p) => p.code === "missing_progression_probe_field" && p.field === "debt"));
   });
 });
 

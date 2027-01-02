@@ -23531,8 +23531,11 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             const minGrowth = GutterbonesRoutes.PROGRESSION_GUARDRAILS.minGrowthRate;
             if (prevBossAdjustedTarget && !path.boss) {
                 if (step12QuotaOn && prevBossAdjustedReference != null) {
-                    if (nextReferenceBase < prevBossAdjustedReference * minGrowth) {
-                        nextReferenceBase = Math.floor(prevBossAdjustedReference * minGrowth);
+                    if (nextReferenceBase < prevBossAdjustedReference) {
+                        nextReferenceBase = Math.max(
+                            nextReferenceBase,
+                            Math.floor(prevBossAdjustedReference * minGrowth)
+                        );
                     }
                     nextTargetBase = GutterbonesSimStep12Quota.applyPlayableQuota(
                         nextReferenceBase,
@@ -23597,6 +23600,15 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     bossAdjustedQuotaTarget: projection.nextTargetDisplay ?? nextTargetBase,
                     step12TreatmentId: step12QuotaOn ? GutterbonesSimStep12Quota.quotaId() : null,
                     quotaUpliftApplied: uplift,
+                    progressionProbe: {
+                        leavingRound: round,
+                        leavingBossId: activeBoss?.id ?? null,
+                        referenceGrowthInput: growthReference,
+                        pathMod: path.mod != null ? path.mod : 1,
+                        debt,
+                        pathBossId: path.boss?.id ?? null,
+                        prevBossAdjustedReference,
+                    },
                 });
             }
             scheduleTimeout(() => {
@@ -23821,9 +23833,22 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                         bossId: ev.bossId ?? null,
                         referenceQuotaTarget: ev.referenceQuotaTarget ?? null,
                         playableQuotaTarget: ev.playableQuotaTarget ?? null,
+                        bossAdjustedQuotaTarget: ev.bossAdjustedQuotaTarget ?? null,
                         step12TreatmentId: ev.step12TreatmentId ?? null,
                         quotaUpliftApplied: ev.quotaUpliftApplied ?? null,
+                        progressionProbe: ev.progressionProbe
+                            ? { ...ev.progressionProbe }
+                            : null,
                     })),
+                    getExposureTelemRun: () => ({
+                        rid: 999001,
+                        telem: {
+                            roundEvents: (window.__GB_SIM_TELEM__?.roundEvents || []).map((ev) => ({ ...ev })),
+                            hands: [],
+                            openingReferenceQuota: (window.__GB_SIM_TELEM__?.roundEvents || [])
+                                .find((e) => e.kind === 'round_play_start')?.referenceQuotaTarget ?? null,
+                        },
+                    }),
                     seedRunForQuotaProbe: (opts = {}) => {
                         if (opts.round != null) setRound(Math.max(1, Math.floor(Number(opts.round))));
                         if (opts.target != null) {
@@ -23922,6 +23947,22 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     selectRoute: (id) => {
                         const path = paths.find((p) => p.id === id);
                         if (path) selectShopPath(path);
+                    },
+                    setDebtAmount: (n) => setDebt(Math.max(0, Math.floor(Number(n)))),
+                    refreshShopRoutes: () => generateShop({
+                        preservePaths: phase === "SHOP",
+                        preserveRefreshes: true,
+                    }),
+                    getShopPaths: () => paths.map((p) => ({
+                        id: p.id,
+                        name: p.name,
+                        mod: p.mod != null ? p.mod : 1,
+                        bossId: p.boss?.id ?? null,
+                    })),
+                    selectFirstBossPath: () => {
+                        const bp = paths.find((p) => p.boss);
+                        if (bp) selectShopPath(bp);
+                        return bp?.id ?? null;
                     },
                     hitStreets: () => {
                         if (phase !== 'SHOP') return false;

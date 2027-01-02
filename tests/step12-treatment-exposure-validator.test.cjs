@@ -19,14 +19,17 @@ function buildGoodQ10Chain() {
   const events = [];
   for (let leaving = 1; leaving <= 9; leaving += 1) {
     const round = leaving + 1;
+    const refAtLeaving = reference;
+    const leavingBoss = round === 9 ? "BOUNCER" : null;
+    const prevBossAdjRef = round === 9 ? Math.floor(refAtLeaving * 1.5) : null;
     const probe = {
       leavingRound: leaving,
-      referenceGrowthInput: reference,
-      leavingBossId: null,
+      referenceGrowthInput: refAtLeaving,
+      leavingBossId: leavingBoss,
       pathMod: 1,
       debt: 0,
       pathBossId: round === 8 ? "BOUNCER" : null,
-      prevBossAdjustedReference: null,
+      prevBossAdjustedReference: prevBossAdjRef,
     };
     const expectedRef = expectedReferenceAfterAdvance(probe);
     const m = round >= 4 && round <= 8 ? 1.1 : 1;
@@ -174,6 +177,63 @@ test("exposure validator rejects missing treatment id (verified)", () => {
   const result = validateExposureRun(telemRun(events), { expectedTreatmentId: "Q10", qaRunId: QA_RID });
   assert.equal(result.ok, false);
   assert.ok(result.problems.some((p) => p.code === "missing_treatment_id_on_row"));
+});
+
+test("post-boss reference safeguard matches untreated (200/210/1.16 regression)", () => {
+  const prevBossAdjustedReference = 200;
+  const projectedNext = 210;
+  const minGrowth = 1.16;
+  let fixed = projectedNext;
+  if (fixed < prevBossAdjustedReference) {
+    fixed = Math.max(fixed, Math.floor(prevBossAdjustedReference * minGrowth));
+  }
+  assert.equal(fixed, 210, "untreated-equivalent safeguard must keep projected 210");
+  let brokenPreFix = projectedNext;
+  if (brokenPreFix < prevBossAdjustedReference * minGrowth) {
+    brokenPreFix = Math.floor(prevBossAdjustedReference * minGrowth);
+  }
+  assert.ok(brokenPreFix > 210, `old Q0 condition incorrectly raised reference (${brokenPreFix})`);
+  const probe = {
+    leavingRound: 8,
+    referenceGrowthInput: 180,
+    leavingBossId: "BOUNCER",
+    pathMod: 1,
+    debt: 0,
+    pathBossId: null,
+    prevBossAdjustedReference,
+  };
+  const raw = expectedReferenceAfterAdvance({
+    ...probe,
+    prevBossAdjustedReference: null,
+  });
+  const withSafeguard = expectedReferenceAfterAdvance(probe);
+  assert.ok(withSafeguard >= raw);
+  assert.notEqual(withSafeguard, 232, "engine must not apply wrong minGrowth threshold");
+});
+
+test("strict validation rejects progression probe missing debt field", () => {
+  const events = buildGoodQ10Chain();
+  const r5 = events.find((e) => e.round === 5);
+  delete r5.progressionProbe.debt;
+  const result = validateExposureRun(telemRun(events), {
+    expectedTreatmentId: "Q10",
+    qaRunId: QA_RID,
+    requireExplicitProbe: true,
+  });
+  assert.equal(result.ok, false);
+  assert.ok(result.problems.some((p) => p.code === "missing_progression_probe_field" && p.field === "debt"));
+});
+
+test("strict validation rejects round_play_start without progressionProbe", () => {
+  const events = buildGoodQ10Chain();
+  delete events[3].progressionProbe;
+  const result = validateExposureRun(telemRun(events), {
+    expectedTreatmentId: "Q10",
+    qaRunId: QA_RID,
+    requireExplicitProbe: true,
+  });
+  assert.equal(result.ok, false);
+  assert.ok(result.problems.some((p) => p.code === "missing_progression_probe"));
 });
 
 test("reference engine matches routes VM on BACK ALLEY debt path (computed)", () => {
