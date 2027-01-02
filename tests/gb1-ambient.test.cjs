@@ -22,7 +22,8 @@ const a = html.indexOf(START), b = html.indexOf(END_MARK, a);
 assert.ok(a >= 0 && b > a, "GOLD-19 block exists");
 const block = html.slice(a, b + END_MARK.length);
 const stripped = html.slice(0, a) + html.slice(b + END_MARK.length);
-const MAIN = "184be6f8734631162642d4a608576635d899aa04";
+// GOLD-22: compare against current main 23af101, which includes the Visuals CSS fixes from #189-#195.
+const MAIN = "23af1018adad1029c2d744a93892215401037d5c";
 const PREVIEW = "auditrelease-git-gb1-ambient-holmeslukej-2774s-projects.vercel.app";
 const ALL = "oneMoreRun=1&goldDebrief=1&goldGuidance=1&goldReceipt=1&goldShopMatch=1&goldLayoutFixes=1";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
