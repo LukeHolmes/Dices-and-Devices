@@ -1,0 +1,285 @@
+# PHASE2B test log
+generated_at: 2027-01-02T16:23:20.607Z
+branch_head_sha: bbd40e29c6f90385b85ab32068abe04bc8d5cff7
+tested_commit_sha: bbd40e29c6f90385b85ab32068abe04bc8d5cff7
+tested_commit_equals_branch_head: true
+branch: cursor/phase2a-audit-2b-prereg-e19f
+command: npm run test:phase2a-audit
+
+> gutterbones-1977@0.0.0 test:phase2a-audit
+> node scripts/diagnostics/step12-seed-collision-check.cjs && node scripts/diagnostics/step12-verify-checksums.cjs && node --test --test-timeout=300000 tests/step11-phase2a-audit.test.cjs tests/step12-quota-noncompounding.test.cjs tests/step12-quota-integration.test.cjs tests/step12-quota-runtime.test.cjs tests/step12-r9-r10-nonpropagation.test.cjs tests/step12-treatment-exposure-validator.test.cjs tests/step12-phase2b-harness.test.cjs tests/step12-seed-register.test.cjs tests/telem-step12-quota-v4.test.cjs tests/prereg-valid-outcomes.test.cjs
+
+{
+  "ok": true,
+  "screen_count": 150,
+  "qa_count": 20,
+  "register_reserved_run_ids": 1155,
+  "baseline_1k_spec_count": 1000
+}
+{
+  "ok": true,
+  "verified": 4,
+  "sumsFile": "/agent/repos/Dices-and-Devices/diagnostics/tracking/step12/SHA256SUMS"
+}
+TAP version 13
+# Subtest: incomplete and duplicate rows cannot enter survival or W (verified)
+ok 1 - incomplete and duplicate rows cannot enter survival or W (verified)
+  ---
+  duration_ms: 5.780487
+  type: 'test'
+  ...
+# Subtest: Arm A — effective chain compounds uplift into R9–R10 growth input (verified)
+ok 2 - Arm A — effective chain compounds uplift into R9–R10 growth input (verified)
+  ---
+  duration_ms: 22.746809
+  type: 'test'
+  ...
+# Subtest: Arm A — parallel control vs treatment carryover at R9–R10 (computed)
+ok 3 - Arm A — parallel control vs treatment carryover at R9–R10 (computed)
+  ---
+  duration_ms: 15.448903
+  type: 'test'
+  ...
+# Subtest: Arm B — fixture CSV duplicate rid + paired exclude 29 (verified)
+ok 4 - Arm B — fixture CSV duplicate rid + paired exclude 29 (verified)
+  ---
+  duration_ms: 1.082929
+  type: 'test'
+  ...
+# Subtest: Arm B — harness CSV without dedupe inflates W vs measurement-valid filter (verified)
+ok 5 - Arm B — harness CSV without dedupe inflates W vs measurement-valid filter (verified)
+  ---
+  duration_ms: 33.627529
+  type: 'test'
+  ...
+# Subtest: Phase 2B PROPOSED manifest lists every Gold switch explicitly off (verified)
+ok 6 - Phase 2B PROPOSED manifest lists every Gold switch explicitly off (verified)
+  ---
+  duration_ms: 1.528611
+  type: 'test'
+  ...
+# Subtest: Phase 2B harness builder forces Gold off in query (verified)
+ok 7 - Phase 2B harness builder forces Gold off in query (verified)
+  ---
+  duration_ms: 0.912899
+  type: 'test'
+  ...
+# Subtest: Step12 — R1–R10 reference/playable trace for Q0,Q5,Q8,Q10,Q15 (computed)
+ok 8 - Step12 — R1–R10 reference/playable trace for Q0,Q5,Q8,Q10,Q15 (computed)
+  ---
+  duration_ms: 23.999849
+  type: 'test'
+  ...
+# Subtest: Step12 Q0 — identical outcomes to Step12 off (verified)
+ok 9 - Step12 Q0 — identical outcomes to Step12 off (verified)
+  ---
+  duration_ms: 16.538978
+  type: 'test'
+  ...
+# Subtest: Step12 — boss path uses reference for growth input when Q15 enabled (computed)
+ok 10 - Step12 — boss path uses reference for growth input when Q15 enabled (computed)
+  ---
+  duration_ms: 23.057914
+  type: 'test'
+  ...
+# Subtest: Step12 — rounding boundaries all five configs with route and boss path (computed)
+ok 11 - Step12 — rounding boundaries all five configs with route and boss path (computed)
+  ---
+  duration_ms: 18.017771
+  type: 'test'
+  ...
+# Subtest: Step12 — playable-only cut (BRIBE-like) does not change reference chain input (computed)
+ok 12 - Step12 — playable-only cut (BRIBE-like) does not change reference chain input (computed)
+  ---
+  duration_ms: 22.018175
+  type: 'test'
+  ...
+# Subtest: Step12 — debt increases reference growth, not playable-only carry (computed)
+ok 13 - Step12 — debt increases reference growth, not playable-only carry (computed)
+  ---
+  duration_ms: 19.460112
+  type: 'test'
+  ...
+# Subtest: Step12 Q0 — R4–R9 reference chain matches untreated through boss transition (computed)
+ok 14 - Step12 Q0 — R4–R9 reference chain matches untreated through boss transition (computed)
+  ---
+  duration_ms: 40.217711
+  type: 'test'
+  ...
+# Subtest: Phase 2B filter requires explicit list when GB1977_REQUIRE_EXPLICIT_SCREEN_RIDS=1
+ok 15 - Phase 2B filter requires explicit list when GB1977_REQUIRE_EXPLICIT_SCREEN_RIDS=1
+  ---
+  duration_ms: 5.739695
+  type: 'test'
+  ...
+# Subtest: Step12 Q15 — R9–R10 growth uses reference target only (verified)
+ok 16 - Step12 Q15 — R9–R10 growth uses reference target only (verified)
+  ---
+  duration_ms: 18.276787
+  type: 'test'
+  ...
+# Subtest: RT12-Q0 untreated matches Q0 param — state transition + semantic trace (verified)
+ok 17 - RT12-Q0 untreated matches Q0 param — state transition + semantic trace (verified)
+  ---
+  duration_ms: 32736.543682
+  type: 'test'
+  ...
+# Subtest: RT12-Q15 emits treatment telem on round_play_start (verified)
+ok 18 - RT12-Q15 emits treatment telem on round_play_start (verified)
+  ---
+  duration_ms: 15909.679592
+  type: 'test'
+  ...
+# Subtest: RT12 debt + snapshot restore + progression reference (verified)
+ok 19 - RT12 debt + snapshot restore + progression reference (verified)
+  ---
+  duration_ms: 30886.303614
+  type: 'test'
+  ...
+# Subtest: RT12 BRIBE exact reduction, minimum, reference unchanged (verified)
+ok 20 - RT12 BRIBE exact reduction, minimum, reference unchanged (verified)
+  ---
+  duration_ms: 29879.693764
+  type: 'test'
+  ...
+# Subtest: RT12 Q0 scripted trace matches untreated through shop advance (verified)
+ok 21 - RT12 Q0 scripted trace matches untreated through shop advance (verified)
+  ---
+  duration_ms: 31914.729987
+  type: 'test'
+  ...
+# Subtest: RT12 THE_RAID boss state + quota at round 10 (verified)
+ok 22 - RT12 THE_RAID boss state + quota at round 10 (verified)
+  ---
+  duration_ms: 14735.568018
+  type: 'test'
+  ...
+# Subtest: RT12 LIVE Q0 equivalence R4–R9 deterministic (freeze gate)
+ok 23 - RT12 LIVE Q0 equivalence R4–R9 deterministic (freeze gate)
+  ---
+  duration_ms: 42944.50734
+  type: 'test'
+  ...
+# Subtest: RT12 progressionProbe + strict missing-debt guard (verified)
+ok 24 - RT12 progressionProbe + strict missing-debt guard (verified)
+  ---
+  duration_ms: 15057.446407
+  type: 'test'
+  ...
+# Subtest: RT12 eight aborts do not compound target (round restart safeguard)
+ok 25 - RT12 eight aborts do not compound target (round restart safeguard)
+  ---
+  duration_ms: 14699.076421
+  type: 'test'
+  ...
+# Subtest: Q15 reference and playable match Q0 at R9–R10 for same growth chain (computed)
+ok 26 - Q15 reference and playable match Q0 at R9–R10 for same growth chain (computed)
+  ---
+  duration_ms: 21.137595
+  type: 'test'
+  ...
+# Subtest: Q15 uplift only R4–R8 (computed)
+ok 27 - Q15 uplift only R4–R8 (computed)
+  ---
+  duration_ms: 22.286787
+  type: 'test'
+  ...
+# Subtest: seed register — PR149 baseline overlaps former draft ids 310–459 (verified)
+ok 28 - seed register — PR149 baseline overlaps former draft ids 310–459 (verified)
+  ---
+  duration_ms: 2375.807356
+  type: 'test'
+  ...
+# Subtest: Phase 2B screen list — zero collisions vs register (verified)
+ok 29 - Phase 2B screen list — zero collisions vs register (verified)
+  ---
+  duration_ms: 2465.742028
+  type: 'test'
+  ...
+# Subtest: exposure validator accepts good Q10 QA fixture with independent reference (verified)
+ok 30 - exposure validator accepts good Q10 QA fixture with independent reference (verified)
+  ---
+  duration_ms: 44.004626
+  type: 'test'
+  ...
+# Subtest: exposure validator rejects reference compounded into R9-R10 when playable equals reference (verified)
+ok 31 - exposure validator rejects reference compounded into R9-R10 when playable equals reference (verified)
+  ---
+  duration_ms: 21.758524
+  type: 'test'
+  ...
+# Subtest: exposure validator rejects non-1.00 uplift under Q0 in R4-R8 (verified)
+ok 32 - exposure validator rejects non-1.00 uplift under Q0 in R4-R8 (verified)
+  ---
+  duration_ms: 17.405841
+  type: 'test'
+  ...
+# Subtest: exposure validator rejects missing required quota telemetry fields (verified)
+ok 33 - exposure validator rejects missing required quota telemetry fields (verified)
+  ---
+  duration_ms: 18.021942
+  type: 'test'
+  ...
+# Subtest: exposure validator rejects progression input from uplifted playable target (verified)
+ok 34 - exposure validator rejects progression input from uplifted playable target (verified)
+  ---
+  duration_ms: 16.362706
+  type: 'test'
+  ...
+# Subtest: exposure validator rejects uplift on R9 (verified)
+ok 35 - exposure validator rejects uplift on R9 (verified)
+  ---
+  duration_ms: 0.222404
+  type: 'test'
+  ...
+# Subtest: exposure validator rejects wrong multiplier (verified)
+ok 36 - exposure validator rejects wrong multiplier (verified)
+  ---
+  duration_ms: 0.216497
+  type: 'test'
+  ...
+# Subtest: exposure validator rejects missing treatment id (verified)
+ok 37 - exposure validator rejects missing treatment id (verified)
+  ---
+  duration_ms: 0.141899
+  type: 'test'
+  ...
+# Subtest: post-boss reference safeguard matches untreated (200/210/1.16 regression)
+ok 38 - post-boss reference safeguard matches untreated (200/210/1.16 regression)
+  ---
+  duration_ms: 0.402045
+  type: 'test'
+  ...
+# Subtest: strict validation rejects progression probe missing debt field
+ok 39 - strict validation rejects progression probe missing debt field
+  ---
+  duration_ms: 23.939325
+  type: 'test'
+  ...
+# Subtest: strict validation rejects round_play_start without progressionProbe
+ok 40 - strict validation rejects round_play_start without progressionProbe
+  ---
+  duration_ms: 16.271924
+  type: 'test'
+  ...
+# Subtest: reference engine matches routes VM on BACK ALLEY debt path (computed)
+ok 41 - reference engine matches routes VM on BACK ALLEY debt path (computed)
+  ---
+  duration_ms: 17.789991
+  type: 'test'
+  ...
+# Subtest: telem v4 — rolls up Step12 quota fields from round_play_start (verified)
+ok 42 - telem v4 — rolls up Step12 quota fields from round_play_start (verified)
+  ---
+  duration_ms: 1.155433
+  type: 'test'
+  ...
+1..42
+# tests 42
+# suites 0
+# pass 42
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 229657.131775

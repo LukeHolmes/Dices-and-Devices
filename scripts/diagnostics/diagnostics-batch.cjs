@@ -191,6 +191,7 @@ function parseArgs(argv) {
     scenario: "pilot-street-rat-safe-cut",
     ruleExperimentArm: "",
     step11Arm: "",
+    step12Quota: "",
     batchId: "",
     experimentId: "EXP-20261118-01-pilot",
     jobId: "",
@@ -214,6 +215,7 @@ function parseArgs(argv) {
     else if (arg.startsWith("--scenario=")) out.scenario = arg.slice(11);
     else if (arg.startsWith("--rule-exp=")) out.ruleExperimentArm = arg.slice(11);
     else if (arg.startsWith("--step11-arm=")) out.step11Arm = arg.slice(13).toUpperCase();
+    else if (arg.startsWith("--step12-quota=")) out.step12Quota = arg.split("=", 2)[1].trim().toUpperCase();
     else if (arg.startsWith("--batch-id=")) out.batchId = arg.slice(11);
     else if (arg.startsWith("--experiment-id=")) out.experimentId = arg.slice(16);
     else if (arg.startsWith("--job-id=")) out.jobId = arg.slice(9);
@@ -1184,6 +1186,13 @@ async function main() {
       ...(baselineMeta.scoringVariant ? { SIM_SCORING_VARIANT: baselineMeta.scoringVariant } : {}),
       ...(args.ruleExperimentArm ? { SIM_RULE_EXPERIMENTS: args.ruleExperimentArm } : {}),
       ...(args.step11Arm ? { SIM_STEP11_ARM: args.step11Arm } : {}),
+      ...(args.step12Quota
+        ? {
+            SIM_STEP12_QUOTA: args.step12Quota,
+            SIM_PHASE2B_HARNESS: "1",
+            SIM_STEP11_ARM: "",
+          }
+        : {}),
     },
   };
 

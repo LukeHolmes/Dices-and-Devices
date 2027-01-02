@@ -176,6 +176,7 @@
 <script src="assets/rule-experiments.js"></script>
 <script src="assets/sim-bot-policy.js"></script>
 <script src="assets/gutterbones-sim-step11.js"></script>
+<script src="assets/gutterbones-sim-step12-quota.js"></script>
 <script src="assets/sim-link-observer.js"></script>
 <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
 <script src="https://cdn.tailwindcss.com"></script>
@@ -12197,12 +12198,19 @@ const GutterbonesRoutes = (() => {
         }
 
         const baselineTarget = growTargetForMod(1);
-        let nextTarget = pathMod === 1 ? baselineTarget : Math.floor(baselineTarget * pathMod);
+        let nextReferenceTarget = pathMod === 1 ? baselineTarget : Math.floor(baselineTarget * pathMod);
+        let nextTarget = nextReferenceTarget;
         if (pathMod !== 1) {
             effectLines.push(`Route quota modifier ×${pathMod.toFixed(2)} applied after curve`);
         }
-        if (typeof GutterbonesSimStep11 !== 'undefined') {
+        const suppressStep11ArmAQuota = typeof GutterbonesSimStep12Quota !== 'undefined'
+            && GutterbonesSimStep12Quota.enabled()
+            && GutterbonesSimStep12Quota.suppressStep11ArmAQuota?.();
+        if (typeof GutterbonesSimStep11 !== 'undefined' && !suppressStep11ArmAQuota) {
             nextTarget = GutterbonesSimStep11.adjustProjectedQuota(nextTarget, { nextRound, currentTarget });
+        }
+        if (typeof GutterbonesSimStep12Quota !== 'undefined' && GutterbonesSimStep12Quota.enabled()) {
+            nextTarget = GutterbonesSimStep12Quota.applyPlayableQuota(nextReferenceTarget, nextRound);
         }
 
         const delta = nextTarget - currentTarget;
@@ -12233,6 +12241,7 @@ const GutterbonesRoutes = (() => {
 
         return {
             nextRound,
+            nextReferenceTarget,
             nextTarget,
             nextTargetDisplay,
             nextHands,
@@ -18341,6 +18350,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         const [round, setRound] = useState(1);
         const [score, setScore] = useState(0);
         const [target, setTarget] = useState(150);
+        const referenceQuotaRef = useRef(null);
         const [hands, setHands] = useState(4);
         const [discards, setDiscards] = useState(3);
         const [pillRunBonus, setPillRunBonus] = useState(0);
@@ -20288,6 +20298,13 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             round,
             score,
             target,
+            referenceQuota: (
+                typeof GutterbonesSimStep12Quota !== 'undefined'
+                    && GutterbonesSimStep12Quota.enabled()
+                    && referenceQuotaRef.current != null
+            )
+                ? referenceQuotaRef.current
+                : target,
             hands,
             discards,
             pillRunBonus,
@@ -20355,6 +20372,9 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             setRound(saved.round || 1);
             setScore(saved.score || 0);
             setTarget(saved.target || EARLY_GAME_TUNING.openingTarget);
+            referenceQuotaRef.current = saved.referenceQuota != null
+                ? saved.referenceQuota
+                : (saved.target || EARLY_GAME_TUNING.openingTarget);
             setHands(Math.max(0, Math.floor(Number(saved.hands ?? savedPersona.plays) || 0)));
             setDiscards(saved.discards ?? savedPersona.pills);
             setPillRunBonus(Math.max(0, Math.min(2, Number(saved.pillRunBonus) || 0)));
@@ -20962,11 +20982,11 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             setScore(0);
             resetRoundScoreDisplay();
             const tut = tutorial && GutterbonesTutorial ? GutterbonesTutorial.TUNING : null;
-            setTarget(
-                tut
-                    ? tut.roundTarget
-                    : (insaneContract ? Math.floor(openingTargetBase * INSANE_CONTRACT_MODIFIERS.targetMultiplier) : openingTargetBase)
-            );
+            const openingTarget = tut
+                ? tut.roundTarget
+                : (insaneContract ? Math.floor(openingTargetBase * INSANE_CONTRACT_MODIFIERS.targetMultiplier) : openingTargetBase);
+            setTarget(openingTarget);
+            referenceQuotaRef.current = openingTarget;
             setHands(tut ? tut.plays : Math.max(1, p.plays - (insaneContract ? INSANE_CONTRACT_MODIFIERS.playPenalty : 0)));
             const round1Pills = tut
                 ? tut.pills
@@ -23285,7 +23305,13 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
 
         const routeProjectionInput = () => ({
             round,
-            target,
+            target: (
+                typeof GutterbonesSimStep12Quota !== 'undefined'
+                    && GutterbonesSimStep12Quota.enabled()
+                    && referenceQuotaRef.current != null
+            )
+                ? referenceQuotaRef.current
+                : target,
             debt,
             insaneContract,
             hasLedger: inventory.some(i => i.id === 'SHADY_LEDGER'),
@@ -23487,19 +23513,45 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             setBlueprintRoundFlags({ multEngineUsed: false, flowSaveUsed: false });
             const nextRound = projection.nextRound;
             const storyPanel = GutterbonesStory?.getRoundTransitionPanel?.(arcId, nextRound);
+            const step12QuotaOn = typeof GutterbonesSimStep12Quota !== 'undefined'
+                && GutterbonesSimStep12Quota.enabled();
             const prevBossAdjustedTarget = activeBoss
                 ? getBossAdjustedTarget(target, activeBoss, round)
+                : null;
+            const growthReference = step12QuotaOn
+                ? (referenceQuotaRef.current ?? target)
+                : target;
+            const prevBossAdjustedReference = activeBoss
+                ? getBossAdjustedTarget(growthReference, activeBoss, round)
                 : null;
             setScore(0);
             resetRoundScoreDisplay();
             let nextTargetBase = projection.nextTarget;
-            if (prevBossAdjustedTarget && !path.boss && nextTargetBase < prevBossAdjustedTarget) {
-                nextTargetBase = Math.max(
-                    nextTargetBase,
-                    Math.floor(prevBossAdjustedTarget * GutterbonesRoutes.PROGRESSION_GUARDRAILS.minGrowthRate)
-                );
+            let nextReferenceBase = projection.nextReferenceTarget ?? nextTargetBase;
+            const minGrowth = GutterbonesRoutes.PROGRESSION_GUARDRAILS.minGrowthRate;
+            if (prevBossAdjustedTarget && !path.boss) {
+                if (step12QuotaOn && prevBossAdjustedReference != null) {
+                    if (nextReferenceBase < prevBossAdjustedReference) {
+                        nextReferenceBase = Math.max(
+                            nextReferenceBase,
+                            Math.floor(prevBossAdjustedReference * minGrowth)
+                        );
+                    }
+                    nextTargetBase = GutterbonesSimStep12Quota.applyPlayableQuota(
+                        nextReferenceBase,
+                        nextRound
+                    );
+                } else if (nextTargetBase < prevBossAdjustedTarget) {
+                    nextTargetBase = Math.max(
+                        nextTargetBase,
+                        Math.floor(prevBossAdjustedTarget * minGrowth)
+                    );
+                }
             }
             setTarget(nextTargetBase);
+            if (step12QuotaOn) {
+                referenceQuotaRef.current = nextReferenceBase;
+            }
             const playPenalty = sacrificePlayPenaltyRef.current || 0;
             sacrificePlayPenaltyRef.current = 0;
             setHands(Math.max(1, projection.nextHands - playPenalty));
@@ -23537,10 +23589,30 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
             runPhaseTransition('PLAY', { fast: true, waitHeatMs: 0 });
             playStoryBeat(storyPanel, () => {});
             if (typeof window !== 'undefined' && window.__GB_SIM_TELEM__?.recordRoundEvent) {
+                const refT = step12QuotaOn ? nextReferenceBase : nextTargetBase;
+                const uplift = step12QuotaOn ? (nextTargetBase - refT) : 0;
                 window.__GB_SIM_TELEM__.recordRoundEvent({
                     kind: 'round_play_start',
                     round: nextRound,
                     bossId: path.boss?.id || null,
+                    referenceQuotaTarget: refT,
+                    playableQuotaTarget: nextTargetBase,
+                    bossAdjustedQuotaTarget: projection.nextTargetDisplay ?? nextTargetBase,
+                    step12TreatmentId: step12QuotaOn ? GutterbonesSimStep12Quota.quotaId() : null,
+                    quotaUpliftApplied: uplift,
+                    progressionProbe: {
+                        leavingRound: round,
+                        leavingBossId: activeBoss?.id ?? null,
+                        referenceGrowthInput: growthReference,
+                        pathMod: path.mod != null ? path.mod : 1,
+                        debt,
+                        pathBossId: path.boss?.id ?? null,
+                        prevBossAdjustedReference,
+                        personaPlays: persona.plays,
+                        personaPills: persona.pills,
+                        hasLedger: inventory.some((i) => i.id === 'SHADY_LEDGER'),
+                        insaneContract: !!insaneContract,
+                    },
                 });
             }
             scheduleTimeout(() => {
@@ -23747,10 +23819,83 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                         const saved = loadSavedRun();
                         if (saved) resumeRun();
                     },
+                    getQuotaState: () => ({
+                        target,
+                        referenceQuota: referenceQuotaRef.current != null ? referenceQuotaRef.current : target,
+                        step12Enabled: typeof GutterbonesSimStep12Quota !== 'undefined'
+                            && GutterbonesSimStep12Quota.enabled(),
+                        step12QuotaId: (typeof GutterbonesSimStep12Quota !== 'undefined'
+                            && GutterbonesSimStep12Quota.enabled())
+                            ? GutterbonesSimStep12Quota.quotaId()
+                            : null,
+                    }),
+                    getSemanticGameplayTrace: () => (window.__GB_SIM_TELEM__?.roundEvents || []).map((ev) => ({
+                        kind: ev.kind,
+                        at: ev.at,
+                        round: ev.round,
+                        phase: ev.phase || null,
+                        bossId: ev.bossId ?? null,
+                        referenceQuotaTarget: ev.referenceQuotaTarget ?? null,
+                        playableQuotaTarget: ev.playableQuotaTarget ?? null,
+                        bossAdjustedQuotaTarget: ev.bossAdjustedQuotaTarget ?? null,
+                        step12TreatmentId: ev.step12TreatmentId ?? null,
+                        quotaUpliftApplied: ev.quotaUpliftApplied ?? null,
+                        progressionProbe: ev.progressionProbe
+                            ? { ...ev.progressionProbe }
+                            : null,
+                    })),
+                    getExposureTelemRun: () => ({
+                        rid: 999001,
+                        telem: {
+                            roundEvents: (window.__GB_SIM_TELEM__?.roundEvents || []).map((ev) => ({ ...ev })),
+                            hands: [],
+                            openingReferenceQuota: (window.__GB_SIM_TELEM__?.roundEvents || [])
+                                .find((e) => e.kind === 'round_play_start')?.referenceQuotaTarget ?? null,
+                        },
+                    }),
+                    seedRunForQuotaProbe: (opts = {}) => {
+                        if (opts.round != null) setRound(Math.max(1, Math.floor(Number(opts.round))));
+                        if (opts.target != null) {
+                            const t = Math.max(1, Math.floor(Number(opts.target)));
+                            setTarget(t);
+                            referenceQuotaRef.current = opts.referenceQuota != null
+                                ? Math.max(1, Math.floor(Number(opts.referenceQuota)))
+                                : t;
+                        } else if (opts.referenceQuota != null) {
+                            referenceQuotaRef.current = Math.max(1, Math.floor(Number(opts.referenceQuota)));
+                        }
+                        if (opts.debt != null) setDebt(Math.max(0, Math.floor(Number(opts.debt))));
+                        if (opts.stash != null) setStash(Math.min(100, Math.max(0, Number(opts.stash))));
+                        if (opts.bossId) {
+                            const b = bossById(opts.bossId);
+                            if (b) setActiveBoss(b);
+                        } else if (opts.clearBoss) setActiveBoss(null);
+                        setPhase(opts.phase || 'SHOP');
+                        setScore(0);
+                        if (opts.hasRolled !== false) setHasRolled(true);
+                        return window.__GB_E2E__.getQuotaState();
+                    },
+                    runStashProgramById: (programId) => {
+                        const p = PROGRAMS.find((x) => x.id === programId);
+                        if (!p) return false;
+                        handleProgram(p);
+                        return true;
+                    },
+                    checkpointPersistRun: () => {
+                        persistRun(phase);
+                        const saved = loadSavedRun();
+                        return saved ? {
+                            target: saved.target,
+                            referenceQuota: saved.referenceQuota ?? saved.target,
+                            round: saved.round,
+                            debt: saved.debt,
+                        } : null;
+                    },
                     getState: () => ({
                         phase,
                         round,
                         target,
+                        referenceQuota: referenceQuotaRef.current != null ? referenceQuotaRef.current : target,
                         score,
                         gold,
                         debt,
@@ -23806,6 +23951,27 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     selectRoute: (id) => {
                         const path = paths.find((p) => p.id === id);
                         if (path) selectShopPath(path);
+                    },
+                    selectShopPathById: (pathId) => {
+                        const path = paths.find((p) => p.id === pathId);
+                        if (path && phase === 'SHOP') selectShopPath(path);
+                        return selectedShopPathId;
+                    },
+                    setDebtAmount: (n) => setDebt(Math.max(0, Math.floor(Number(n)))),
+                    refreshShopRoutes: () => generateShop({
+                        preservePaths: phase === "SHOP",
+                        preserveRefreshes: true,
+                    }),
+                    getShopPaths: () => paths.map((p) => ({
+                        id: p.id,
+                        name: p.name,
+                        mod: p.mod != null ? p.mod : 1,
+                        bossId: p.boss?.id ?? null,
+                    })),
+                    selectFirstBossPath: () => {
+                        const bp = paths.find((p) => p.boss);
+                        if (bp) selectShopPath(bp);
+                        return bp?.id ?? null;
                     },
                     hitStreets: () => {
                         if (phase !== 'SHOP') return false;

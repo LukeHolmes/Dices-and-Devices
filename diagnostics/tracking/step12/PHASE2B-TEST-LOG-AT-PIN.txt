@@ -1,0 +1,393 @@
+# PHASE2B-TEST-LOG-AT-PIN
+# checkout: git worktree detach 2a59bbdc22072c1d0e70f50b73c52a630dea4a79
+# command: npm run test:phase2a-audit
+# recorded_at: 2027-01-02T16:52–16:57Z (UTC)
+# tap_summary: tests=42 pass=33 fail=9
+# status: FAIL (required 42/42)
+# failure_mode: 9x RT12 Playwright page.goto timeout 30s (step12-quota-runtime.test.cjs) while Q0 campaign Playwright batch running on same host — infrastructure contention, not pin unit/integration regression (33 non-RT12 tests pass including checksum, seed collision, exposure validator, harness)
+
+> gutterbones-1977@0.0.0 test:phase2a-audit
+> node scripts/diagnostics/step12-seed-collision-check.cjs && node scripts/diagnostics/step12-verify-checksums.cjs && node --test --test-timeout=300000 tests/step11-phase2a-audit.test.cjs tests/step12-quota-noncompounding.test.cjs tests/step12-quota-integration.test.cjs tests/step12-quota-runtime.test.cjs tests/step12-r9-r10-nonpropagation.test.cjs tests/step12-treatment-exposure-validator.test.cjs tests/step12-phase2b-harness.test.cjs tests/step12-seed-register.test.cjs tests/telem-step12-quota-v4.test.cjs tests/prereg-valid-outcomes.test.cjs
+
+{
+  "ok": true,
+  "screen_count": 150,
+  "qa_count": 20,
+  "register_reserved_run_ids": 1155,
+  "baseline_1k_spec_count": 1000
+}
+{
+  "ok": true,
+  "verified": 4,
+  "sumsFile": "/agent/repos/Dices-and-Devices/.worktrees/phase2b-test-pin-2a59bbd/diagnostics/tracking/step12/SHA256SUMS"
+}
+TAP version 13
+# Subtest: incomplete and duplicate rows cannot enter survival or W (verified)
+ok 1 - incomplete and duplicate rows cannot enter survival or W (verified)
+  ---
+  duration_ms: 2.680131
+  type: 'test'
+  ...
+# Subtest: Arm A — effective chain compounds uplift into R9–R10 growth input (verified)
+ok 2 - Arm A — effective chain compounds uplift into R9–R10 growth input (verified)
+  ---
+  duration_ms: 62.356962
+  type: 'test'
+  ...
+# Subtest: Arm A — parallel control vs treatment carryover at R9–R10 (computed)
+ok 3 - Arm A — parallel control vs treatment carryover at R9–R10 (computed)
+  ---
+  duration_ms: 61.354842
+  type: 'test'
+  ...
+# Subtest: Arm B — fixture CSV duplicate rid + paired exclude 29 (verified)
+ok 4 - Arm B — fixture CSV duplicate rid + paired exclude 29 (verified)
+  ---
+  duration_ms: 8.087562
+  type: 'test'
+  ...
+# Subtest: Arm B — harness CSV without dedupe inflates W vs measurement-valid filter (verified)
+ok 5 - Arm B — harness CSV without dedupe inflates W vs measurement-valid filter (verified)
+  ---
+  duration_ms: 88.945857
+  type: 'test'
+  ...
+# Subtest: Phase 2B PROPOSED manifest lists every Gold switch explicitly off (verified)
+ok 6 - Phase 2B PROPOSED manifest lists every Gold switch explicitly off (verified)
+  ---
+  duration_ms: 6.489294
+  type: 'test'
+  ...
+# Subtest: Phase 2B harness builder forces Gold off in query (verified)
+ok 7 - Phase 2B harness builder forces Gold off in query (verified)
+  ---
+  duration_ms: 12.129483
+  type: 'test'
+  ...
+# Subtest: Step12 — R1–R10 reference/playable trace for Q0,Q5,Q8,Q10,Q15 (computed)
+ok 8 - Step12 — R1–R10 reference/playable trace for Q0,Q5,Q8,Q10,Q15 (computed)
+  ---
+  duration_ms: 22.818179
+  type: 'test'
+  ...
+# Subtest: Step12 Q0 — identical outcomes to Step12 off (verified)
+ok 9 - Step12 Q0 — identical outcomes to Step12 off (verified)
+  ---
+  duration_ms: 19.637703
+  type: 'test'
+  ...
+# Subtest: Step12 — boss path uses reference for growth input when Q15 enabled (computed)
+ok 10 - Step12 — boss path uses reference for growth input when Q15 enabled (computed)
+  ---
+  duration_ms: 26.711317
+  type: 'test'
+  ...
+# Subtest: Step12 — rounding boundaries all five configs with route and boss path (computed)
+ok 11 - Step12 — rounding boundaries all five configs with route and boss path (computed)
+  ---
+  duration_ms: 38.948109
+  type: 'test'
+  ...
+# Subtest: Step12 — playable-only cut (BRIBE-like) does not change reference chain input (computed)
+ok 12 - Step12 — playable-only cut (BRIBE-like) does not change reference chain input (computed)
+  ---
+  duration_ms: 25.190313
+  type: 'test'
+  ...
+# Subtest: Step12 — debt increases reference growth, not playable-only carry (computed)
+ok 13 - Step12 — debt increases reference growth, not playable-only carry (computed)
+  ---
+  duration_ms: 30.346189
+  type: 'test'
+  ...
+# Subtest: Step12 Q0 — R4–R9 reference chain matches untreated through boss transition (computed)
+ok 14 - Step12 Q0 — R4–R9 reference chain matches untreated through boss transition (computed)
+  ---
+  duration_ms: 50.110646
+  type: 'test'
+  ...
+# Subtest: Phase 2B filter requires explicit list when GB1977_REQUIRE_EXPLICIT_SCREEN_RIDS=1
+ok 15 - Phase 2B filter requires explicit list when GB1977_REQUIRE_EXPLICIT_SCREEN_RIDS=1
+  ---
+  duration_ms: 12.444014
+  type: 'test'
+  ...
+# Subtest: Step12 Q15 — R9–R10 growth uses reference target only (verified)
+ok 16 - Step12 Q15 — R9–R10 growth uses reference target only (verified)
+  ---
+  duration_ms: 32.434796
+  type: 'test'
+  ...
+# Subtest: RT12-Q0 untreated matches Q0 param — state transition + semantic trace (verified)
+not ok 17 - RT12-Q0 untreated matches Q0 param — state transition + semantic trace (verified)
+  ---
+  duration_ms: 30585.08752
+  type: 'test'
+  location: '/agent/repos/Dices-and-Devices/.worktrees/phase2b-test-pin-2a59bbd/tests/step12-quota-runtime.test.cjs:145:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: Timeout 30000ms exceeded.
+    Call log:
+      - navigating to "http://127.0.0.1:36309/index.html?e2e=1", waiting until "domcontentloaded"
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    withPage (/agent/repos/Dices-and-Devices/.worktrees/phase2b-test-pin-2a59bbd/tests/step12-quota-runtime.test.cjs:82:16)
+    async TestContext.<anonymous> (/agent/repos/Dices-and-Devices/.worktrees/phase2b-test-pin-2a59bbd/tests/step12-quota-runtime.test.cjs:146:15)
+  ...
+# Subtest: RT12-Q15 emits treatment telem on round_play_start (verified)
+not ok 18 - RT12-Q15 emits treatment telem on round_play_start (verified)
+  ---
+  duration_ms: 30401.314522
+  type: 'test'
+  location: '/agent/repos/Dices-and-Devices/.worktrees/phase2b-test-pin-2a59bbd/tests/step12-quota-runtime.test.cjs:157:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: Timeout 30000ms exceeded.
+    Call log:
+      - navigating to "http://127.0.0.1:36309/index.html?e2e=1&step12Quota=Q15", waiting until "domcontentloaded"
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    withPage (/agent/repos/Dices-and-Devices/.worktrees/phase2b-test-pin-2a59bbd/tests/step12-quota-runtime.test.cjs:82:16)
+    async TestContext.<anonymous> (/agent/repos/Dices-and-Devices/.worktrees/phase2b-test-pin-2a59bbd/tests/step12-quota-runtime.test.cjs:158:3)
+  ...
+# Subtest: RT12 debt + snapshot restore + progression reference (verified)
+not ok 19 - RT12 debt + snapshot restore + progression reference (verified)
+  ---
+  duration_ms: 30401.151142
+  type: 'test'
+  location: '/agent/repos/Dices-and-Devices/.worktrees/phase2b-test-pin-2a59bbd/tests/step12-quota-runtime.test.cjs:287:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: Timeout 30000ms exceeded.
+    Call log:
+      - navigating to "http://127.0.0.1:36309/index.html?e2e=1&step12Quota=Q10", waiting until "domcontentloaded"
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    withPage (/agent/repos/Dices-and-Devices/.worktrees/phase2b-test-pin-2a59bbd/tests/step12-quota-runtime.test.cjs:82:16)
+    async TestContext.<anonymous> (/agent/repos/Dices-and-Devices/.worktrees/phase2b-test-pin-2a59bbd/tests/step12-quota-runtime.test.cjs:288:3)
+  ...
+# Subtest: RT12 BRIBE exact reduction, minimum, reference unchanged (verified)
+not ok 20 - RT12 BRIBE exact reduction, minimum, reference unchanged (verified)
+  ---
+  duration_ms: 30400.872947
+  type: 'test'
+  location: '/agent/repos/Dices-and-Devices/.worktrees/phase2b-test-pin-2a59bbd/tests/step12-quota-runtime.test.cjs:320:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: Timeout 30000ms exceeded.
+    Call log:
+      - navigating to "http://127.0.0.1:36309/index.html?e2e=1&step12Quota=Q10", waiting until "domcontentloaded"
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    withPage (/agent/repos/Dices-and-Devices/.worktrees/phase2b-test-pin-2a59bbd/tests/step12-quota-runtime.test.cjs:82:16)
+    async TestContext.<anonymous> (/agent/repos/Dices-and-Devices/.worktrees/phase2b-test-pin-2a59bbd/tests/step12-quota-runtime.test.cjs:357:3)
+  ...
+# Subtest: RT12 Q0 scripted trace matches untreated through shop advance (verified)
+not ok 21 - RT12 Q0 scripted trace matches untreated through shop advance (verified)
+  ---
+  duration_ms: 30491.539733
+  type: 'test'
+  location: '/agent/repos/Dices-and-Devices/.worktrees/phase2b-test-pin-2a59bbd/tests/step12-quota-runtime.test.cjs:390:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: Timeout 30000ms exceeded.
+    Call log:
+      - navigating to "http://127.0.0.1:36309/index.html?e2e=1", waiting until "domcontentloaded"
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    withPage (/agent/repos/Dices-and-Devices/.worktrees/phase2b-test-pin-2a59bbd/tests/step12-quota-runtime.test.cjs:82:16)
+    async TestContext.<anonymous> (/agent/repos/Dices-and-Devices/.worktrees/phase2b-test-pin-2a59bbd/tests/step12-quota-runtime.test.cjs:391:15)
+  ...
+# Subtest: RT12 THE_RAID boss state + quota at round 10 (verified)
+not ok 22 - RT12 THE_RAID boss state + quota at round 10 (verified)
+  ---
+  duration_ms: 30370.228453
+  type: 'test'
+  location: '/agent/repos/Dices-and-Devices/.worktrees/phase2b-test-pin-2a59bbd/tests/step12-quota-runtime.test.cjs:400:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: Timeout 30000ms exceeded.
+    Call log:
+      - navigating to "http://127.0.0.1:36309/index.html?e2e=1&step12Quota=Q0", waiting until "domcontentloaded"
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    withPage (/agent/repos/Dices-and-Devices/.worktrees/phase2b-test-pin-2a59bbd/tests/step12-quota-runtime.test.cjs:82:16)
+    async TestContext.<anonymous> (/agent/repos/Dices-and-Devices/.worktrees/phase2b-test-pin-2a59bbd/tests/step12-quota-runtime.test.cjs:401:3)
+  ...
+# Subtest: RT12 LIVE Q0 equivalence R4–R9 deterministic (freeze gate)
+not ok 23 - RT12 LIVE Q0 equivalence R4–R9 deterministic (freeze gate)
+  ---
+  duration_ms: 30379.188911
+  type: 'test'
+  location: '/agent/repos/Dices-and-Devices/.worktrees/phase2b-test-pin-2a59bbd/tests/step12-quota-runtime.test.cjs:476:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: Timeout 30000ms exceeded.
+    Call log:
+      - navigating to "http://127.0.0.1:36309/index.html?e2e=1", waiting until "domcontentloaded"
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    withPage (/agent/repos/Dices-and-Devices/.worktrees/phase2b-test-pin-2a59bbd/tests/step12-quota-runtime.test.cjs:82:16)
+    async TestContext.<anonymous> (/agent/repos/Dices-and-Devices/.worktrees/phase2b-test-pin-2a59bbd/tests/step12-quota-runtime.test.cjs:477:15)
+  ...
+# Subtest: RT12 progressionProbe + strict missing-debt guard (verified)
+not ok 24 - RT12 progressionProbe + strict missing-debt guard (verified)
+  ---
+  duration_ms: 30406.096999
+  type: 'test'
+  location: '/agent/repos/Dices-and-Devices/.worktrees/phase2b-test-pin-2a59bbd/tests/step12-quota-runtime.test.cjs:495:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: Timeout 30000ms exceeded.
+    Call log:
+      - navigating to "http://127.0.0.1:36309/index.html?e2e=1&step12Quota=Q10", waiting until "domcontentloaded"
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    withPage (/agent/repos/Dices-and-Devices/.worktrees/phase2b-test-pin-2a59bbd/tests/step12-quota-runtime.test.cjs:82:16)
+    async TestContext.<anonymous> (/agent/repos/Dices-and-Devices/.worktrees/phase2b-test-pin-2a59bbd/tests/step12-quota-runtime.test.cjs:496:3)
+  ...
+# Subtest: RT12 eight aborts do not compound target (round restart safeguard)
+not ok 25 - RT12 eight aborts do not compound target (round restart safeguard)
+  ---
+  duration_ms: 30493.584457
+  type: 'test'
+  location: '/agent/repos/Dices-and-Devices/.worktrees/phase2b-test-pin-2a59bbd/tests/step12-quota-runtime.test.cjs:519:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    page.goto: Timeout 30000ms exceeded.
+    Call log:
+      - navigating to "http://127.0.0.1:36309/index.html?e2e=1&step12Quota=Q15", waiting until "domcontentloaded"
+    
+  code: 'ERR_TEST_FAILURE'
+  name: 'TimeoutError'
+  stack: |-
+    withPage (/agent/repos/Dices-and-Devices/.worktrees/phase2b-test-pin-2a59bbd/tests/step12-quota-runtime.test.cjs:82:16)
+    async TestContext.<anonymous> (/agent/repos/Dices-and-Devices/.worktrees/phase2b-test-pin-2a59bbd/tests/step12-quota-runtime.test.cjs:520:3)
+  ...
+# Subtest: Q15 reference and playable match Q0 at R9–R10 for same growth chain (computed)
+ok 26 - Q15 reference and playable match Q0 at R9–R10 for same growth chain (computed)
+  ---
+  duration_ms: 58.690904
+  type: 'test'
+  ...
+# Subtest: Q15 uplift only R4–R8 (computed)
+ok 27 - Q15 uplift only R4–R8 (computed)
+  ---
+  duration_ms: 57.57532
+  type: 'test'
+  ...
+# Subtest: seed register — PR149 baseline overlaps former draft ids 310–459 (verified)
+ok 28 - seed register — PR149 baseline overlaps former draft ids 310–459 (verified)
+  ---
+  duration_ms: 1712.651603
+  type: 'test'
+  ...
+# Subtest: Phase 2B screen list — zero collisions vs register (verified)
+ok 29 - Phase 2B screen list — zero collisions vs register (verified)
+  ---
+  duration_ms: 1746.050947
+  type: 'test'
+  ...
+# Subtest: exposure validator accepts good Q10 QA fixture with independent reference (verified)
+ok 30 - exposure validator accepts good Q10 QA fixture with independent reference (verified)
+  ---
+  duration_ms: 120.588881
+  type: 'test'
+  ...
+# Subtest: exposure validator rejects reference compounded into R9-R10 when playable equals reference (verified)
+ok 31 - exposure validator rejects reference compounded into R9-R10 when playable equals reference (verified)
+  ---
+  duration_ms: 52.588308
+  type: 'test'
+  ...
+# Subtest: exposure validator rejects non-1.00 uplift under Q0 in R4-R8 (verified)
+ok 32 - exposure validator rejects non-1.00 uplift under Q0 in R4-R8 (verified)
+  ---
+  duration_ms: 39.501404
+  type: 'test'
+  ...
+# Subtest: exposure validator rejects missing required quota telemetry fields (verified)
+ok 33 - exposure validator rejects missing required quota telemetry fields (verified)
+  ---
+  duration_ms: 45.97305
+  type: 'test'
+  ...
+# Subtest: exposure validator rejects progression input from uplifted playable target (verified)
+ok 34 - exposure validator rejects progression input from uplifted playable target (verified)
+  ---
+  duration_ms: 35.928908
+  type: 'test'
+  ...
+# Subtest: exposure validator rejects uplift on R9 (verified)
+ok 35 - exposure validator rejects uplift on R9 (verified)
+  ---
+  duration_ms: 0.213265
+  type: 'test'
+  ...
+# Subtest: exposure validator rejects wrong multiplier (verified)
+ok 36 - exposure validator rejects wrong multiplier (verified)
+  ---
+  duration_ms: 0.237745
+  type: 'test'
+  ...
+# Subtest: exposure validator rejects missing treatment id (verified)
+ok 37 - exposure validator rejects missing treatment id (verified)
+  ---
+  duration_ms: 0.133899
+  type: 'test'
+  ...
+# Subtest: post-boss reference safeguard matches untreated (200/210/1.16 regression)
+ok 38 - post-boss reference safeguard matches untreated (200/210/1.16 regression)
+  ---
+  duration_ms: 0.404177
+  type: 'test'
+  ...
+# Subtest: strict validation rejects progression probe missing debt field
+ok 39 - strict validation rejects progression probe missing debt field
+  ---
+  duration_ms: 46.42316
+  type: 'test'
+  ...
+# Subtest: strict validation rejects round_play_start without progressionProbe
+ok 40 - strict validation rejects round_play_start without progressionProbe
+  ---
+  duration_ms: 44.743619
+  type: 'test'
+  ...
+# Subtest: reference engine matches routes VM on BACK ALLEY debt path (computed)
+ok 41 - reference engine matches routes VM on BACK ALLEY debt path (computed)
+  ---
+  duration_ms: 39.545545
+  type: 'test'
+  ...
+# Subtest: telem v4 — rolls up Step12 quota fields from round_play_start (verified)
+ok 42 - telem v4 — rolls up Step12 quota fields from round_play_start (verified)
+  ---
+  duration_ms: 5.542379
+  type: 'test'
+  ...
+1..42
+# tests 42
+# suites 0
+# pass 33
+# fail 9
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 276089.001967

@@ -1,0 +1,127 @@
+{
+  "status": "FROZEN",
+  "prereg_draft": "diagnostics/tracking/step11/prereg/GB1977-Phase2B-Prereg-v1.md",
+  "decisions": "diagnostics/tracking/step12/DECISIONS.md",
+  "note": "FROZEN — no manifest/prereg edits after freeze except run outputs and campaign logs.",
+  "harness": {
+    "policy_revision": "2026-11-11-phase-b-v1",
+    "sim_flags": {
+      "gold": "off",
+      "step11_arm": "",
+      "step12_quota": "Q0|Q5|Q8|Q10|Q15 per arm batch"
+    },
+    "gold_off_switches": {
+      "oneMoreRun": false,
+      "goldGuidance": false,
+      "goldShopMatch": false,
+      "goldDiscovery": false,
+      "goldProgress": false,
+      "goldReceipt": false,
+      "goldDebrief": false,
+      "goldFlavour": false,
+      "goldLayoutFixes": false,
+      "goldAmbient": false,
+      "night": false
+    },
+    "gold_off_note": "Each switch forced false in harness URL independent of Coldforge default-ON game settings.",
+    "harness_url_builder": "scripts/diagnostics/gb1977-phase2b-harness.cjs",
+    "pin_commit": "2a59bbdc22072c1d0e70f50b73c52a630dea4a79",
+    "measurement_gates": "same as Phase 2A (rowMeasurementOk, latest rid, SHA256SUMS)",
+    "harness_pin_sha": "2a59bbdc22072c1d0e70f50b73c52a630dea4a79",
+    "rng": "v7 (harness-determinism-shim 2026-12-28-harness-rng-v7-phaseless; Phase 2A ec38cc0 lineage)",
+    "gold_off": "all eleven URL switches forced false via gb1977-phase2b-harness.cjs"
+  },
+  "arms": [
+    {
+      "id": "Q0",
+      "treatment": "reference_only",
+      "multiplier_r4_r8": 1,
+      "runs": 150,
+      "role": "shared_control_for_all_comparisons"
+    },
+    {
+      "id": "Q5",
+      "multiplier_r4_r8": 1.05,
+      "runs": 150,
+      "compare_to": "Q0"
+    },
+    {
+      "id": "Q8",
+      "multiplier_r4_r8": 1.08,
+      "runs": 150,
+      "compare_to": "Q0"
+    },
+    {
+      "id": "Q10",
+      "multiplier_r4_r8": 1.1,
+      "runs": 150,
+      "compare_to": "Q0"
+    },
+    {
+      "id": "Q15",
+      "multiplier_r4_r8": 1.15,
+      "runs": 150,
+      "compare_to": "Q0"
+    }
+  ],
+  "seeds": {
+    "screen_list": "diagnostics/tracking/step12/PHASE2B-SCREEN-SEED-LIST.json",
+    "qa_list": "diagnostics/tracking/step12/PHASE2B-QA-SEED-LIST.json",
+    "register": "diagnostics/tracking/step12/GB1977-SEED-REGISTER.json",
+    "checksums": "diagnostics/tracking/step12/SHA256SUMS",
+    "screen_run_id_range": "1005–1154 (150 ids, verified unused vs register)",
+    "holdouts": [
+      55,
+      56,
+      57,
+      58,
+      59
+    ],
+    "screen_list_sha256": "31b62d1942d9ba72f0af6d3740c9ac9cb23549e537d84ba38418969c2c249ab8",
+    "qa_list_sha256": "c102a879c285eda14e52f8d4e0ae598c4670b6847707094e5ed799ce9da6db8e",
+    "register_sha256": "ed724409f9865432426f0863a6e05b82621e0cebe78101576517f6006730a793"
+  },
+  "analysis": {
+    "filter_module": "scripts/diagnostics/prereg-analysis-rows.cjs",
+    "phase_env": "GB1977_PHASE=2B",
+    "explicit_list_required_in_ci": "GB1977_REQUIRE_EXPLICIT_SCREEN_RIDS=1",
+    "paired_exclusions": {
+      "phase2a_arm_B_rid_29": [
+        29
+      ]
+    },
+    "denominator": 150,
+    "efficacy_n": "n_valid measurement-complete rows only",
+    "incomplete_policy": "150 valid matched observations per arm; one documented identical-configuration infrastructure retry allowed; any still-incomplete result blocks unsealing and requires investigation, repair, re-lock, and full rerun of affected stage; no substitutions or imputation (D-2B-009)",
+    "selection_rank": [
+      "closest_to_7pct_v1_wins",
+      "largest_D_metric",
+      "smallest_multiplier"
+    ],
+    "no_combinations_this_cycle": true,
+    "results_sealed_until": "all five arms complete and verification gates pass"
+  },
+  "frozen_at": "2027-01-02T16:45:57.455Z",
+  "freeze_commit": "2a59bbdc22072c1d0e70f50b73c52a630dea4a79",
+  "code_pin_sha": "2a59bbdc22072c1d0e70f50b73c52a630dea4a79",
+  "luke_approval_brt": "2027-01-02 13:26 BRT",
+  "prereg_frozen_path": "diagnostics/tracking/step11/prereg/GB1977-Phase2B-Prereg-v1.FROZEN.md",
+  "prereg_frozen_sha256": "ccefb16f4168225fd78130fcf9cf14dcb186f5ff9875d59cc9d8323525949239",
+  "treatments": {
+    "Q0": {
+      "multiplier_r4_r8": 1
+    },
+    "Q5": {
+      "multiplier_r4_r8": 1.05
+    },
+    "Q8": {
+      "multiplier_r4_r8": 1.08
+    },
+    "Q10": {
+      "multiplier_r4_r8": 1.1
+    },
+    "Q15": {
+      "multiplier_r4_r8": 1.15
+    }
+  }
+}
