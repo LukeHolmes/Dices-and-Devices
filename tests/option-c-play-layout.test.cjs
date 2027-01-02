@@ -219,7 +219,9 @@ const measurePlayLayout = () => {
     scoreSheetVisible,
     collapsed,
     expanded,
-    bestLineOk: !!bestLine && (bestLine.textContent || "").includes("Best:"),
+    // GOLD-22: goldReceipt (on by default) relabels the phone best line "Best hand value: <hand> · <n>"
+    // (gold-g2-g3-design.md: change the sheet heading to "Best hand value: Sixes · 66"). Either wording counts.
+    bestLineOk: !!bestLine && /Best(?: hand value)?:/.test(bestLine.textContent || ""),
     chipCount: chips.length,
     tapBad: tapBad.length,
     openTapOk,
@@ -386,7 +388,47 @@ test("mobile score sheet — open, dismiss, score from sheet", async () => {
       const panel = document.querySelector(".mobile-score-sheet--expanded");
       return panel ? panel.getBoundingClientRect().top : 0;
     });
-    assert.ok(sheetTop >= 844 * 0.35, `sheet too tall: top ${sheetTop}`);
+    // GOLD-22: goldLayoutFixes (on by default) is the GOLD-16 phone sheet: a fixed sheet sized
+    // min(62dvh, ...) that ends above the ROLL 'EM dock, with every row reachable by scrolling.
+    // For that sheet, check the GOLD-16 contract instead of the old top >= 35% rule (which still
+    // applies unchanged whenever goldLayoutFixes is off, e.g. ?goldLayoutFixes=0).
+    const lf = await page.evaluate(() => {
+      const panel = document.querySelector(".mobile-score-sheet--expanded");
+      const root = document.getElementById("root-gutterbones");
+      const roll = document.querySelector('[data-layout-key="play-roll-btn"]');
+      const box = panel && panel.querySelector(".payout-sheet-rows");
+      if (!panel) return null;
+      const rows = [...panel.querySelectorAll('[data-layout-key^="payout-row-"]')].filter((el) => el.getAttribute("data-payout-row") !== "more");
+      const unreachable = [];
+      if (box) {
+        for (const row of rows) {
+          row.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "instant" });
+          const a = row.getBoundingClientRect(), b = box.getBoundingClientRect();
+          if (!(a.height > 1 && a.top >= b.top - 1 && a.bottom <= b.bottom + 1)) unreachable.push(row.getAttribute("data-layout-key"));
+        }
+        box.scrollTop = 0;
+      }
+      const r = panel.getBoundingClientRect();
+      return {
+        on: !!root && root.getAttribute("data-gb-layout-fixes") === "1",
+        position: getComputedStyle(panel).position,
+        top: r.top,
+        height: r.height,
+        bottom: r.bottom,
+        rollTop: roll ? roll.getBoundingClientRect().top : null,
+        rows: rows.length,
+        unreachable,
+      };
+    });
+    if (lf && lf.on) {
+      assert.equal(lf.position, "fixed", `GOLD-16 sheet should be fixed: ${JSON.stringify(lf)}`);
+      assert.ok(lf.top >= 0, `sheet runs off the top: ${JSON.stringify(lf)}`);
+      assert.ok(lf.height <= 844 * 0.62 + 1, `GOLD-16 sheet taller than 62dvh: ${JSON.stringify(lf)}`);
+      assert.ok(lf.rollTop !== null && lf.bottom <= lf.rollTop + 1, `sheet overlaps ROLL 'EM: ${JSON.stringify(lf)}`);
+      assert.ok(lf.rows >= 6 && lf.unreachable.length === 0, `rows not reachable by scrolling: ${JSON.stringify(lf)}`);
+    } else {
+      assert.ok(sheetTop >= 844 * 0.35, `sheet too tall: top ${sheetTop}`);
+    }
     await page.locator('[data-layout-key="mobile-score-sheet-backdrop"]').click({
       position: { x: 24, y: 48 },
       timeout: 10_000,
