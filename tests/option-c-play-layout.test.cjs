@@ -330,29 +330,41 @@ test("pill attach tray — select, highlight, attach, cancel, hold", async () =>
     await page.waitForSelector(".pill-attach-tray--armed");
     const targets = await page.evaluate(() => window.__GB_LAYOUT_AUDIT__.countPillTargets());
     assert.equal(targets, 5, `expected 5 highlighted bones, got ${targets}`);
-    await page.evaluate(() => document.querySelectorAll(".bone-die-btn")[2]?.click());
-    await page.waitForTimeout(80);
-    let attached = await page.evaluate(() => window.__GB_LAYOUT_AUDIT__.pillAttachedSlot());
-    assert.equal(attached, 2, "attach slot 3");
-    await page.waitForSelector('[data-layout-key="bone-pill-badge-3"]', { timeout: 5000 });
-    await page.locator('[data-layout-key="bone-pill-badge-3"]').click();
-    attached = await page.evaluate(() => window.__GB_LAYOUT_AUDIT__.pillAttachedSlot());
-    assert.equal(attached, null, "badge detach failed");
-    await page.evaluate(() => document.querySelectorAll(".bone-die-btn")[2]?.click());
-    await page.waitForTimeout(80);
-    const discardsBefore = await page.evaluate(() => {
+    // Two-tap pill flow (test change approved by Luke 2 Jan 11:33 BRT).
+    const readPills = () => page.evaluate(() => {
       const t = document.querySelector('[data-layout-key="play-pill-tray"]');
-      const m = (t?.textContent || "").match(/PILL · (\d+)/);
-      return m ? Number(m[1]) : -1;
+      const m = (t?.getAttribute("aria-label") || "").match(/Pill tray, (\d+) remaining/);
+      return { count: m ? Number(m[1]) : -1, capsules: t ? t.querySelectorAll(".gb-pill-capsule").length : -1 };
     });
+    const discardsBefore = await readPills();
+    assert.equal(discardsBefore.capsules, discardsBefore.count, "capsule icons should match the pill count");
     await page.evaluate(() => document.querySelectorAll(".bone-die-btn")[2]?.click());
     await page.waitForTimeout(400);
-    const discardsAfter = await page.evaluate(() => {
-      const t = document.querySelector('[data-layout-key="play-pill-tray"]');
-      const m = (t?.textContent || "").match(/PILL · (\d+)/);
-      return m ? Number(m[1]) : -1;
+    const discardsAfter = await readPills();
+    assert.equal(discardsAfter.count, discardsBefore.count - 1, "pill did not consume on the bone tap");
+    assert.equal(discardsAfter.capsules, discardsAfter.count, "capsule icons should match the pill count");
+    assert.equal(await page.evaluate(() => window.__GB_LAYOUT_AUDIT__.pillTrayArmed()), false, "tray should disarm after the bone tap");
+    assert.equal(await page.evaluate(() => window.__GB_LAYOUT_AUDIT__.pillAttachedSlot()), null, "no bone should hold an attached pill");
+    assert.equal(await page.locator(".bone-pill-badge").count(), 0, "no attached pill badge");
+    await page.evaluate(() => window.__GB_LAYOUT_AUDIT__.setPillTrayArmed(true));
+    await page.waitForSelector(".pill-attach-tray--armed");
+    const outside = await page.evaluate(() => {
+      const alley = document.querySelector('[data-layout-key="play-alley"]');
+      for (let y = alley.getBoundingClientRect().top + 2; y < alley.getBoundingClientRect().bottom - 2; y += 10) {
+        for (let x = alley.getBoundingClientRect().left + 2; x < alley.getBoundingClientRect().right - 2; x += 10) {
+          const hit = document.elementFromPoint(x, y);
+          if (hit && alley.contains(hit) && !hit.closest("button, a, [role=button], .bone-slot-wrap, .pill-attach-tray, [data-layout-key='mechanic-toast']")) {
+            return { x, y };
+          }
+        }
+      }
+      return null;
     });
-    assert.equal(discardsAfter, discardsBefore - 1, "pill did not consume on second bone tap");
+    assert.ok(outside, "no outside point found on the table");
+    await page.mouse.click(outside.x, outside.y);
+    await page.waitForTimeout(100);
+    assert.equal(await page.evaluate(() => window.__GB_LAYOUT_AUDIT__.pillTrayArmed()), false, "outside click should cancel the armed pill");
+    assert.equal((await readPills()).count, discardsAfter.count, "outside cancel should not consume a pill");
     await page.evaluate(() => window.__GB_LAYOUT_AUDIT__.setPillTrayArmed(true));
     await page.locator('[data-layout-key="play-pill-tray"]').click();
     const armed = await page.evaluate(() => window.__GB_LAYOUT_AUDIT__.pillTrayArmed());

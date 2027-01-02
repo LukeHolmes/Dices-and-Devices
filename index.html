@@ -10813,6 +10813,78 @@
         --gb-night-light: radial-gradient(ellipse at 70% 0%, rgba(60, 130, 220, 0.22) 0%, transparent 55%), radial-gradient(ellipse at 50% 45%, transparent 28%, rgba(2, 5, 18, 0.62) 100%), linear-gradient(180deg, rgba(12, 35, 95, 0.40) 0%, rgba(5, 12, 40, 0.30) 100%);
     }
 
+
+    /* GV-53: two-tap pill UI. Decorative only. */
+    #root-gutterbones .gb-pill-dim { position: absolute; inset: 0; background: rgba(0, 0, 0, .30); pointer-events: none; z-index: 29; }
+    #root-gutterbones [data-layout-key="play-alley"]:has(.play-dice-lane .bone-pill-target) > .play-rolls-pips,
+    #root-gutterbones [data-layout-key="play-alley"]:has(.play-dice-lane .bone-pill-target) > .play-alley-controls { filter: brightness(.7); }
+    #root-gutterbones [data-layout-key="play-alley"]:has(.play-dice-lane .bone-pill-target) > .pill-attach-tray-row { position: relative; z-index: 32; }
+    #root-gutterbones#root-gutterbones [data-layout-key="play-alley"] .bone-slot-wrap.bone-pill-target .bone-die-btn {
+        outline: 2px solid #0df;
+        outline-offset: 1px;
+        border-radius: 8px;
+        cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cg transform='rotate(40 16 16)'%3E%3Crect x='10' y='3' width='12' height='26' rx='6' fill='%2300ddff' stroke='%23000' stroke-width='2'/%3E%3Cpath d='M10 16h12v7a6 6 0 0 1-12 0z' fill='%23fff4dc'/%3E%3C/g%3E%3C/svg%3E") 16 16, pointer !important;
+    }
+    #root-gutterbones .bone-slot-wrap.bone-pill-target .bone-die-btn[data-pill-pressed="1"] { translate: 0 -4px; scale: 1.06; z-index: 5; }
+    #root-gutterbones .gb-pill-count { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+    #root-gutterbones .gb-pill-capsule {
+        display: inline-block; flex: 0 0 auto; box-sizing: border-box;
+        width: 16px; height: 8px; border-radius: 999px;
+        border: 1px solid currentColor;
+        background: linear-gradient(90deg, currentColor 0 48%, #f4ead5 50% 100%);
+        transform: rotate(-30deg);
+    }
+    #root-gutterbones#root-gutterbones .pill-attach-tray.gb-pill-last {
+        color: #ffbf69; border-color: #ff9d3d;
+        box-shadow: 0 0 0 1px rgba(255,157,61,.35), 0 2px 10px rgba(0,0,0,.45);
+    }
+    #root-gutterbones .gb-pill-raid-cost {
+        position: absolute; left: 50%; top: -9px; translate: -50% 0;
+        z-index: 56; pointer-events: none; padding: 0 4px;
+        border: 1px solid rgba(255,150,150,.85); border-radius: 3px;
+        background: rgba(35,5,8,.95); color: #ffd0c8;
+        font: 700 11px/15px "Courier Prime", "Courier New", monospace;
+        white-space: nowrap;
+    }
+    #root-gutterbones#root-gutterbones .pill-attach-tray-hint {
+        color: #e6fbff; background: rgba(0,10,18,.88); padding: 2px 6px; border-radius: 4px;
+        font-size: 11px;
+    }
+    /* GV-53: keep the armed hint inside #189's narrow landscape pill row. */
+    @media (orientation: landscape) and (max-height: 500px) and (max-width: 1023.98px) {
+        #root-gutterbones#root-gutterbones .pill-attach-tray-hint {
+            font-size: max(9px, 0.55rem);
+            padding: 0;
+            line-height: 1.5;
+            background: transparent;
+        }
+        #root-gutterbones#root-gutterbones [data-layout-key="play-pill-tray-row"] .pill-attach-tray--armed {
+            flex-direction: column;
+            gap: 1px;
+            padding-left: 0.2rem;
+            padding-right: 0.2rem;
+        }
+        #root-gutterbones#root-gutterbones .pill-attach-tray--armed .gb-pill-count { gap: 2px; }
+        #root-gutterbones#root-gutterbones .pill-attach-tray--armed .gb-pill-capsule { width: 10px; height: 5px; }
+    }
+    #root-gutterbones#root-gutterbones .pill-burst.gb-pill-flight {
+        position: absolute; width: 24px; height: 12px; margin: -6px 0 0 -12px;
+        border: 1px solid #e6fbff; border-radius: 999px;
+        background: linear-gradient(90deg, #0df 0 48%, #fff4dc 50% 100%);
+        box-shadow: 0 0 10px rgba(0,221,255,.8);
+        pointer-events: none; z-index: 95;
+        animation: pillEject .32s ease-in-out forwards;
+    }
+    @media (max-width: 480px), (max-height: 500px) {
+        #root-gutterbones .gb-pill-count { gap: 2px; }
+        #root-gutterbones .gb-pill-capsule { width: 13px; height: 7px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+        #root-gutterbones#root-gutterbones .pill-burst.gb-pill-flight { display: none !important; animation: none !important; }
+        #root-gutterbones .bone-slot-wrap.bone-pill-target .bone-die-btn[data-pill-pressed="1"] { translate: none; scale: none; }
+    }
+    #root-gutterbones#root-gutterbones.gb-motion-reduce .pill-burst.gb-pill-flight { display: none !important; animation: none !important; }
+    #root-gutterbones.gb-motion-reduce .bone-slot-wrap.bone-pill-target .bone-die-btn[data-pill-pressed="1"] { translate: none; scale: none; }
 </style>
 
 <!-- Shared pure rules. The game and Node tests execute this exact block.
@@ -15183,6 +15255,14 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                     <button
                         type="button"
                         onClick={onClick}
+                        onPointerDown={(e) => {
+                            if (attachPillUi && pillHighlight && canPill && !rolling && e.isPrimary !== false && (e.pointerType !== 'mouse' || e.button === 0)) {
+                                e.currentTarget.setAttribute('data-pill-pressed', '1');
+                            }
+                        }}
+                        onPointerUp={(e) => e.currentTarget.removeAttribute('data-pill-pressed')}
+                        onPointerCancel={(e) => e.currentTarget.removeAttribute('data-pill-pressed')}
+                        onPointerLeave={(e) => e.currentTarget.removeAttribute('data-pill-pressed')}
                         onContextMenu={(e) => {
                             e.preventDefault();
                             setLoupeOpen((v) => !v);
@@ -15213,20 +15293,8 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                 onAnimationEnd={() => setFxSheet(null)}
                             />
                         )}
-                        {attachPillUi && !rolling && canPill && pillAttached && (
-                            <button
-                                type="button"
-                                data-layout-key={`bone-pill-badge-${slot + 1}`}
-                                className="bone-pill-badge bone-pill-badge--attached gb-tappable-label"
-                                aria-label={`Detach pill from bone ${slot + 1}`}
-                                onClick={(e) => {
-                                    e.stopPropagation();
-                                    onDismissPillHint?.();
-                                    if (onPillBadgeClick) onPillBadgeClick();
-                                }}
-                            >
-                                💊
-                            </button>
+                        {attachPillUi && !rolling && canPill && pillHighlight && raidPill && (
+                            <span className="gb-pill-raid-cost" aria-hidden="true">-$2</span>
                         )}
                         {!rolling && isCarved && carveSymbolSrc && (
                             (multFace || showEchoedPip) ? (
@@ -20239,6 +20307,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         const [mobileScoreSheetOpen, setMobileScoreSheetOpen] = useState(false);
         const [pillTrayArmed, setPillTrayArmed] = useState(false);
         const [pillAttachedSlot, setPillAttachedSlot] = useState(null);
+        const pillUiRef = useRef({ consumed: false, consumedKeys: new Set() });
         const [playStatusBreakdownOpen, setPlayStatusBreakdownOpen] = useState(false);
         const [bossWarrantOpen, setBossWarrantOpen] = useState(false);
         const [insaneContract, setInsaneContract] = useState(false);
@@ -24475,26 +24544,122 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
         };
         const handleBonePillAttach = (idx) => {
             if (!pillTrayArmed || !pillInteractReady) return false;
+            // Ignore a duplicate click before React rerenders.
+            if (pillUiRef.current.consumed) return true;
             dismissMechanicToasts();
-            if (pillAttachedSlot === idx) {
-                popPill(idx);
-                clearPillAttachUi();
-            } else {
-                setPillAttachedSlot(idx);
+            let flightStart = null;
+            try {
+                const alley = document.querySelector('[data-layout-key="play-alley"]');
+                const tray = alley?.querySelector('.pill-attach-tray .gb-pill-capsule') || alley?.querySelector('.pill-attach-tray');
+                const die = alley?.querySelectorAll('.play-dice-lane > .bone-slot-wrap')[idx]?.querySelector('.bone-die-btn');
+                if (alley && tray && die) flightStart = { alley, tray: tray.getBoundingClientRect(), die: die.getBoundingClientRect() };
+            } catch (_) {}
+            const wasLocked = rollLockRef.current;
+            popPill(idx);
+            pillUiRef.current.consumed = true;
+            clearPillAttachUi();
+            if (!wasLocked && rollLockRef.current) {
+                // Parallel decoration only; never gates or delays the reroll.
+                try {
+                    document.querySelectorAll('.pill-burst.gb-pill-flight').forEach((el) => el.remove());
+                    const noMotion = reducedMotion || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+                    if (flightStart && !noMotion) {
+                        const { alley, tray, die } = flightStart;
+                        const ar = alley.getBoundingClientRect();
+                        const sx = (alley.offsetWidth ? ar.width / alley.offsetWidth : 1) || 1;
+                        const sy = (alley.offsetHeight ? ar.height / alley.offsetHeight : 1) || 1;
+                        const x = tray.left + tray.width / 2;
+                        const y = tray.top + tray.height / 2;
+                        const flight = document.createElement('div');
+                        flight.className = 'pill-burst gb-pill-flight';
+                        flight.setAttribute('aria-hidden', 'true');
+                        flight.style.left = ((x - ar.left) / sx - alley.clientLeft) + 'px';
+                        flight.style.top = ((y - ar.top) / sy - alley.clientTop) + 'px';
+                        flight.style.setProperty('--pill-x', ((die.left + die.width / 2 - x) / sx) + 'px');
+                        flight.style.setProperty('--pill-y', ((die.top + die.height / 2 - y) / sy) + 'px');
+                        flight.addEventListener('animationend', () => flight.remove(), { once: true });
+                        alley.appendChild(flight);
+                        window.setTimeout(() => flight.remove(), 360);
+                    }
+                } catch (_) {}
+                try {
+                    if (typeof navigator !== 'undefined') navigator.vibrate?.(15);
+                } catch (_) {}
+                // iOS Safari does not support navigator.vibrate; the guarded call is a no-op there.
             }
             return true;
         };
         const handlePillBadgeClick = (idx) => {
-            if (!pillInteractReady) return;
-            dismissMechanicToasts();
-            if (pillTrayArmed && pillAttachedSlot === idx) {
-                setPillAttachedSlot(null);
-                return;
-            }
-            if (pillTrayArmed) {
-                setPillAttachedSlot(idx);
-            }
+            handleBonePillAttach(idx);
         };
+
+        const pillUiEventsRef = useRef(null);
+        pillUiEventsRef.current = {
+            armed: pillTrayArmed,
+            ready: pillInteractReady,
+            toggle: handlePillTrayToggle,
+            clear: clearPillAttachUi,
+            use: handleBonePillAttach,
+            blocked: phase !== 'PLAY' || swapMode || !!scoreBreakdown || !!scoreResolution || roundClearCardActive || !!bossIntro || !!storyBeat
+                || !!lossExplanation || runClosed || !!screenTransition || showSystemMenu || showHelpOverlay || showLorePanel
+                || playHistoryDrawerOpen || payoutUnlockOpen || showMobileStash || showSettingsPanel || showCreditsPanel,
+            diceCount: dice.length
+        };
+        useEffect(() => {
+            if (pillTrayArmed) pillUiRef.current.consumed = false;
+        }, [pillTrayArmed]);
+        useEffect(() => {
+            const onClick = (e) => {
+                const ui = pillUiEventsRef.current;
+                if (!ui?.armed) return;
+                const target = e.target instanceof Element ? e.target : e.target?.parentElement;
+                if (target?.closest('.pill-attach-tray')) return;
+                if (target?.closest('.play-dice-lane .bone-slot-wrap.bone-pill-target .bone-die-btn')) return;
+                // Closing the explanatory pill toast leaves the player ready to choose a bone.
+                if (target?.closest('[data-layout-key="mechanic-toast"]')) return;
+                ui.clear();
+            };
+            const editable = (el) => !!el && (el.isContentEditable || !!el.closest?.('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="combobox"]'));
+            const stop = (e) => { e.preventDefault(); e.stopImmediatePropagation(); };
+            const onKeyDown = (e) => {
+                const ui = pillUiEventsRef.current;
+                if (!ui) return;
+                if (e.repeat && pillUiRef.current.consumedKeys.has(e.key)) { stop(e); return; }
+                if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+                if (editable(e.target) || editable(document.activeElement)) return;
+                if (ui.blocked) return;
+                if (typeof e.key === 'string' && e.key.toLowerCase() === 'p' && !e.shiftKey) {
+                    if (e.repeat) { stop(e); return; }
+                    if (ui.armed || ui.ready) {
+                        stop(e);
+                        if (ui.armed) ui.clear();
+                        else ui.toggle();
+                    }
+                    return;
+                }
+                if (typeof e.key === 'string' && /^[1-5]$/.test(e.key) && ui.armed) {
+                    // While armed, 1-5 reroll bones. Otherwise these keys retain their payout-row meaning.
+                    stop(e);
+                    if (e.repeat) return;
+                    pillUiRef.current.consumedKeys.add(e.key);
+                    const idx = Number(e.key) - 1;
+                    if (ui.ready && idx < ui.diceCount) ui.use(idx);
+                    return;
+                }
+            };
+            const onKeyUp = (e) => { pillUiRef.current.consumedKeys.delete(e.key); };
+            const onBlur = () => { pillUiRef.current.consumedKeys.clear(); };
+            document.addEventListener('click', onClick, true);
+            window.addEventListener('keydown', onKeyDown, true);
+            window.addEventListener('keyup', onKeyUp, true);
+            window.addEventListener('blur', onBlur);
+            return () => {
+                document.removeEventListener('click', onClick, true);
+                window.removeEventListener('keydown', onKeyDown, true);
+                window.removeEventListener('keyup', onKeyUp, true);
+                window.removeEventListener('blur', onBlur);
+            };
+        }, []);
 
         useEffect(() => {
             const e2eSniffOff = typeof window !== 'undefined'
@@ -30018,7 +30183,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                         score, target: currentTarget, hands, hasRolled,
                                         mode: swapMode
                                             ? (swapIdx === null ? 'SHUFFLE: tap two bones to swap their slots (free). Tap SHUFFLE again to exit.' : 'Pick a second bone to complete the swap.')
-                                            : (pillTrayArmed && pillInteractReady ? (pillAttachedSlot != null ? 'Tap bone again to pop' : 'Tap a highlighted bone') : null),
+                                            : (pillTrayArmed && pillInteractReady ? 'Tap a bone to reroll it' : null),
                                         focused: gbG2Focus && hasRolled && !usedCats.includes(gbG2Focus.id) ? gbG2Focus : null,
                                         sniff: openingSniffBanner,
                                         hint: !audioSettings.dismissScoreHint && hasRolled && !rolling && usedCats.length === 0,
@@ -30147,6 +30312,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                     <span className="laf-ashtray-smoke" />
                                 </div>
                                 {pillBursts.map((pill) => <div key={pill.id} className="pill-burst" style={{ left: `${18 + (pill.idx * 15)}%`, top: '72%', '--pill-x': `${(pill.idx - 2) * 30}px`, '--pill-y': '-90px' }}></div>)}
+                                {pillTrayArmed && pillInteractReady && <div className="gb-pill-dim" aria-hidden="true" />}
                                 <div className="absolute top-5 text-2xl md:text-3xl text-[#ff007f] font-marker opacity-20 tracking-widest italic animate-[flicker_4s_infinite]">THE ALLEYWAY</div>
                                 {swapMode && !gbG2Consolidate && (
                                     <div className="absolute top-14 left-2 right-2 z-40 px-3 py-2 bg-black/80 border border-[#0df]/50 font-mono text-[10px] md:text-xs text-cyan-100 text-center">
@@ -30190,7 +30356,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                         <div
                                             key={d.id}
                                             ref={(el) => { boneSlotRefs.current[i] = el; }}
-                                            className={`bone-slot-wrap bone-hover-ready relative${pillTrayArmed && pillInteractReady ? ' bone-pill-target' : ''}${pillAttachedSlot === i ? ' bone-pill-attached' : ''}`}
+                                            className={`bone-slot-wrap bone-hover-ready relative${pillTrayArmed && pillInteractReady ? ' bone-pill-target' : ''}`}
                                             style={boneSlotStyles[i] || undefined}
                                         >
                                             <Bone
@@ -30205,9 +30371,7 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                                 colorblindHeld={audioSettings.colorblindHeld}
                                                 attachPillUi
                                                 pillTrayArmed={pillTrayArmed}
-                                                pillAttached={pillAttachedSlot === i}
                                                 pillHighlight={pillTrayArmed && pillInteractReady}
-                                                onPillBadgeClick={() => handlePillBadgeClick(i)}
                                                 previewTint={
                                                     payoutPreviewCatId && categoryPreviewSlotActive(payoutPreviewCatId, dice, i)
                                                         ? (audioSettings.colorblindScoring
@@ -30261,17 +30425,21 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
                                             type="button"
                                             data-layout-key="play-pill-tray"
                                             onClick={handlePillTrayToggle}
-                                            className={`pill-attach-tray gb-tappable-label ${pillTrayArmed ? 'pill-attach-tray--armed' : ''} ${!audioSettings.dismissPillPulse && meta.totalRuns === 0 ? 'animate-pulse' : ''}`}
+                                            className={`pill-attach-tray gb-tappable-label ${discards === 1 ? 'gb-pill-last' : ''} ${pillTrayArmed ? 'pill-attach-tray--armed' : ''} ${!audioSettings.dismissPillPulse && meta.totalRuns === 0 ? 'animate-pulse' : ''}`}
                                             aria-pressed={pillTrayArmed}
-                                            aria-label={`Pill tray, ${discards} remaining`}
+                                            aria-label={`Pill tray, ${discards} remaining${discards === 1 ? ', last pill' : ''}`}
+                                            aria-keyshortcuts="P"
+                                            title="Pill reroll: P to arm or cancel, then 1-5 to choose a bone"
                                         >
-                                            <span aria-hidden>💊</span>
-                                            <span>PILL · {discards}</span>
+                                            <span aria-hidden="true">PILL</span>
+                                            <span className="gb-pill-count" aria-hidden="true">
+                                                {Array.from({ length: Math.max(0, discards) }, (_, n) => <span key={n} className="gb-pill-capsule" />)}
+                                            </span>
                                             {activeBoss?.id === 'THE_RAID' && <span className="text-[9px] text-red-400 font-mono">−$2</span>}
                                         </button>
                                         {pillTrayArmed && !gbG2Consolidate && (
                                             <span className="pill-attach-tray-hint">
-                                                {pillAttachedSlot != null ? 'Tap bone again to pop' : 'Tap a highlighted bone'}
+                                                Tap a bone to reroll it
                                             </span>
                                         )}
                                     </div>
