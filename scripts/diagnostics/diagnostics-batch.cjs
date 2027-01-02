@@ -215,7 +215,7 @@ function parseArgs(argv) {
     else if (arg.startsWith("--scenario=")) out.scenario = arg.slice(11);
     else if (arg.startsWith("--rule-exp=")) out.ruleExperimentArm = arg.slice(11);
     else if (arg.startsWith("--step11-arm=")) out.step11Arm = arg.slice(13).toUpperCase();
-    else if (arg.startsWith("--step12-quota=")) out.step12Quota = arg.slice(14).trim().toUpperCase();
+    else if (arg.startsWith("--step12-quota=")) out.step12Quota = arg.split("=", 2)[1].trim().toUpperCase();
     else if (arg.startsWith("--batch-id=")) out.batchId = arg.slice(11);
     else if (arg.startsWith("--experiment-id=")) out.experimentId = arg.slice(16);
     else if (arg.startsWith("--job-id=")) out.jobId = arg.slice(9);

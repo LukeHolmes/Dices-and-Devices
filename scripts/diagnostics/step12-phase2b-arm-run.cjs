@@ -48,7 +48,7 @@ function main() {
     process.exit(2);
   }
   const batchId = arg("batch-id") || `PHASE2B-${quota}-${stamp()}`;
-  const parallel = Number(process.env.PHASE2B_PARALLEL || arg("parallel") || "1") || 1;
+  const parallel = 1;
   const ridSpec = screenRidSpec();
   const policy = manifest.harness?.policy_revision || "2026-11-11-phase-b-v1";
   fs.mkdirSync(OUT, { recursive: true });
@@ -66,7 +66,6 @@ function main() {
       "--viewports=blocking",
       "--no-worktree",
       `--root=${HARNESS_ROOT}`,
-      `--step12-quota=${quota}`,
       `--sim-policy-revision=${policy}`,
       ...(process.argv.includes("--resume") ? ["--resume"] : []),
     ],
@@ -93,6 +92,9 @@ function main() {
         SIM_STEP11_HEALTH_POLICY: process.env.SIM_STEP11_HEALTH_POLICY || "strict_incomplete_v1",
         GB1977_PHASE: "2B",
         GB1977_REQUIRE_EXPLICIT_SCREEN_RIDS: "1",
+        SIM_STEP12_QUOTA: quota,
+        SIM_PHASE2B_HARNESS: "1",
+        SIM_STEP11_ARM: "",
       },
       stdio: "inherit",
     },
