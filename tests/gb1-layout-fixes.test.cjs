@@ -491,8 +491,14 @@ test("#9 landscape sign, rolls indicator and pill tray are separate and readable
     });
     assert.ok(hit);
   });
+  // Main #189 gives the landscape pill tray row its own dark background, even with Gold layout fixes off.
+  // With the switch off, the candidate must inject no layout fixes and exactly match current main.
+  const pillBackground = p => p.locator(S("play-pill-tray-row")).evaluate(el => getComputedStyle(el).backgroundColor);
+  let expectedPillBackground;
+  await use("play", "", 844, 390, async p => { expectedPillBackground = await pillBackground(p); }, mainBase ? { main: true } : { stripped: true });
+  assert.equal(expectedPillBackground, "rgb(7, 20, 27)");
   await use("play", "", 844, 390, async p => {
     assert.equal(await p.locator("#gb-layout-fixes-styles").count(), 0);
-    assert.equal(await p.locator(S("play-pill-tray-row")).evaluate(el => getComputedStyle(el).backgroundColor), "rgba(0, 0, 0, 0)");
+    assert.equal(await pillBackground(p), expectedPillBackground);
   });
 });
