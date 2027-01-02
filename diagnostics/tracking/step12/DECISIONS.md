@@ -16,5 +16,6 @@ Entries record **approved** measurement and architecture decisions. Prep-only wo
 | 2027-01-01 22:54 | D-2B-010 | **Git:** no force-pushes / rebases / amends without Luke approval; see `PROTOCOL-DEVIATIONS.md` for the 2027-01-02 incident. | Approved |
 | 2027-01-02 13:26 | D-2B-011 | Luke approved **freeze + execute** Phase 2B screen campaign (five arms × 150, ids 1005–1154) per pre-reg; no confirmation 1k, merges, or balance changes. | Approved |
 | 2027-01-02 16:48 | D-2B-012 | **Pre-data launch repair:** fix `--step12-quota` CLI parse and pin worktree to hotfix commit before arm Q0 starts (no run outputs yet). | Recorded |
+| 2027-01-02 16:50 | D-2B-013 | **Orchestration overlay:** `RULES_MEASURE_ROOT` loads FROZEN manifest/seed lists; pipeline runs `step12-phase2b-arm-run` from measure checkout (not stale pin-worktree scripts); launcher syncs step12 artifacts into pin worktree. Harness/game code remains at `code_pin_sha`. | Recorded |
 
 Reference: ChatGPT review of draft PR #188 @ `7318476140b9abfe42d17d2abc37f246a9ec3796`; Luke correction pass 2027-01-01 22:54 BRT.

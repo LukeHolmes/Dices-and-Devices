@@ -21,6 +21,15 @@ fi
 if [[ ! -d "$WT_DIR/node_modules/playwright" ]]; then
   (cd "$WT_DIR" && npm ci --no-audit --no-fund)
 fi
+# Orchestration reads FROZEN manifest from RULES_MEASURE_ROOT; keep pin-worktree copy aligned (pin fields only).
+STEP12_WT="$WT_DIR/diagnostics/tracking/step12"
+STEP12_REPO="$REPO_ROOT/diagnostics/tracking/step12"
+mkdir -p "$STEP12_WT"
+for f in PHASE2B-EXECUTION-MANIFEST.FROZEN.json PHASE2B-SCREEN-SEED-LIST.json PHASE2B-QA-SEED-LIST.json GB1977-SEED-REGISTER.json SHA256SUMS; do
+  if [[ -f "$STEP12_REPO/$f" ]]; then
+    cp -a "$STEP12_REPO/$f" "$STEP12_WT/$f"
+  fi
+done
 export PHASE2_HARNESS_WORKTREE="$WT_DIR"
 export RULES_MEASURE_ROOT="$REPO_ROOT"
 export GATE_HARNESS_PIN="$PIN"

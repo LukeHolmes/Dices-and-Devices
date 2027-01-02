@@ -7,7 +7,9 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
-const ROOT = path.join(__dirname, "../..");
+const ROOT = path.resolve(
+  process.env.RULES_MEASURE_ROOT || process.env.GB1977_MEASURE_ROOT || path.join(__dirname, "../.."),
+);
 const MANIFEST_PROPOSED_PATH = path.join(ROOT, "diagnostics/tracking/step12/PHASE2B-EXECUTION-MANIFEST.PROPOSED.json");
 const MANIFEST_FROZEN_PATH = path.join(ROOT, "diagnostics/tracking/step12/PHASE2B-EXECUTION-MANIFEST.FROZEN.json");
 

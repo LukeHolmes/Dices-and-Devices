@@ -3,7 +3,9 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
-const ROOT = path.join(__dirname, "../..");
+const ROOT = path.resolve(
+  process.env.RULES_MEASURE_ROOT || process.env.GB1977_MEASURE_ROOT || path.join(__dirname, "../.."),
+);
 const SCREEN_LIST = path.join(ROOT, "diagnostics/tracking/step12/PHASE2B-SCREEN-SEED-LIST.json");
 
 function loadScreenRunIds() {

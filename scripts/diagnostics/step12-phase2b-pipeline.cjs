@@ -11,7 +11,6 @@ const path = require("node:path");
 const HARNESS_ROOT = path.resolve(
   process.env.PHASE2_HARNESS_WORKTREE || path.join(__dirname, "../.."),
 );
-const ARM_RUN = path.join(HARNESS_ROOT, "scripts/diagnostics/step12-phase2b-arm-run.cjs");
 const { loadExecutionManifest } = require("./gb1977-phase2b-harness.cjs");
 const { measurementCompleteRids } = require("./stage-gates.cjs");
 const { parseCsv } = require("../exp-report-common.cjs");
@@ -24,6 +23,7 @@ function arg(name) {
 const MEASURE_ROOT = path.resolve(
   arg("measure-root") || process.env.RULES_MEASURE_ROOT || HARNESS_ROOT,
 );
+const ARM_RUN = path.join(MEASURE_ROOT, "scripts/diagnostics/step12-phase2b-arm-run.cjs");
 const OUT = path.join(MEASURE_ROOT, "diagnostics/tracking/step12");
 const RUNS = path.join(MEASURE_ROOT, "diagnostics/tracking/runs");
 const ARMS = ["Q0", "Q5", "Q8", "Q10", "Q15"];
@@ -70,7 +70,13 @@ function runArm(quota) {
     {
       cwd: HARNESS_ROOT,
       stdio: "inherit",
-      env: { ...process.env, RULES_MEASURE_ROOT: MEASURE_ROOT, GB1977_PHASE: "2B" },
+      env: {
+        ...process.env,
+        RULES_MEASURE_ROOT: MEASURE_ROOT,
+        GB1977_MEASURE_ROOT: MEASURE_ROOT,
+        PHASE2_HARNESS_WORKTREE: HARNESS_ROOT,
+        GB1977_PHASE: "2B",
+      },
     },
   );
   return r.status === 0;
