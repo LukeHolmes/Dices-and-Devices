@@ -15,7 +15,7 @@ The game keeps a Yahtzee-inspired scoring skeleton, but rebuilds it as a grimy c
 - **Genre:** dice roguelike / crime noir
 - **Setting:** 1970s gutter-crime underworld
 - **Runtime:** static HTML served by any web server
-- **Build step:** none
+- **Build step:** none for development; npm run build creates the deployed production build
 
 ## Gameplay Loop
 
@@ -132,6 +132,16 @@ Opening `index.html` directly may work in some browsers, but serving over HTTP i
 **Build mode:** On `localhost` / `127.0.0.1`, the page loads React development builds and enables the in-run dev QA panel (`Ctrl+Shift+D`). On any other host it loads **React production** builds and hides dev cheats unless you add `?dev=1` to the URL (for staged QA only).
 
 **Branding:** Display title and year are set once in the bootstrap block at the top of `index.html` (`__GUTTERBONES_BRANDING__`). Storage keys remain `gutterbones1977:*` for save compatibility.
+
+## Production build
+
+Run `npm ci` and then `npm run build`. This reads the unchanged source `index.html`,
+precompiles its JSX and writes minified JavaScript to `dist/`, together with the
+runtime assets. The output contains no source maps. Serve `dist/` with
+`python3 -m http.server 8081 --directory dist`.
+
+`vercel.json` runs the fast tests and this build, and publishes `dist/`.
+Development and the existing test suite can still use the source files directly.
 
 ## Deploying / Embedding
 
