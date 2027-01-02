@@ -1,0 +1,176 @@
+# PHASE2B test log
+generated_at: 2027-01-02T02:04:30.435Z
+commit: 0e8730d3fc1af7d5d0e56eb8f66aec90585711c5
+branch: cursor/phase2a-audit-2b-prereg-e19f
+command: npm run test:phase2a-audit
+
+> gutterbones-1977@0.0.0 test:phase2a-audit
+> node scripts/diagnostics/step12-seed-collision-check.cjs && node --test --test-timeout=300000 tests/step11-phase2a-audit.test.cjs tests/step12-quota-noncompounding.test.cjs tests/step12-quota-integration.test.cjs tests/step12-quota-runtime.test.cjs tests/step12-r9-r10-nonpropagation.test.cjs tests/step12-treatment-exposure-validator.test.cjs tests/step12-seed-register.test.cjs tests/telem-step12-quota-v4.test.cjs tests/prereg-valid-outcomes.test.cjs
+
+{
+  "ok": true,
+  "screen_count": 150,
+  "qa_count": 20,
+  "register_reserved_run_ids": 1155,
+  "baseline_1k_spec_count": 1000
+}
+TAP version 13
+# Subtest: incomplete and duplicate rows cannot enter survival or W (verified)
+ok 1 - incomplete and duplicate rows cannot enter survival or W (verified)
+  ---
+  duration_ms: 2.358535
+  type: 'test'
+  ...
+# Subtest: Arm A — effective chain compounds uplift into R9–R10 growth input (verified)
+ok 2 - Arm A — effective chain compounds uplift into R9–R10 growth input (verified)
+  ---
+  duration_ms: 17.42566
+  type: 'test'
+  ...
+# Subtest: Arm A — parallel control vs treatment carryover at R9–R10 (computed)
+ok 3 - Arm A — parallel control vs treatment carryover at R9–R10 (computed)
+  ---
+  duration_ms: 20.925277
+  type: 'test'
+  ...
+# Subtest: Arm B — fixture CSV duplicate rid + paired exclude 29 (verified)
+ok 4 - Arm B — fixture CSV duplicate rid + paired exclude 29 (verified)
+  ---
+  duration_ms: 0.972086
+  type: 'test'
+  ...
+# Subtest: Arm B — harness CSV without dedupe inflates W vs measurement-valid filter (verified)
+ok 5 - Arm B — harness CSV without dedupe inflates W vs measurement-valid filter (verified)
+  ---
+  duration_ms: 24.706853
+  type: 'test'
+  ...
+# Subtest: Step12 — R1–R10 reference/playable trace for Q0,Q5,Q8,Q10,Q15 (computed)
+ok 6 - Step12 — R1–R10 reference/playable trace for Q0,Q5,Q8,Q10,Q15 (computed)
+  ---
+  duration_ms: 18.428703
+  type: 'test'
+  ...
+# Subtest: Step12 Q0 — identical outcomes to Step12 off (verified)
+ok 7 - Step12 Q0 — identical outcomes to Step12 off (verified)
+  ---
+  duration_ms: 16.225395
+  type: 'test'
+  ...
+# Subtest: Step12 — boss path uses reference for growth input when Q15 enabled (computed)
+ok 8 - Step12 — boss path uses reference for growth input when Q15 enabled (computed)
+  ---
+  duration_ms: 12.492304
+  type: 'test'
+  ...
+# Subtest: Step12 — debt increases reference growth, not playable-only carry (computed)
+ok 9 - Step12 — debt increases reference growth, not playable-only carry (computed)
+  ---
+  duration_ms: 18.25905
+  type: 'test'
+  ...
+# Subtest: Phase 2B filter requires explicit list when GB1977_REQUIRE_EXPLICIT_SCREEN_RIDS=1
+ok 10 - Phase 2B filter requires explicit list when GB1977_REQUIRE_EXPLICIT_SCREEN_RIDS=1
+  ---
+  duration_ms: 9.730484
+  type: 'test'
+  ...
+# Subtest: Step12 Q15 — R9–R10 growth uses reference target only (verified)
+ok 11 - Step12 Q15 — R9–R10 growth uses reference target only (verified)
+  ---
+  duration_ms: 12.423539
+  type: 'test'
+  ...
+# Subtest: RT12-Q0 untreated matches Q0 param — state transition + semantic trace (verified)
+ok 12 - RT12-Q0 untreated matches Q0 param — state transition + semantic trace (verified)
+  ---
+  duration_ms: 26923.727904
+  type: 'test'
+  ...
+# Subtest: RT12-Q15 emits treatment telem on round_play_start (verified)
+ok 13 - RT12-Q15 emits treatment telem on round_play_start (verified)
+  ---
+  duration_ms: 13629.04149
+  type: 'test'
+  ...
+# Subtest: RT12 debt + boss probe + save/load reference (verified)
+ok 14 - RT12 debt + boss probe + save/load reference (verified)
+  ---
+  duration_ms: 24871.038823
+  type: 'test'
+  ...
+# Subtest: RT12 THE_RAID boss state + quota at round 10 (verified)
+ok 15 - RT12 THE_RAID boss state + quota at round 10 (verified)
+  ---
+  duration_ms: 13507.582006
+  type: 'test'
+  ...
+# Subtest: RT12 eight aborts do not compound target (round restart safeguard)
+ok 16 - RT12 eight aborts do not compound target (round restart safeguard)
+  ---
+  duration_ms: 14714.306859
+  type: 'test'
+  ...
+# Subtest: Q15 reference and playable match Q0 at R9–R10 for same growth chain (computed)
+ok 17 - Q15 reference and playable match Q0 at R9–R10 for same growth chain (computed)
+  ---
+  duration_ms: 16.735325
+  type: 'test'
+  ...
+# Subtest: Q15 uplift only R4–R8 (computed)
+ok 18 - Q15 uplift only R4–R8 (computed)
+  ---
+  duration_ms: 20.738046
+  type: 'test'
+  ...
+# Subtest: seed register — PR149 baseline overlaps former draft ids 310–459 (verified)
+ok 19 - seed register — PR149 baseline overlaps former draft ids 310–459 (verified)
+  ---
+  duration_ms: 2524.481619
+  type: 'test'
+  ...
+# Subtest: Phase 2B screen list — zero collisions vs register (verified)
+ok 20 - Phase 2B screen list — zero collisions vs register (verified)
+  ---
+  duration_ms: 2444.119231
+  type: 'test'
+  ...
+# Subtest: exposure validator accepts good Q10 QA fixture (verified)
+ok 21 - exposure validator accepts good Q10 QA fixture (verified)
+  ---
+  duration_ms: 1.399808
+  type: 'test'
+  ...
+# Subtest: exposure validator rejects uplift on R9 (verified)
+ok 22 - exposure validator rejects uplift on R9 (verified)
+  ---
+  duration_ms: 0.2247
+  type: 'test'
+  ...
+# Subtest: exposure validator rejects wrong multiplier (verified)
+ok 23 - exposure validator rejects wrong multiplier (verified)
+  ---
+  duration_ms: 0.249565
+  type: 'test'
+  ...
+# Subtest: exposure validator rejects missing treatment id (verified)
+ok 24 - exposure validator rejects missing treatment id (verified)
+  ---
+  duration_ms: 0.250379
+  type: 'test'
+  ...
+# Subtest: telem v4 — rolls up Step12 quota fields from round_play_start (verified)
+ok 25 - telem v4 — rolls up Step12 quota fields from round_play_start (verified)
+  ---
+  duration_ms: 1.104614
+  type: 'test'
+  ...
+1..25
+# tests 25
+# suites 0
+# pass 25
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 94528.358224
