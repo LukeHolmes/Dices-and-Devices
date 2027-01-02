@@ -140,7 +140,7 @@ precompiles its JSX and writes minified JavaScript to `dist/`, together with the
 runtime assets. The output contains no source maps. Serve `dist/` with
 `python3 -m http.server 8081 --directory dist`.
 
-`vercel.json` runs the fast tests and this build, and publishes `dist/`.
+`vercel.json` installs the locked dependencies, runs this build, and publishes `dist/`.
 Development and the existing test suite can still use the source files directly.
 
 ## Deploying / Embedding
