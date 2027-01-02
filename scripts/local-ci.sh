@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 # Local CI for LukeHolmes/Dices-and-Devices (free replacement for GitHub Actions; see bot-lab LOCAL_CI_STANDARD.md).
 # Mirrors .github/workflows:
 #   baseline-checks.yml  baseline job: npm ci, playwright install chromium, npm run check:fast

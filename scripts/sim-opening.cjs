@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * Monte Carlo opening-round simulator using production rules + onboarding categories.

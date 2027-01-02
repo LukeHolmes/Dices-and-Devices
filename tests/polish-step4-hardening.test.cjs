@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * Polish step 4: layout leftovers (844×390 score/shop/gamble/tutorial), typography,

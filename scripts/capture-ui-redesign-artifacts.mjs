@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 /**
  * Capture before (main worktree) and after (current tree) UI screenshots for draft PR #79.
  */

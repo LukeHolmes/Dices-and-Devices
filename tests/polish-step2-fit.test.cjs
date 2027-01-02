@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * Polish step 2: boss intro fit, rap backdrop, payout collapse, shop refresh, run intel close.

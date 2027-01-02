@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 /** Hand-roll review artifacts — full viewport PNGs, pixel checks, valid contact sheet, slow-mo copy. */
 import { chromium } from "playwright";
 import { spawn } from "node:child_process";

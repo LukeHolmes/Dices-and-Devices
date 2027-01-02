@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /** Gate: separate-process + batch replicate parity after measure patch v2. */
 const { spawnSync } = require("node:child_process");

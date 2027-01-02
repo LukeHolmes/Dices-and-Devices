@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * Compare sim policy revisions on a bounded seed window.

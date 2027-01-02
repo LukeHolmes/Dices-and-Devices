@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * Polish step 5: stuck-game smoke — 2 seeded bot games per blocking viewport plus route smokes.

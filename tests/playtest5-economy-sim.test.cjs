@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * Round-1 economy sim against production GutterbonesRules (Playtest 5 scoring pass).

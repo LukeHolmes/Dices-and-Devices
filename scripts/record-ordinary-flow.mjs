@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 /**
  * Continuous real-time clips — no layoutAudit freeze, no timeline sampling.
  * Outputs WebM under /opt/cursor/artifacts/

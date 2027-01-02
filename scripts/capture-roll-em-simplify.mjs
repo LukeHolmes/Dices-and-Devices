@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 /**
  * Close-ups of ROLL 'EM states for simplify QA (before/after).
  * Usage: node scripts/capture-roll-em-simplify.mjs <outDir> [prefix]

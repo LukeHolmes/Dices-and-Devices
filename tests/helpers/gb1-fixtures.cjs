@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 // GB1 P0 QA fixtures (T-20261230-GB1-01). Synthetic localStorage state only; no seeds or run IDs.
 // Reuses tests/helpers/game.cjs without modifying it.

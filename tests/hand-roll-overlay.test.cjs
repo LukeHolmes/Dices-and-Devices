@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * Hand-roll overlay — production sprites in assets/scenes (tests/fixtures/hand-roll for legacy stubs only).

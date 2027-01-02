@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * Quota correction runtime regression (PR #118) — browser-level, 2026-12-11.

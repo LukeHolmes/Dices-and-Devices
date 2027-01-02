@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * Playtest 13: roll after overlay/boss dismiss, MULT scoring, smelling salts carry, boss quota copy, double-roll guard.

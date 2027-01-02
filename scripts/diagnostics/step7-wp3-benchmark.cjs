@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * Step 7 WP3: before/after pumpVirtualClock benchmark (legacy vs combined evaluate).

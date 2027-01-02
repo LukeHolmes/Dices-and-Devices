@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 import { chromium } from "playwright";
 import { spawn } from "node:child_process";
 import fs from "node:fs";

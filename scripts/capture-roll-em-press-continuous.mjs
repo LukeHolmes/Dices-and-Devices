@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 /**
  * ONE continuous 390×844 ROLL 'EM press demo — single page load, no reload stitches.
  * Uses layoutAudit + rollJuiceDemo (NOT e2e — e2e fast-paths dice and hides the tumble).

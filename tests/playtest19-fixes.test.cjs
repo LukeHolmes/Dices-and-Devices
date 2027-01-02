@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * Playtest 19: intel details portal, chip/boss labels, shop header, score-before-clear, forfeit meta, click-through guard.

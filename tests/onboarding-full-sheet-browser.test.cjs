@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * Phase 3 WP-F — lineup full payout sheet opt-in (browser smoke).

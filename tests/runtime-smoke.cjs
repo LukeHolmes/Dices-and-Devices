@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 const fs = require("node:fs");
 const assert = require("node:assert/strict");
 const path = require("node:path");

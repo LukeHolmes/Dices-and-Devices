@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 /**
  * Before/after shop PNGs, owned-face intel PNG, short roll→score clip (<15MB target).
  */

@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * DEF-QUOTA-RUNAWAY-20261208 — shop "Next quota" / target compounds when

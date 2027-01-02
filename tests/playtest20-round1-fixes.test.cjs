@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /** Round 1 automated playtest fixes: last-hand freeze, layout, stuck states. */
 const { test } = require("node:test");

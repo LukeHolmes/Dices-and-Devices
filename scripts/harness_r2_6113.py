@@ -1,3 +1,4 @@
+# © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 import json,random,sys,time,re,os,traceback
 from playwright.sync_api import sync_playwright
 OUT='/workspace/gb-playtest500/r2'

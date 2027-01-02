@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 // GOLD-16: goldLayoutFixes default-off parity and checks for each layout fix.
 const { test, before, after } = require("node:test");

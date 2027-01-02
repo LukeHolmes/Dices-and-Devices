@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 /**
  * Look-and-feel pass QA: 8 viewports, play states, fps, bundle delta (Playwright).
  * Usage: node scripts/capture-laf-qa.mjs [--label before|after] [root] [outDir]

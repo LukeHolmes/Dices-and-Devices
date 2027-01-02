@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /** Round and quota must not regress after round-clear → shop → streets (stale pending transition guard). */
 const { test, before, after } = require("node:test");

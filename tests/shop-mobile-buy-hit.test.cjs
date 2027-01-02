@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /** At phone widths, at least one shop BUY must be hit-testable at its center (elementFromPoint). */
 const { test, before, after } = require("node:test");

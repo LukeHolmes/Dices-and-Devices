@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /** Regression: shop-loop measure policy must not spin-wait in SHOP after rollback (rid 1). */
 const { test, before, after } = require("node:test");

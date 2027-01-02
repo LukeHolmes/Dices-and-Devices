@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 // Controlled frame-timestamp test for ISS-SCORE-NEG-01.
 // Stale rAF callbacks (timestamp earlier than the recorded animation start) must not render a
 // negative score. Run against any build; prints observed display samples.

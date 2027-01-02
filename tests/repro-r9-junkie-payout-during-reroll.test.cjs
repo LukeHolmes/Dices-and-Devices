@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * r9 — payout queued while a pill reroll is settling must run after lock clears (Junkie / swallow fix).

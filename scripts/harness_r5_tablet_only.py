@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 import os, sys
 sys.path.insert(0, os.path.join(os.path.dirname(__file__)))
 import harness_r5_batch as batch

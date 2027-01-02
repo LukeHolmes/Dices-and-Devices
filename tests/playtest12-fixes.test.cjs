@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * Playtest 12: rap sheet row alignment, alley MULT pips, roll after score dismiss, smelling salts.

@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 /**
  * Gutterbones procedural audio (Web Audio API). No external samples required.
  * Loaded before the React app; exposed as window.GutterbonesAudio.

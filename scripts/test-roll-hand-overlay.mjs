@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 /**
  * Roll-hand overlay: missing assets (graceful), eligible roll, disabled roll, reduced-motion.
  */

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 """Round 5 playthrough harness: 5 full runs per required viewport."""
 import json
 import os

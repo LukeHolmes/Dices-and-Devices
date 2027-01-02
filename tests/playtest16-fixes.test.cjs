@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * Playtest 16: forfeit rap sheet, intel fit, smelling salts exclusivity, score display reset.

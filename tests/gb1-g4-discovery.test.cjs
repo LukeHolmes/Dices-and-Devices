@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * DRAFT — GB1977 Phase 1 G4 / P4 + P5 (T-20261231-GOLD-10).

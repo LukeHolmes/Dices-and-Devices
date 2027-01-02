@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * P01 — roll-commit cohorts with authoritative timestamps (window.__GB_COMMITS__).

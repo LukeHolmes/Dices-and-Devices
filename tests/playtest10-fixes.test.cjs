@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * Playtest 10 regressions: empty upper scores, quota cash-out, chain banner, rap sheet grid.

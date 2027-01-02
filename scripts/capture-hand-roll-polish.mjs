@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 /**
  * Hand-roll polish review artifacts — alley crops, full timeline, computed pose labels.
  * Uses freeze at 50ms steps; gameplay video at 1× with timer-throttling disabled.

@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * Matchbook payout row labels: no left-edge clip, labels fit (scrollWidth), panel bounds.

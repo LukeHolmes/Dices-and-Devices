@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 /**
  * Ashtray before/after crops + 8-size bbox gate (layoutAudit=1).
  * Usage: node scripts/capture-ashtray-crops.mjs --label before|after [--root dir] [--out dir]

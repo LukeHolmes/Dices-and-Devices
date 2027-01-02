@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /** Playwright repro for last-hand overlay tap race (repro3.py). */
 const { test, before, after } = require("node:test");

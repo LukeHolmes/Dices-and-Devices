@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * Multi-round bot sim: median depth and economy sanity (Playtest 5 balance).

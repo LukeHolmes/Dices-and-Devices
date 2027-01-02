@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 async function runBotSession({ maxSteps, seed, strategy, stuckThreshold, maxFallbacks, traceSteps }) {
   // PROV-01: seed 0 is legal; only unusable input falls back to 1. Inlined because this
   // file is serialised into the page and cannot require a module.

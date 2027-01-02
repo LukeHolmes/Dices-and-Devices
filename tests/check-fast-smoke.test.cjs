@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * Playwright smoke: 2 seeded bot games per viewport (16 runs), capped steps.

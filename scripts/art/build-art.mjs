@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 /**
  * Derive runtime WebP assets from approved masters in art-masters/ (gitignored).
  * See scripts/art/README.md

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * Step 7 WP4: targeted determinism for rids 3,4,6 (and 8-worker batch with rids 0-7).

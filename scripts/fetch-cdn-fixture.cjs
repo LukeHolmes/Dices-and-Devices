@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /** Download byte-pinned CDN assets for SIM_CDN_FIXTURE_DIR (measurement only). */
 const fs = require("node:fs");

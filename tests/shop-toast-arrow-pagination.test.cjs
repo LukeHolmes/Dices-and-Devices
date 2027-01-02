@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * DEF-SHOP-TOAST-ARROW-20261220 — mechanic toast must not steal hits from shop stock paging.

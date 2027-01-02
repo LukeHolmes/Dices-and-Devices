@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";

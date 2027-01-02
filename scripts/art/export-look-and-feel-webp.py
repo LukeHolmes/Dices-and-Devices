@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 """Export look-and-feel runtime WebP from verified handoff PNG masters."""
 from __future__ import annotations
 

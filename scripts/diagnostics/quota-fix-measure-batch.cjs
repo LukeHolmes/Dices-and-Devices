@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * Paired quota measurement on fixed determinism harness (PR #119) with measure RNG patch on both arms.

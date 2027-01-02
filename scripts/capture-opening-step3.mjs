@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * Capture opening-screen Step 3: guided first-hand coach marks + short PLAY→score clip.

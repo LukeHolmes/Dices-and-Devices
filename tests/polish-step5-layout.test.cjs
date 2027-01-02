@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * Polish step 5: per-screen interactive layout audit (scroll, typography, tap targets, in-viewport).

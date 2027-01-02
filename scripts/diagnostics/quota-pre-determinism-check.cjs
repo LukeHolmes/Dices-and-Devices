@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /** Compare pre-r2 vs original pre-11e57e6 rows (same 11e57e6 rules; harness may differ). */
 const fs = require("node:fs");

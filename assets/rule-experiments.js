@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 /**
  * Optional rule experiments (OFF by default). Enable via ?ruleExp=e1,e2,e3 or SIM_RULE_EXPERIMENTS.
  * Production / Heat0: no flags → zero behavior change.

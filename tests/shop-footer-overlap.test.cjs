@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");

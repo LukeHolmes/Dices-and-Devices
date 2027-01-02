@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /** Last-hand WIN must show round-clear within 1.5s (normal + fast overlay taps). */
 const { test, before, after } = require("node:test");

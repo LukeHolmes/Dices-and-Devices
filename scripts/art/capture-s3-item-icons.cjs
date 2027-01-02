@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * Screenshots for Stage 3 PR-3 item icons: shop, intel modal, HUD inventory.

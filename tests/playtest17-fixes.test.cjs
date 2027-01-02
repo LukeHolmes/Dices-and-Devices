@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 "use strict";
 /**
  * Playtest 17: rap sheet forfeit, intel/shop save, round-clear input, payout timing, meta runs count.

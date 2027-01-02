@@ -1,3 +1,4 @@
+// © 2027 The Holmes Syndicate Ltd. All rights reserved. See LICENSE.
 /* Injected via Playwright addInitScript when SIM_SEED_GAME=1 (harness only). */
 (function harnessDeterminismShim() {
   if (window.__GB_SIM_HARNESS_SHIM__) return;
