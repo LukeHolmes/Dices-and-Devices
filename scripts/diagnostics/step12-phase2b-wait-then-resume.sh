@@ -29,4 +29,7 @@ if [[ -z "$NEXT_ARM" ]]; then
     Q15) NEXT_ARM=Q15 ;;
   esac
 fi
+if [[ "$ARM" == "Q0" && "$NEXT_ARM" == "Q5" ]]; then
+  exec node scripts/diagnostics/step12-phase2b-pre-q5-gate.cjs
+fi
 exec bash scripts/diagnostics/step12-phase2b-resume-pipeline.sh "$NEXT_ARM"
