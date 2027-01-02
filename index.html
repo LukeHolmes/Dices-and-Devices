@@ -31749,5 +31749,30 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
  #root-gutterbones#root-gutterbones#root-gutterbones[data-phase="SHOP"] [data-layout-key="mechanic-toast"] > div.min-w-0 > div { font-size: 12px !important; line-height: 1.2 !important; margin: 0 !important; letter-spacing: .03em !important; }
 }
 </style>
+<style id="gv52-targets">
+/* GV-52 targets: N-10 invisible expanded hit areas; visual boxes stay unchanged */
+@media (max-width: 1023.98px), (max-height: 500px) and (pointer: coarse) {
+ #root-gutterbones#root-gutterbones :is([data-layout-key="system-menu-street"],[data-layout-key="play-history-log"],[data-layout-key="play-stash-open-mobile"],[data-layout-key="side-wager-row"] button,[data-layout-key="shop-inspect-offer"],.safehouse-buy-btn,.lineup-meta-link,.lineup-advanced-toggle,[data-layout-key="lineup-resume"]) { position: relative; }
+ #root-gutterbones#root-gutterbones :is([data-layout-key="system-menu-street"],[data-layout-key="play-history-log"],[data-layout-key="play-stash-open-mobile"],[data-layout-key="side-wager-row"] button,[data-layout-key="shop-inspect-offer"],[data-layout-key="shop-intel-button"],.safehouse-buy-btn,.lineup-meta-link,.lineup-advanced-toggle,[data-layout-key="lineup-resume"])::after {
+   content: ""; position: absolute; display: block; pointer-events: auto; z-index: 30;
+   left: -3px; right: -3px; top: -7px; bottom: -7px;
+ }
+ #root-gutterbones#root-gutterbones [data-layout-key="play-hud"]:has([data-layout-key="system-menu-street"]) .play-hud-row--meta,
+ #root-gutterbones#root-gutterbones [data-layout-key="play-hud"] .street-ledger-top--unified { overflow: visible !important; }
+ #root-gutterbones#root-gutterbones :is([data-layout-key="system-menu-street"],[data-layout-key="play-history-log"],[data-layout-key="play-stash-open-mobile"]) { z-index: 3; }
+ #root-gutterbones#root-gutterbones [data-layout-key="system-menu-street"]::after,
+ #root-gutterbones#root-gutterbones [data-layout-key="play-history-log"]::after,
+ #root-gutterbones#root-gutterbones [data-layout-key="play-stash-open-mobile"]::after { left: -1px; right: -1px; top: -5px; bottom: -5px; }
+ #root-gutterbones#root-gutterbones [data-layout-key="side-wager-row"] button { z-index: 4; }
+ #root-gutterbones#root-gutterbones [data-layout-key="side-wager-row"] button::after { left: -2px; right: -2px; top: -6px; bottom: -6px; }
+ #root-gutterbones#root-gutterbones [data-layout-key="shop-intel-button"] { z-index: 5; }
+ #root-gutterbones#root-gutterbones [data-layout-key="shop-inspect-offer"] { z-index: 5; }
+ #root-gutterbones#root-gutterbones [data-layout-key="shop-intel-button"]::after { left: -12px; right: 0; top: -8px; bottom: -6px; }
+ #root-gutterbones#root-gutterbones [data-layout-key="shop-inspect-offer"]::after { left: 0; right: -12px; top: -8px; bottom: -6px; }
+ #root-gutterbones#root-gutterbones .safehouse-buy-btn::after { left: 0; right: 0; top: -5px; bottom: -5px; }
+ #root-gutterbones#root-gutterbones .lineup-meta-link::after { left: -5px; right: -5px; top: -4px; bottom: -4px; }
+ #root-gutterbones#root-gutterbones :is(.lineup-advanced-toggle,[data-layout-key="lineup-resume"])::after { left: 0; right: 0; top: -4px; bottom: -4px; }
+}
+</style>
 </body>
 </html>
