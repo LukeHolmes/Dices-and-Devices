@@ -31386,9 +31386,10 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
 /* GV-52 shop: N-06 */
 /* Keep shop notifications in normal flow above the title, as in the Gold layout. */
 /* #16 shop notifications take part in normal flow */
-#root-gutterbones#root-gutterbones[data-phase="SHOP"] > div:has(> .toast-stack-root) {
+#root-gutterbones#root-gutterbones[data-phase="SHOP"] > div:has(> .toast-stack-root > *) {
   display: flex !important;
   flex-direction: column !important;
+  height: 100% !important;
 }
 #root-gutterbones#root-gutterbones[data-phase="SHOP"] .toast-stack-root {
   order: -1 !important;
@@ -31410,13 +31411,13 @@ if (typeof window !== 'undefined') window.GutterbonesHardening = GutterbonesHard
   box-sizing: border-box !important;
   padding: 5px 8px !important;
 }
-#root-gutterbones#root-gutterbones[data-phase="SHOP"] > div > .gb-app-shell {
+#root-gutterbones#root-gutterbones[data-phase="SHOP"] > div:has(> .toast-stack-root > *) > .gb-app-shell {
   flex: 1 1 0 !important;
   height: auto !important;
   min-height: 0 !important;
   max-height: 100% !important;
 }
-#root-gutterbones#root-gutterbones[data-phase="SHOP"] .gb-screen {
+#root-gutterbones#root-gutterbones[data-phase="SHOP"] > div:has(> .toast-stack-root > *) .gb-screen {
   height: 100% !important;
   min-height: 0 !important;
 }
