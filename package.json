@@ -32,7 +32,7 @@
     "build:art": "node scripts/art/build-art.mjs",
     "test:art-guard": "node --test tests/art-animation-guard.test.cjs",
     "test:step8-drive-manifest": "node scripts/diagnostics/step8-drive-manifest-check.cjs",
-    "test:phase2a-audit": "node scripts/diagnostics/step12-seed-collision-check.cjs && node --test --test-timeout=300000 tests/step11-phase2a-audit.test.cjs tests/step12-quota-noncompounding.test.cjs tests/step12-quota-integration.test.cjs tests/step12-quota-runtime.test.cjs tests/step12-r9-r10-nonpropagation.test.cjs tests/step12-treatment-exposure-validator.test.cjs tests/step12-seed-register.test.cjs tests/telem-step12-quota-v4.test.cjs tests/prereg-valid-outcomes.test.cjs",
+    "test:phase2a-audit": "node scripts/diagnostics/step12-seed-collision-check.cjs && node scripts/diagnostics/step12-verify-checksums.cjs && node --test --test-timeout=300000 tests/step11-phase2a-audit.test.cjs tests/step12-quota-noncompounding.test.cjs tests/step12-quota-integration.test.cjs tests/step12-quota-runtime.test.cjs tests/step12-r9-r10-nonpropagation.test.cjs tests/step12-treatment-exposure-validator.test.cjs tests/step12-phase2b-harness.test.cjs tests/step12-seed-register.test.cjs tests/telem-step12-quota-v4.test.cjs tests/prereg-valid-outcomes.test.cjs",
     "test:phase2a-audit:log": "npm run test:phase2a-audit 2>&1 | node scripts/diagnostics/step12-write-test-log.cjs",
     "vercel-build": "npm run test:fast"
   }

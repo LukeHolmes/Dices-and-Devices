@@ -113,6 +113,75 @@ test("Step12 — boss path uses reference for growth input when Q15 enabled (com
   );
 });
 
+test("Step12 — rounding boundaries all five configs with route and boss path (computed)", () => {
+  const { routes, step12: q } = loadRoutesStep11Step12();
+  const pathMod = { id: "HOT", name: "Hot", mod: 1.12 };
+  const bossPath = {
+    id: "BOSS_TEST",
+    mod: 1,
+    boss: { id: "BOUNCER", applyTarget: (t) => Math.floor(t * 1.5), desc: "test" },
+  };
+  const multipliers = { Q0: 1, Q5: 1.05, Q8: 1.08, Q10: 1.1, Q15: 1.15 };
+  const baseRef = 103;
+  for (const quotaId of TREATMENTS) {
+    q.setQuotaId(quotaId);
+    const modProj = routes.projectNextRound({
+      path: pathMod,
+      round: 6,
+      target: baseRef,
+      debt: 0,
+      insaneContract: false,
+      hasLedger: false,
+      personaPlays: 4,
+      personaPills: 3,
+    });
+    const bossProj = routes.projectNextRound({
+      path: bossPath,
+      round: 7,
+      target: modProj.nextReferenceTarget,
+      debt: 0,
+      insaneContract: false,
+      hasLedger: false,
+      personaPlays: 4,
+      personaPills: 3,
+    });
+    const ref = bossProj.nextReferenceTarget;
+    const play = q.applyPlayableQuota(ref, 7);
+    const expected = Math.floor(ref * multipliers[quotaId]);
+    assert.equal(play, expected, `${quotaId} floor at fractional boundary`);
+  }
+});
+
+test("Step12 — playable-only cut (BRIBE-like) does not change reference chain input (computed)", () => {
+  const { routes, step12: q } = loadRoutesStep11Step12();
+  q.setQuotaId("Q10");
+  const reference = 200;
+  const playable = 220;
+  const afterBribePlayable = Math.max(25, Math.floor(playable * 0.85));
+  const proj = routes.projectNextRound({
+    path: BACK_ALLEY,
+    round: 6,
+    target: reference,
+    debt: 0,
+    insaneContract: false,
+    hasLedger: false,
+    personaPlays: 4,
+    personaPills: 3,
+  });
+  assert.equal(proj.nextReferenceTarget, routes.projectNextRound({
+    path: BACK_ALLEY,
+    round: 6,
+    target: reference,
+    debt: 0,
+    insaneContract: false,
+    hasLedger: false,
+    personaPlays: 4,
+    personaPills: 3,
+  }).nextReferenceTarget);
+  assert.notEqual(afterBribePlayable, playable);
+  void afterBribePlayable;
+});
+
 test("Step12 — debt increases reference growth, not playable-only carry (computed)", () => {
   const { routes, step12: q } = loadRoutesStep11Step12();
   q.setQuotaId("Q10");

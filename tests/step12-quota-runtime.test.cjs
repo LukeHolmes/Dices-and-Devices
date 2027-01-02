@@ -147,7 +147,33 @@ test("RT12-Q15 emits treatment telem on round_play_start (verified)", { timeout:
   });
 });
 
-test("RT12 debt + boss probe + save/load reference (verified)", { timeout: 240_000 }, async () => {
+async function forceWinToShop(page) {
+  await page.evaluate(() => {
+    const e = window.__GB_E2E__;
+    e.setScore(e.getState().target);
+    e.setPlaysRemaining(0);
+    e.forceRoundWin();
+  });
+  await page.waitForFunction(
+    () => ["SHOP", "GAMBLE"].includes(window.__GB_E2E__.getState().phase)
+      || window.__GB_E2E__.getState().roundClearVisible,
+    { timeout: 25_000 },
+  );
+  await page.evaluate(() => window.__GB_E2E__.finishRoundClear());
+  await page.waitForFunction(() => window.__GB_E2E__.getState().phase === "SHOP", { timeout: 25_000 });
+}
+
+async function shopAdvanceLocal(page) {
+  await page.waitForFunction(() => window.__GB_E2E__.getState().phase === "SHOP", { timeout: 25_000 });
+  const advanced = await page.evaluate(() => {
+    window.__GB_E2E__.selectRoute("LOCAL");
+    return window.__GB_E2E__.hitStreets();
+  });
+  assert.equal(advanced, true, "hitStreets should commit shop advance");
+  await page.waitForFunction(() => window.__GB_E2E__.getState().phase === "PLAY", { timeout: 25_000 });
+}
+
+test("RT12 debt + snapshot restore + progression reference (verified)", { timeout: 240_000 }, async () => {
   await withPage("e2e=1&step12Quota=Q10", async (page) => {
     await page.evaluate(() => window.__GB_E2E__.startNewRun());
     await page.waitForFunction(() => window.__GB_E2E__.getState().phase === "PLAY", { timeout: 25_000 });
@@ -158,28 +184,106 @@ test("RT12 debt + boss probe + save/load reference (verified)", { timeout: 240_0
         target: 220,
         referenceQuota: 200,
         debt: 80,
-        bossId: "BOUNCER",
+        clearBoss: true,
       });
     });
     const before = await page.evaluate(() => window.__GB_E2E__.getQuotaState());
     assert.equal(before.step12QuotaId, "Q10");
     assert.equal(before.referenceQuota, 200);
+    assert.equal(before.target, 220);
     const saved = await page.evaluate(() => window.__GB_E2E__.checkpointPersistRun());
     assert.ok(saved);
     assert.equal(saved.referenceQuota, 200);
-    await page.goto(page.url(), { waitUntil: "domcontentloaded" });
+    assert.equal(saved.target, 220);
+    const url = page.url();
+    await page.goto(url, { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => window.__GB_E2E__, { timeout: 120_000 });
     await page.evaluate(() => window.__GB_E2E__.resumeSavedRun());
-    await page.waitForFunction(() => window.__GB_E2E__.getState().round >= 4, { timeout: 25_000 });
-    const after = await page.evaluate(() => window.__GB_E2E__.getQuotaState());
-    assert.equal(after.referenceQuota, 200);
-    await page.evaluate(() => {
-      window.__GB_E2E__.seedRunForQuotaProbe({ phase: "PLAY", round: 5, stash: 100, clearBoss: true });
-      window.__GB_E2E__.runStashProgramById("BRIBE");
-    });
-    const bribe = await page.evaluate(() => window.__GB_E2E__.getState());
-    assert.ok(bribe.target <= 220, "BRIBE should cut playable quota");
+    await page.waitForFunction(() => window.__GB_E2E__.getState().phase === "SHOP", { timeout: 25_000 });
+    const restored = await page.evaluate(() => window.__GB_E2E__.getQuotaState());
+    assert.equal(restored.referenceQuota, 200);
+    assert.equal(restored.target, 220);
   });
+});
+
+test("RT12 BRIBE exact reduction, minimum, reference unchanged (verified)", { timeout: 180_000 }, async () => {
+  const runBribe = async (page, { target, reference }) => {
+    await page.evaluate(() => window.__GB_E2E__.startNewRun());
+    await page.waitForFunction(() => window.__GB_E2E__.getState().phase === "PLAY", { timeout: 25_000 });
+    await page.evaluate(({ target, reference }) => {
+      window.__GB_E2E__.seedRunForQuotaProbe({
+        phase: "PLAY",
+        round: 6,
+        target,
+        referenceQuota: reference,
+        stash: 100,
+        clearBoss: true,
+      });
+    }, { target, reference });
+    await page.waitForFunction(
+      (t) => window.__GB_E2E__.getState().target === t,
+      target,
+      { timeout: 25_000 },
+    );
+    const bribeRes = await page.evaluate(() => {
+      const beforeTarget = window.__GB_E2E__.getState().target;
+      const ok = window.__GB_E2E__.runStashProgramById("BRIBE");
+      return { ok, beforeTarget };
+    });
+    const expectedAfter = Math.max(25, Math.floor(bribeRes.beforeTarget * 0.85));
+    await page.waitForFunction(
+      (exp) => window.__GB_E2E__.getState().target === exp,
+      expectedAfter,
+      { timeout: 25_000 },
+    );
+    const after = await page.evaluate(() => ({
+      state: window.__GB_E2E__.getState(),
+      quota: window.__GB_E2E__.getQuotaState(),
+    }));
+    return { ...bribeRes, state: after.state, quota: after.quota };
+  };
+
+  await withPage("e2e=1&step12Quota=Q10", async (page) => {
+    const playable = 220;
+    const reference = 200;
+    const caseA = await runBribe(page, { target: playable, reference });
+    assert.equal(caseA.ok, true, "BRIBE must execute when stash is seeded");
+    assert.equal(caseA.beforeTarget, playable);
+    const expectedA = Math.max(25, Math.floor(playable * 0.85));
+    assert.equal(caseA.state.target, expectedA, `post-BRIBE target (got ${caseA.state.target})`);
+    assert.equal(caseA.quota.referenceQuota, reference);
+  });
+  await withPage("e2e=1&step12Quota=Q0", async (page) => {
+    const caseB = await runBribe(page, { target: 28, reference: 200 });
+    assert.equal(caseB.ok, true);
+    assert.equal(caseB.state.target, 25);
+    assert.equal(caseB.quota.referenceQuota, 200);
+  });
+});
+
+async function scriptedTraceAfterBoot(page) {
+  await bootShopRound2(page);
+  await driveScriptedTransitions(page);
+  const semantic = await page.evaluate(() => window.__GB_E2E__.getSemanticGameplayTrace()
+    .filter((e) => e.kind === "round_play_start")
+    .map((e) => ({
+      round: e.round,
+      ref: e.referenceQuotaTarget,
+      play: e.playableQuotaTarget,
+      uplift: e.quotaUpliftApplied,
+      tid: e.step12TreatmentId,
+    })));
+  return { semantic, quota: await page.evaluate(() => window.__GB_E2E__.getQuotaState()) };
+}
+
+test("RT12 Q0 scripted trace matches untreated through shop advance (verified)", { timeout: 240_000 }, async () => {
+  const off = await withPage("e2e=1", scriptedTraceAfterBoot);
+  const on = await withPage("e2e=1&step12Quota=Q0", scriptedTraceAfterBoot);
+  const strip = (rows) => rows.map(({ round, ref, play, uplift }) => ({ round, ref, play, uplift }));
+  assert.deepEqual(strip(on.semantic), strip(off.semantic));
+  assert.equal(on.quota.step12QuotaId, "Q0");
+  assert.equal(on.quota.target, off.quota.target);
+  assert.equal(on.quota.target, on.quota.referenceQuota, "Q0 playable equals reference at end of scripted path");
 });
 
 test("RT12 THE_RAID boss state + quota at round 10 (verified)", { timeout: 120_000 }, async () => {

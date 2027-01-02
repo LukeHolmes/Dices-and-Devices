@@ -14,12 +14,15 @@ process.stdin.on("data", (c) => { body += c; });
 process.stdin.on("end", () => {
   let head;
   try {
-    const sha = execSync("git rev-parse HEAD", { cwd: ROOT }).toString().trim();
+    const branchHeadSha = execSync("git rev-parse HEAD", { cwd: ROOT }).toString().trim();
     const branch = execSync("git branch --show-current", { cwd: ROOT }).toString().trim();
+    const testedCommit = process.env.GB1977_TEST_LOG_COMMIT || branchHeadSha;
     head = [
       `# PHASE2B test log`,
       `generated_at: ${new Date().toISOString()}`,
-      `commit: ${sha}`,
+      `branch_head_sha: ${branchHeadSha}`,
+      `tested_commit_sha: ${testedCommit}`,
+      `tested_commit_equals_branch_head: ${testedCommit === branchHeadSha}`,
       `branch: ${branch}`,
       `command: npm run test:phase2a-audit`,
       "",
