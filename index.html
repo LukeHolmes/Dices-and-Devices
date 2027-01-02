@@ -10850,6 +10850,23 @@
         color: #e6fbff; background: rgba(0,10,18,.88); padding: 2px 6px; border-radius: 4px;
         font-size: 11px;
     }
+    /* GV-53: keep the armed hint inside #189's narrow landscape pill row. */
+    @media (orientation: landscape) and (max-height: 500px) and (max-width: 1023.98px) {
+        #root-gutterbones#root-gutterbones .pill-attach-tray-hint {
+            font-size: max(9px, 0.55rem);
+            padding: 0;
+            line-height: 1.5;
+            background: transparent;
+        }
+        #root-gutterbones#root-gutterbones [data-layout-key="play-pill-tray-row"] .pill-attach-tray--armed {
+            flex-direction: column;
+            gap: 1px;
+            padding-left: 0.2rem;
+            padding-right: 0.2rem;
+        }
+        #root-gutterbones#root-gutterbones .pill-attach-tray--armed .gb-pill-count { gap: 2px; }
+        #root-gutterbones#root-gutterbones .pill-attach-tray--armed .gb-pill-capsule { width: 10px; height: 5px; }
+    }
     #root-gutterbones#root-gutterbones .pill-burst.gb-pill-flight {
         position: absolute; width: 24px; height: 12px; margin: -6px 0 0 -12px;
         border: 1px solid #e6fbff; border-radius: 999px;
